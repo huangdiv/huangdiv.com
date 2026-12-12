@@ -157,6 +157,21 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
 .seat.group-tone-5{background:#e9f7f7;border-color:#cde8e8}
 .seat.group-tone-6{background:#f6f8e6;border-color:#e3e8c4}
 .seat.group-tone-7{background:#f1f3f2;border-color:#dfe4e1}
+.gm-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;background:#f6f8f5;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;font-size:12px}
+.gm-toolbar .input{width:64px;padding:4px 6px;font-size:12px}
+.gm-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,1fr);gap:8px;overflow-x:auto;padding-bottom:6px;align-items:start}
+.gm-col{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;min-height:230px;display:flex;flex-direction:column;overflow:hidden}
+.gm-col-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 9px;border-bottom:1px solid var(--line);background:#fffdfa}
+.gm-col-head strong{font-size:12px}.gm-col-head small{font-size:10px;color:var(--muted)}
+.gm-col-body{padding:6px;display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow:auto;flex:1}
+.gm-chip{display:flex;align-items:center;gap:5px;border:1px solid transparent;background:#fff;border-radius:7px;padding:3px 5px;font-size:12px;text-align:left;cursor:pointer;color:var(--text)}
+.gm-chip:hover{border-color:#b9d3ca}
+.gm-chip.on{background:#e5f1ed;border-color:#2f6f5e;color:#1f5245;font-weight:600;box-shadow:inset 0 0 0 1px #2f6f5e}
+.gm-chip .mini-avatar{width:20px;height:20px;font-size:10px}
+.gm-chip em{margin-left:auto;font-style:normal;font-size:9px;color:var(--muted)}
+.gm-col-foot{padding:6px;border-top:1px solid var(--line);background:#fffdfa}
+.gm-col-foot .btn{width:100%;font-size:11px;padding:4px 6px}
+.gm-hint{font-size:11px;color:var(--muted);line-height:1.7;margin:8px 2px 0}
 .seat-zone-bad-hint{font-size:11px;color:var(--muted);line-height:1.75;margin:6px 2px 0}
 .seat-zone-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .seat-zone-legend span{font-size:10px;padding:1px 6px;border-radius:6px;border:1px solid #dfe4e1;color:#4a6a63}
@@ -746,6 +761,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const data=state.classProfiles[id];if(!data)return false;
       CLASS_KEYS.forEach(k=>{if(k in data)state[k]=cloneData(data[k])});
       state.seatOrder=dedupeSeatOrder(state.seatOrder);
+      normalizeStudentGroupNames();
       state.studentLock=!!state.studentLock;
       state.representatives=normalizeRepresentatives(state.representatives);
       state.classInfo=Object.assign({},defaults.classInfo,state.classInfo||{});
@@ -883,7 +899,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     });
     const save=()=>{try{syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
     function toast(msg){const t=el("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),2200)}
-    function openModal(title,body,confirm="保存",action=null){el("modalTitle").textContent=title;el("modalBody").innerHTML=body;el("modalConfirm").textContent=confirm;modalAction=action;el("modalConfirm").onclick=()=>{if(modalAction)modalAction();else closeModal()};el("modalBackdrop").classList.add("show")}
+    function openModal(title,body,confirm="保存",action=null,wide=false){el("modalTitle").textContent=title;el("modalBody").innerHTML=body;el("modalConfirm").textContent=confirm;modalAction=action;el("modalConfirm").onclick=()=>{if(modalAction)modalAction();else closeModal()};const box=document.querySelector(".modal");if(box)box.style.width=wide?"min(1060px,96vw)":"";el("modalBackdrop").classList.add("show")}
     function closeModal(){el("modalBackdrop").classList.remove("show");modalAction=null}
     function pageHeader(title,sub,actions=""){
       return `<div class="page-head"><div><div class="eyebrow">${escapeHtml(state.classInfo.name)} · ${escapeHtml(state.classInfo.year)}</div><h2>${title}</h2><p>${sub}</p></div><div class="head-actions">${actions}<button class="btn soft" onclick="addModuleTool()">＋ 扩展当前模块</button></div></div>${renderModuleTools()}`;
@@ -1953,11 +1969,28 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     /* ===== 学习小组：可编辑调整 + 按人数自动重排 ===== */
     function groupSize(){return Math.max(1,Math.min(30,Number(state.groupConfig&&state.groupConfig.size)||5))}
     function groupNames(){const count=Math.max(1,Math.ceil(state.students.length/groupSize()));return Array.from({length:count},(_,i)=>"第"+(i+1)+"学习小组")}
+    function normalizeStudentGroupNames(){
+      let changed=0;
+      if(!Array.isArray(state.students))return changed;
+      state.students.forEach(s=>{
+        const raw=String(s.group||"").trim(),hit=raw.match(/^(?:第)?(\d+)小?组$/);
+        if(hit){s.group="第"+hit[1]+"学习小组";changed++}
+      });
+      return changed;
+    }
     function groupBuckets(){
-      const names=groupNames(),map=new Map(names.map(name=>[name,[]])),loose=[];
-      state.students.forEach(s=>{if(map.has(s.group))map.get(s.group).push(s);else loose.push(s)});
-      loose.forEach(s=>{const target=names.map(name=>map.get(name)).sort((a,b)=>a.length-b.length)[0];target.push(s)});
-      return names.map(name=>({name,members:map.get(name).slice().sort((a,b)=>avgScore(b)-avgScore(a))}));
+      normalizeStudentGroupNames();
+      const names=groupNames(),map=new Map(),loose=[];
+      state.students.forEach(s=>{
+        const key=studentGroupKey(s);
+        if(key==="未分组"){loose.push(s);return}
+        if(!map.has(key))map.set(key,[]);
+        map.get(key).push(s);
+      });
+      const extra=Array.from(map.keys()).filter(name=>names.indexOf(name)<0).sort((a,b)=>groupRank(a)-groupRank(b));
+      const buckets=names.concat(extra).map(name=>({name,members:(map.get(name)||[]).slice().sort((a,b)=>avgScore(b)-avgScore(a))}));
+      if(loose.length)buckets.push({name:"未分组",members:loose.slice().sort((a,b)=>avgScore(b)-avgScore(a))});
+      return buckets;
     }
     function moveStudentToGroup(id,name){
       const s=state.students.find(x=>x.id===id);if(!s||!name)return;
@@ -2004,9 +2037,9 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         <div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>班干部</h3><button class="btn sm primary" onclick="openRoleEditor('cadres')">＋ 新增职务</button></div><div class="table-wrap"><table class="table" style="min-width:0"><thead><tr><th>职务</th><th>学生</th><th>主要职责</th><th>操作</th></tr></thead><tbody>${Object.entries(state.cadres).map(([role,id])=>`<tr><td>${escapeHtml(role)}</td><td>${state.students.find(s=>s.id===id)?.name||"待定"}</td><td>${duties[role]||"班级服务"}</td><td><button class="btn sm" onclick="openRoleEditor('cadres','${encodeURIComponent(role)}')">编辑</button> <button class="btn sm danger" onclick="removeRole('cadres','${encodeURIComponent(role)}')">删除</button></td></tr>`).join("")||'<tr><td colspan="4">暂无班干部职务</td></tr>'}</tbody></table></div></div><div class="card"><div class="card-title"><h3>课代表</h3><button class="btn sm primary" onclick="openRoleEditor('representatives')">＋ 新增课代表</button></div><div class="table-wrap"><table class="table" style="min-width:0"><thead><tr><th>学科</th><th>课代表</th><th>协作老师</th><th>操作</th></tr></thead><tbody>${Object.entries(state.representatives).map(([subject,ids])=>{const idList=Array.isArray(ids)?ids:(ids?[ids]:[]),names=idList.map(id=>state.students.find(s=>s.id===id)?.name).filter(Boolean);return `<tr><td>${escapeHtml(subject)}</td><td>${names.length?names.map(escapeHtml).join("、"):"待定"}</td><td>${state.teachers.find(t=>t.subject===subject)?.name||"待定"}</td><td><button class="btn sm" onclick="openRoleEditor('representatives','${encodeURIComponent(subject)}')">编辑</button> <button class="btn sm danger" onclick="removeRole('representatives','${encodeURIComponent(subject)}')">删除</button></td></tr>`}).join("")||'<tr><td colspan="4">暂无课代表</td></tr>'}</tbody></table></div></div></div>`;
       }
       if(tab==="groups"){
-        const names=groupNames(),buckets=groupBuckets(),badges=["green","blue","amber"],tags=["砺行","星火","向阳"];
+        const names=groupNames(),buckets=groupBuckets(),selectNames=Array.from(new Set(names.concat(buckets.map(g=>g.name)).filter(n=>n!=="未分组"))),badges=["green","blue","amber"],tags=["砺行","星火","向阳"];
         body=`<div class="card"><div class="card-title"><h3>学习小组设置</h3><small>修改每组人数后全班自动重新分组</small></div><div class="schedule-manager"><span>每组人数</span><input class="input schedule-mini-select" type="number" min="2" max="20" id="groupSizeInput" value="${groupSize()}"><button class="btn sm primary" onclick="applyGroupSize()">↻ 按人数自动重新分组</button><i class="schedule-divider"></i><span>共 ${state.students.length} 人 · ${names.length} 个小组 · 按性别与成绩均衡</span></div></div>
-        <div class="grid four" style="margin-top:14px">${buckets.map((g,i)=>{const size=g.members.length,avg=size?Math.round(g.members.reduce((a,s)=>a+avgScore(s),0)/size):0,boys=g.members.filter(s=>s.gender!=="女").length;return `<div class="card"><div class="card-title"><h3>${g.name}</h3><span class="badge ${badges[i%3]}">${tags[i%3]}组 · ${size} 人</span></div><div class="list"><div class="list-row"><span class="bullet"></span><div class="grow"><strong>小组概况</strong><small>均分 ${avg} · 男 ${boys} / 女 ${size-boys}</small></div></div>${g.members.map((s,j)=>`<div class="list-row"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span><div class="grow"><strong>${s.name}</strong><small>${j===0?"组长":"组员"} · 均分 ${avgScore(s)}</small></div><select class="select" style="width:118px" onchange="moveStudentToGroup('${s.id}',this.value)">${names.map(n=>`<option value="${n}" ${n===g.name?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")||'<div class="empty" style="padding:10px">暂无成员，可从其他小组调入</div>'}</div></div>`}).join("")}</div>`;
+        <div class="grid four" style="margin-top:14px">${buckets.map((g,i)=>{const size=g.members.length,avg=size?Math.round(g.members.reduce((a,s)=>a+avgScore(s),0)/size):0,boys=g.members.filter(s=>s.gender!=="女").length;return `<div class="card"><div class="card-title"><h3>${g.name}</h3>${g.name==="未分组"?`<span class="badge amber">待分配 · ${size} 人</span><button class="btn sm" onclick="openSeatGroupMode()">去分组</button>`:`<span class="badge ${badges[i%3]}">${tags[i%3]}组 · ${size} 人</span>`}</div><div class="list"><div class="list-row"><span class="bullet"></span><div class="grow"><strong>小组概况</strong><small>${g.name==="未分组"?"尚未分配学习小组，点右上角去分组":`均分 ${avg} · 男 ${boys} / 女 ${size-boys}`}</small></div></div>${g.members.map((s,j)=>`<div class="list-row"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span><div class="grow"><strong>${s.name}</strong><small>${j===0?"组长":"组员"} · 均分 ${avgScore(s)}</small></div><select class="select" style="width:118px" onchange="moveStudentToGroup('${s.id}',this.value)">${["未分组"].concat(selectNames).map(n=>`<option value="${n}" ${(String(s.group||"").trim()||"未分组")===n?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")||'<div class="empty" style="padding:10px">暂无成员，可从其他小组调入</div>'}</div></div>`}).join("")}</div>`;
       }
       if(tab==="schedule"){
         const days=currentScheduleDays(),morningRows=morningScheduleRows(),breakAfter=currentBigBreakAfter(),weekendControls=["周六","周日"].map(day=>days.includes(day)?`<button class="btn sm danger" onclick="removeScheduleWeekend('${day}')">删除${day}</button>`:`<button class="btn sm" onclick="addScheduleWeekend('${day}')">＋ ${day}</button>`).join(""),cmap=scheduleCourseColors();
@@ -2202,7 +2235,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     const SEAT_ZONE_LABELS={r0c0:"前排左",r0c1:"前排中",r0c2:"前排右",r1c0:"中排左",r1c1:"中排中",r1c2:"中排右",r2c0:"后排左",r2c1:"后排中",r2c2:"后排右"};
     const SEAT_ZONE_ORDER=["r0c0","r0c1","r0c2","r1c0","r1c1","r1c2","r2c0","r2c1","r2c2"];
     const SEAT_TAG_EMOJI={"近视":"👓","单亲家庭":"💛","心理关注":"🧠","低保家庭":"🏠","过敏体质":"⚠️","体质偏弱":"🌿","留守儿童":"🏡"};
-    let seatUndoStack=[],seatRedoStack=[],tapSeatIndex=null,poolTapId=null;
+    let seatUndoStack=[],seatRedoStack=[],tapSeatIndex=null,poolTapId=null,SEAT_GROUP_SELECTED=new Set();
     function seatSnapshot(){return {order:(state.seatOrder||[]).slice(),config:JSON.parse(JSON.stringify(state.seatConfig||{}))}}
     function pushSeatUndo(){seatUndoStack.push(seatSnapshot());if(seatUndoStack.length>20)seatUndoStack.shift();seatRedoStack=[]}
     function applySeatSnapshot(snap){if(!snap)return;state.seatOrder=(snap.order||[]).slice();state.seatConfig=normalizeSeatConfig(Object.assign({},defaults.seatConfig,snap.config||{}));tapSeatIndex=null;poolTapId=null}
@@ -2380,6 +2413,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         <div class="seat-actions"><button class="btn" onclick="openSeatZones()">⚙ 设置区域倾向/避开</button><button class="btn" onclick="fixSeatZones()">◎ 一键修复区域</button></div>
         <div class="section-label">分组</div>
         <p class="seat-zone-bad-hint" style="margin:0 0 6px">座位底色相同 = 同一学习小组（姓名下方可核对小组）。</p>
+        <button class="btn primary span2" onclick="openSeatGroupMode()">👥 分组模式（点选调组）</button>
         <div class="seat-actions"><button class="btn" onclick="arrangeGroupCompact()">按学习小组聚座</button><button class="btn" onclick="balanceGroupsByRank()">按成绩均衡分组</button><button class="btn" onclick="rotateGroupSeats()">组间轮换一组</button><button class="btn" onclick="rotateGroupSeats(-1)">组间回退一组</button></div>
         <div class="section-label">标签</div>
         <div class="seat-actions"><button class="btn" onclick="openSeatTags()">⚙ 学生角标设置</button></div>
@@ -2484,6 +2518,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function arrangeGroupCompact(){
       if(!state.students.length)return toast("请先添加学生");
+      normalizeStudentGroupNames();
       pushSeatUndo();
       const map=new Map();
       state.students.forEach(student=>{const key=studentGroupKey(student);if(!map.has(key))map.set(key,[]);map.get(key).push(student)});
@@ -2504,9 +2539,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function balanceGroupsByRank(){
       if(!state.students.length)return toast("请先添加学生");
-      const cfg=state.seatConfig;
-      const count=Math.max(2,Math.min(8,Number(cfg.groups)||4));
-      if(cfg.mode==="single")return toast("单人单桌模式没有小组，请先切换大组或小组模式");
+      const names=groupNames();
+      const count=Math.max(1,names.length);
       pushSeatUndo();
       const list=state.students.slice().sort((a,b)=>seatRankTotal(b)-seatRankTotal(a));
       const buckets=Array.from({length:count},()=>[]);
@@ -2516,7 +2550,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         buckets[target].push(student);
       });
       buckets.forEach((bucket,index)=>{
-        const label="第"+(index+1)+"小组";
+        const label=names[index]||("第"+(index+1)+"学习小组");
         bucket.forEach(student=>{student.group=label});
       });
       const ordered=[];
@@ -2532,7 +2566,63 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       save();renderPage();
       const totals=buckets.map(bucket=>bucket.reduce((sum,student)=>sum+seatRankTotal(student),0)/Math.max(1,bucket.length));
       const min=Math.min(...totals),max=Math.max(...totals);
-      toast("已按成绩蛇形分成 "+count+" 组，组均分差 "+(Number((max-min).toFixed(1)))+(result.fixed?"，并调整 "+result.fixed+" 人满足区域倾向":""));
+      toast("已按成绩蛇形分成 "+count+" 个学习小组，组均分差 "+(Number((max-min).toFixed(1)))+(result.fixed?"，并调整 "+result.fixed+" 人满足区域倾向":""));
+    }
+    function seatGroupColumns(){
+      normalizeStudentGroupNames();
+      const names=groupNames(),map=new Map(),loose=[];
+      state.students.forEach(s=>{
+        const key=studentGroupKey(s);
+        if(key==="未分组"){loose.push(s);return}
+        if(!map.has(key))map.set(key,[]);
+        map.get(key).push(s);
+      });
+      const extra=Array.from(map.keys()).filter(name=>names.indexOf(name)<0).sort((a,b)=>groupRank(a)-groupRank(b));
+      const cols=names.concat(extra).map(name=>({name,members:(map.get(name)||[]).slice().sort((a,b)=>String(a.studentNo||"").localeCompare(String(b.studentNo||""),"zh-CN"))}));
+      if(loose.length)cols.push({name:"未分组",members:loose.slice().sort((a,b)=>String(a.studentNo||"").localeCompare(String(b.studentNo||""),"zh-CN"))});
+      return cols;
+    }
+    function openSeatGroupMode(){
+      SEAT_GROUP_SELECTED=new Set();
+      openModal("分组模式 · 学习小组",seatGroupModeHtml(),"完成",null,true);
+    }
+    function seatGroupModeHtml(){
+      const cols=seatGroupColumns(),selected=SEAT_GROUP_SELECTED.size;
+      const chip=s=>{
+        const on=SEAT_GROUP_SELECTED.has(s.id);
+        return `<button type="button" class="gm-chip ${on?"on":""}" onclick="toggleSeatGroupStudent('${s.id}')"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span>${escapeHtml(s.name)}<em>${s.gender==="女"?"♀":"♂"}</em></button>`;
+      };
+      const col=item=>`<div class="gm-col"><div class="gm-col-head"><strong>${item.name}</strong><small>${item.members.length} 人</small></div><div class="gm-col-body">${item.members.map(chip).join("")||'<div class="empty" style="padding:8px;font-size:11px">暂无成员</div>'}</div><div class="gm-col-foot"><button class="btn sm" onclick="assignSeatGroup('${item.name}')">${item.name==="未分组"?"移出小组":"移入本组"}</button></div></div>`;
+      return `<div class="gm-toolbar"><span>每组人数</span><input class="input" id="seatGroupSizeInput" type="number" min="2" max="30" value="${groupSize()}"><button class="btn sm" onclick="applySeatGroupSize()">按人数重新分组</button><span class="bullet"></span><strong>已选 ${selected} 人</strong><button class="btn sm" onclick="clearSeatGroupSelection()">清除选择</button><span style="margin-left:auto;color:var(--muted)">同组同色，改动实时同步到班级管理</span></div><div class="gm-board">${cols.map(col).join("")}</div><p class="gm-hint">先点学生头像/姓名选中（可多选，再点取消），然后点目标小组底部的「移入本组」。目标也可选「未分组」把人移出小组；调组后高级排座的「按学习小组聚座」和座位底色会一起更新。</p>`;
+    }
+    function renderSeatGroupMode(){
+      if(!el("modalBackdrop")||!el("modalBackdrop").classList.contains("show"))return;
+      el("modalBody").innerHTML=seatGroupModeHtml();
+    }
+    function toggleSeatGroupStudent(id){
+      if(SEAT_GROUP_SELECTED.has(id))SEAT_GROUP_SELECTED.delete(id);else SEAT_GROUP_SELECTED.add(id);
+      renderSeatGroupMode();
+    }
+    function clearSeatGroupSelection(){
+      SEAT_GROUP_SELECTED.clear();renderSeatGroupMode();
+    }
+    function assignSeatGroup(target){
+      if(!SEAT_GROUP_SELECTED.size)return toast("先点选要分配的学生，再点「移入本组」");
+      let moved=0;
+      state.students.forEach(s=>{
+        if(!SEAT_GROUP_SELECTED.has(s.id))return;
+        const next=target==="未分组"?"未分组":target;
+        if(studentGroupKey(s)!==next){s.group=next;moved++}
+      });
+      SEAT_GROUP_SELECTED.clear();
+      if(!moved){renderSeatGroupMode();return toast("选中的学生已经在该小组")}
+      save();renderSeatGroupMode();renderPage();
+      toast("已把 "+moved+" 名学生移入"+(target==="未分组"?"未分组":target));
+    }
+    function applySeatGroupSize(){
+      const input=el("seatGroupSizeInput"),size=Math.max(2,Math.min(30,Number(input&&input.value)||groupSize()));
+      autoRegroup(size);
+      renderSeatGroupMode();
     }
     function rotateGroupSeats(step=1){
       const cfg=state.seatConfig;
