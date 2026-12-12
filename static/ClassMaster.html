@@ -145,7 +145,22 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     .pool-list.drop-hover{outline:2px dashed #2f6f5e;outline-offset:2px;background:#f2faf6;border-radius:8px}
     .seat.seat-tapped{outline:3px solid #2f6f5e;outline-offset:-3px;box-shadow:0 0 0 3px rgba(47,111,94,.18)}
     .pool-student.pool-tapped{background:#e5f1ed;border-color:#2f6f5e;color:#1f5245;font-weight:600}
-    .seat-tag{font-size:10px;margin-left:3px;line-height:1}
+    .pool-student.used{opacity:.45;background:#eef1f0;border-style:dashed;color:#7d8b87;cursor:not-allowed;filter:grayscale(.35)}
+.pool-student.used .mini-avatar{filter:grayscale(1);opacity:.7}
+.pool-student.used .pool-dot{background:#b6c2be}
+.pool-used-tag{font-size:10px;color:#8b9793;border:1px solid #d7dedb;border-radius:6px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.seat.group-tone-0{background:#eaf6ef;border-color:#cfe6d8}
+.seat.group-tone-1{background:#eaf1fb;border-color:#cfdcf2}
+.seat.group-tone-2{background:#fdf5e3;border-color:#efe0bc}
+.seat.group-tone-3{background:#f4eefb;border-color:#e0d3f1}
+.seat.group-tone-4{background:#fdeef0;border-color:#f2d3d8}
+.seat.group-tone-5{background:#e9f7f7;border-color:#cde8e8}
+.seat.group-tone-6{background:#f6f8e6;border-color:#e3e8c4}
+.seat.group-tone-7{background:#f1f3f2;border-color:#dfe4e1}
+.seat-zone-bad-hint{font-size:11px;color:var(--muted);line-height:1.75;margin:6px 2px 0}
+.seat-zone-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seat-zone-legend span{font-size:10px;padding:1px 6px;border-radius:6px;border:1px solid #dfe4e1;color:#4a6a63}
+.seat-tag{font-size:10px;margin-left:3px;line-height:1}
     .seat-zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
     .seat-zone-cell{padding:10px 4px;border:1px solid #e2e8e4;background:#fff;border-radius:8px;font-size:12px;cursor:pointer}
     .seat-zone-cell:hover{border-color:#2f6f5e}
@@ -730,6 +745,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function applyClassData(id){
       const data=state.classProfiles[id];if(!data)return false;
       CLASS_KEYS.forEach(k=>{if(k in data)state[k]=cloneData(data[k])});
+      state.seatOrder=dedupeSeatOrder(state.seatOrder);
       state.studentLock=!!state.studentLock;
       state.representatives=normalizeRepresentatives(state.representatives);
       state.classInfo=Object.assign({},defaults.classInfo,state.classInfo||{});
@@ -2205,18 +2221,31 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function seatZoneMap(){if(!state.seatZones||typeof state.seatZones!=="object"||Array.isArray(state.seatZones))state.seatZones={};return state.seatZones}
     function seatZoneOf(id){const map=seatZoneMap();if(!map[id]||typeof map[id]!=="object")map[id]={prefer:[],avoid:[]};if(!Array.isArray(map[id].prefer))map[id].prefer=[];if(!Array.isArray(map[id].avoid))map[id].avoid=[];return map[id]}
-    function seatZoneKey(index,config=state.seatConfig){
+    function dedupeSeatOrder(order){
+      const seen=new Set();
+      return (Array.isArray(order)?order:[]).map(id=>{if(!id)return null;if(seen.has(id))return null;seen.add(id);return id});
+    }
+    function seatZonePos(index,config=state.seatConfig){
       const cols=seatCols(config),rows=seatRows(config),lr=Math.floor(index/cols),lc=index%cols;
+      const pr=config.podium==="bottom"?rows-1-lr:lr,pc=config.flipH?cols-1-lc:lc;
+      return {row:pr+1,col:pc+1};
+    }
+    function seatPosLabel(id,config=state.seatConfig){
+      const at=(state.seatOrder||[]).indexOf(id);if(at<0)return "";
+      const p=seatZonePos(at,config);return "第"+p.row+"排第"+p.col+"列";
+    }
+    function seatZoneKey(index,config=state.seatConfig){
+      const rows=seatRows(config),cols=seatCols(config),p=seatZonePos(index,config);
       const band=(v,n)=>n<=1?1:(v<n/3?0:(v<2*n/3?1:2));
-      return "r"+band(lr,rows)+"c"+band(lc,cols);
+      return "r"+band(p.row-1,rows)+"c"+band(p.col-1,cols);
     }
     function seatZoneViolations(order=state.seatOrder){
       const out=[],map=seatZoneMap();
       (order||[]).forEach((id,index)=>{
         if(!id)return;const z=map[id];if(!z)return;
         const keys=seatZoneKey(index);
-        if((z.prefer||[]).length&&(z.prefer||[]).indexOf(keys)<0)out.push({id,type:"prefer",zone:keys});
-        if((z.avoid||[]).indexOf(keys)>=0)out.push({id,type:"avoid",zone:keys});
+        if((z.prefer||[]).length&&(z.prefer||[]).indexOf(keys)<0)out.push({id,type:"prefer",zone:keys,at:index});
+        if((z.avoid||[]).indexOf(keys)>=0)out.push({id,type:"avoid",zone:keys,at:index});
       });
       return out;
     }
@@ -2239,6 +2268,22 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         }
       }
       return {fixed,left:seatZoneViolations().length};
+    }
+    function seatGroupTone(student){
+      if(!student)return 7;
+      const name=String(student.group||"").trim();
+      if(!name)return 7;
+      const matched=name.match(/(\d+)/);
+      if(matched)return (Math.max(1,Number(matched[1]))-1)%8;
+      let hash=0;for(let i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))%9973;
+      return hash%7;
+    }
+    function seatSeatTip(student){
+      if(!student)return "";
+      const parts=[student.name,student.group||"未分组","特殊情况："+(String(student.special||"").trim()||"无")];
+      const labels=seatTagList(student).filter(tag=>!tag.auto).map(tag=>tag.label).filter(Boolean);
+      if(labels.length)parts.push("角标："+labels.join("、"));
+      return parts.join(" · ");
     }
     function seatTagList(student){
       if(!student)return [];
@@ -2297,7 +2342,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function seatPoolHtml(){
       const used=new Set((state.seatOrder||[]).filter(Boolean));
       const unseated=state.students.filter(s=>!used.has(s.id)).length;
-      return `<div class="student-pool"><div class="card-title"><h3>学生名单</h3><small>已排 ${used.size} · 未排 ${unseated}</small></div><input class="input" style="width:100%;margin-bottom:8px" placeholder="搜索学生"><div class="pool-list" ondragover="poolDragEnter(event)" ondragleave="poolDragLeave(event)" ondrop="poolDrop(event)">${state.students.map(s=>`<div class="pool-student ${used.has(s.id)?"used":""} ${poolTapId===s.id?"pool-tapped":""}" draggable="true" ondragstart="poolDragStart(event,'${s.id}')" onclick="poolTap('${s.id}')" title="${used.has(s.id)?"点击移除座位，回到未排座":"点击选中，再点座位安排"}"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span>${escapeHtml(s.name)}<span style="margin-left:auto;display:flex;align-items:center;gap:5px">${used.has(s.id)?'<span class="pool-dot" title="已排座"></span>':""}${s.gender==="女"?"♀":"♂"}</span></div>`).join("")}</div><div class="pool-tip">把座位上的学生拖到这里，即可移出座位</div></div>`;
+      return `<div class="student-pool"><div class="card-title"><h3>学生名单</h3><small>已排 ${used.size} · 未排 ${unseated}</small></div><input class="input" style="width:100%;margin-bottom:8px" placeholder="搜索学生"><div class="pool-list" ondragover="poolDragEnter(event)" ondragleave="poolDragLeave(event)" ondrop="poolDrop(event)">${state.students.map(s=>{const seated=used.has(s.id);return `<div class="pool-student ${seated?"used":""} ${poolTapId===s.id?"pool-tapped":""}" draggable="${seated?"false":"true"}" ondragstart="poolDragStart(event,'${s.id}')" onclick="poolTap('${s.id}')" title="${seated?"已在座位表："+seatPosLabel(s.id)+"（把座位拖回本名单可移出）":"点击选中，再点座位安排"}"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span>${escapeHtml(s.name)}<span style="margin-left:auto;display:flex;align-items:center;gap:5px">${seated?'<span class="pool-used-tag">已排</span><span class="pool-dot" title="已排座"></span>':""}${s.gender==="女"?"♀":"♂"}</span></div>`}).join("")}</div><div class="pool-tip">把座位上的学生拖到这里，即可移出座位</div></div>`;
     }
     function seatBoardHtml(){
       const cfg=state.seatConfig,cols=seatCols(),rows=seatRows(),L=seatGridLayout(cfg);
@@ -2310,7 +2355,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         const lr=Math.floor(idx/cols),lc=idx%cols,g=Math.floor(lc/(cfg.colsPerGroup||1));
         const sub=sg&&sg.map.has(idx)?sg.map.get(idx):-1,subName=sub>=0?["A","B","C"][sub]:"";
         const rank=s?ranks[id]:0;
-        return `<div class="seat ${s?"occupied":""} ${sub>=0?"small-"+subName.toLowerCase():""} ${tapSeatIndex===idx?"seat-tapped":""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${!!s}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondragenter="seatDragEnter(event)" ondragleave="seatDragLeave(event)" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})" title="${s?escapeHtml(s.name)+" · "+(s.group||"未分组")+(s.special?" · "+s.special:""):"空座"}"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<span class="seat-name">${escapeHtml(s.name)}</span>${seatIconsHtml(s)}${rank?`<span class="seat-rank" title="本次考试班级第 ${rank} 名">${rank}</span>`:""}<button class="seat-del" title="移出座位（回到未排座）" onclick="event.stopPropagation();seatUnassign(${idx})">×</button>`:`<span class="seat-name empty">${poolTapId?"点此安排":"空"}</span>`}</div>`}).join("")).join("");
+        return `<div class="seat ${s?"occupied group-tone-"+seatGroupTone(s):""} ${sub>=0?"small-"+subName.toLowerCase():""} ${tapSeatIndex===idx?"seat-tapped":""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${!!s}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondragenter="seatDragEnter(event)" ondragleave="seatDragLeave(event)" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})" title="${s?escapeHtml(seatSeatTip(s)):"空座"}"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<span class="seat-name">${escapeHtml(s.name)}</span>${seatIconsHtml(s)}${rank?`<span class="seat-rank" title="本次考试班级第 ${rank} 名">${rank}</span>`:""}<button class="seat-del" title="移出座位（回到未排座）" onclick="event.stopPropagation();seatUnassign(${idx})">×</button>`:`<span class="seat-name empty">${poolTapId?"点此安排":"空"}</span>`}</div>`}).join("")).join("");
       return `${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""}" style="grid-template-columns:${L.template}">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中学生，点击任意座位完成安排</div>':tapSeatIndex!==null?'<div class="seat-mode-note">已选中一个座位，再点另一个座位即可对调</div>':'<div class="seat-mode-note">拖座位可换位 · 拖到左侧名单或点 hover 出现的 × 可移出座位</div>'}`;
     }
     function seatSideHtml(){
@@ -2334,6 +2379,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         <div class="rule-item ${zoneBad.length?"warn":"good"}">${zoneBad.length?"! "+zoneBad.length+" 人未满足":"✓ 全部满足"}</div>
         <div class="seat-actions"><button class="btn" onclick="openSeatZones()">⚙ 设置区域倾向/避开</button><button class="btn" onclick="fixSeatZones()">◎ 一键修复区域</button></div>
         <div class="section-label">分组</div>
+        <p class="seat-zone-bad-hint" style="margin:0 0 6px">座位底色相同 = 同一学习小组（姓名下方可核对小组）。</p>
         <div class="seat-actions"><button class="btn" onclick="arrangeGroupCompact()">按学习小组聚座</button><button class="btn" onclick="balanceGroupsByRank()">按成绩均衡分组</button><button class="btn" onclick="rotateGroupSeats()">组间轮换一组</button><button class="btn" onclick="rotateGroupSeats(-1)">组间回退一组</button></div>
         <div class="section-label">标签</div>
         <div class="seat-actions"><button class="btn" onclick="openSeatTags()">⚙ 学生角标设置</button></div>
@@ -2341,12 +2387,13 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         <div class="seat-actions"><button class="btn" onclick="saveSeatPlan('A')">存为方案 A</button><button class="btn" onclick="loadSeatPlan('A')">切换方案 A</button><button class="btn" onclick="saveSeatPlan('B')">存为方案 B</button><button class="btn" onclick="loadSeatPlan('B')">切换方案 B</button></div>
         <div class="rule-item">方案 A：${planName("A")}<br>方案 B：${planName("B")}</div>
         <div class="section-label">规则冲突清单</div>
-        <div class="list">${(ruleBroken.length?ruleBroken.map(rule=>`<div class="list-row"><span class="bullet amber"></span><div class="grow"><strong>${escapeHtml(seatRuleName(rule.a))} ${rule.type==="together"?"＋":"≠"} ${escapeHtml(seatRuleName(rule.b))}</strong><small>${rule.type==="together"?"强制同桌未满足":"强制不同桌未满足"}</small></div></div>`):[]).concat(zoneBad.map(v=>`<div class="list-row"><span class="bullet amber"></span><div class="grow"><strong>${escapeHtml(seatRuleName(v.id))}</strong><small>${v.type==="prefer"?"期望 "+SEAT_ZONE_LABELS[v.zone]+" 的实际在别处":"应避开 "+SEAT_ZONE_LABELS[v.zone]}</small></div></div>`)).join("")||'<div class="empty" style="padding:10px">✓ 当前没有未满足的规则</div>'}</div>
+        <div class="list">${(ruleBroken.length?ruleBroken.map(rule=>`<div class="list-row"><span class="bullet amber"></span><div class="grow"><strong>${escapeHtml(seatRuleName(rule.a))} ${rule.type==="together"?"＋":"≠"} ${escapeHtml(seatRuleName(rule.b))}</strong><small>${rule.type==="together"?"要求同桌，但两人不在同一课桌":"要求不同桌，但两人被排在同一课桌"}</small></div></div>`):[]).concat(zoneBad.map(v=>{const zone=seatZoneOf(v.id),at=v.at!==undefined?v.at:state.seatOrder.indexOf(v.id),pos=seatZonePos(at<0?0:at,cfg),now=(SEAT_ZONE_LABELS[v.zone]||v.zone)+"（第"+pos.row+"排第"+pos.col+"列）",prefer=(zone.prefer||[]).map(k=>SEAT_ZONE_LABELS[k]||k).join("、"),avoid=(zone.avoid||[]).map(k=>SEAT_ZONE_LABELS[k]||k).join("、");return `<div class="list-row"><span class="bullet amber"></span><div class="grow"><strong>${escapeHtml(seatRuleName(v.id))}</strong><small>${v.type==="prefer"?`希望坐「${prefer}」，现在坐在「${now}」`:`要求避开「${avoid}」，现在正好坐在「${now}」`}</small></div><button class="btn sm" onclick="openSeatZones('${v.id}')">调整</button></div>`}).join("")).join("")||'<div class="empty" style="padding:10px">✓ 当前没有未满足的规则</div>'}</div>
+        <p class="seat-zone-bad-hint">以上是“区域偏好/避开”提醒，不影响正常上课。可点「一键修复区域」自动交换，或直接把学生拖到合适区域；如果该生位置已经固定，点右侧「调整」删掉对应条件即可。</p>
       </div>`;
     }
     function poolTap(id){
       const seatedAt=state.seatOrder.indexOf(id);
-      if(seatedAt>=0){seatUnassign(seatedAt);return}
+      if(seatedAt>=0){toast(seatRuleName(id)+"已在 "+seatPosLabel(id)+"；把该座位拖到左侧名单即可移出");return}
       poolTapId=poolTapId===id?null:id;tapSeatIndex=null;renderPage();
       if(poolTapId)toast("已选中 "+seatRuleName(id)+"，点击座位完成安排");
     }
@@ -2587,7 +2634,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function normalizeSeatOrder(config=state.seatConfig){const cap=seatCapacity(config),ids=state.seatOrder.filter(Boolean);if(ids.length>cap)return false;state.seatOrder=[...ids,...Array(cap-ids.length).fill(null)];return true}
     function seatDragStart(e,i){dragSeatIndex=i;e.dataTransfer.setData("text/plain","seat:"+i)}
     function poolDragStart(e,id){e.dataTransfer.setData("text/plain","student:"+id)}
-    function seatDrop(e,target){e.preventDefault();const data=e.dataTransfer.getData("text/plain");pushSeatUndo();tapSeatIndex=null;poolTapId=null;if(data.startsWith("seat:")){const from=Number(data.split(":")[1]);[state.seatOrder[from],state.seatOrder[target]]=[state.seatOrder[target],state.seatOrder[from]]}else if(data.startsWith("student:")){state.seatOrder[target]=data.split(":")[1]}save();renderPage();toast("座位已调整")}
+    function seatDrop(e,target){e.preventDefault();const data=e.dataTransfer.getData("text/plain");pushSeatUndo();tapSeatIndex=null;poolTapId=null;if(data.startsWith("seat:")){const from=Number(data.split(":")[1]);[state.seatOrder[from],state.seatOrder[target]]=[state.seatOrder[target],state.seatOrder[from]]}else if(data.startsWith("student:")){const id=data.split(":")[1],prev=state.seatOrder.indexOf(id),occupant=state.seatOrder[target];if(prev===target){return}state.seatOrder[target]=id;if(prev>=0)state.seatOrder[prev]=occupant||null}state.seatOrder=dedupeSeatOrder(state.seatOrder);save();renderPage();toast("座位已调整")}
     function shuffleList(list){const arr=list.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
     function seatOrderSimilarity(order,previous){const map={};(previous||[]).forEach((id,i)=>{if(id)map[id]=i});let same=0,total=0;(order||[]).forEach((id,i)=>{if(!id)return;total++;if(map[id]===i)same++});return total?same/total:0}
         function deskSlots(config=state.seatConfig){
