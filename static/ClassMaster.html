@@ -62,7 +62,23 @@
     .ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pine) 0 86%,#e9e7df 86%);position:relative}.ring::after{content:"";position:absolute;width:78px;height:78px;border-radius:50%;background:var(--card)}.ring strong{z-index:1;font-size:20px}.ring small{z-index:1;position:absolute;top:63%;font-size:9px;color:var(--muted)}
     .ring-wrap{display:flex;align-items:center;gap:18px}.legend{flex:1}.legend div{display:flex;align-items:center;justify-content:space-between;font-size:10px;padding:5px 0}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pine);margin-right:6px}
     .tabs{display:flex;gap:4px;background:#eae7df;border-radius:12px;padding:4px;margin-bottom:14px;width:max-content;max-width:100%;overflow:auto}.tab{border:0;background:transparent;color:#6f7b7d;padding:7px 12px;border-radius:9px;font-size:11px;white-space:nowrap}.tab.active{background:#fff;color:var(--pine);font-weight:700;box-shadow:0 2px 7px rgba(30,48,51,.08)}
-    .mask-val{letter-spacing:.6px;color:#66776f}
+    .history-dock{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.96);border:1px solid #e0e8e2;border-radius:12px;padding:4px;box-shadow:0 8px 22px rgba(30,52,42,.14)}
+.history-btn{border:0;background:none;color:#5c6f67;font-size:13px;line-height:1;padding:6px 8px;border-radius:8px;cursor:pointer}
+.history-btn:hover:not(:disabled){background:#edf4f0;color:var(--pine)}
+.history-btn:disabled{opacity:.32;cursor:default}
+.history-label-btn{font-size:10px;letter-spacing:.5px;border-left:1px solid #e6ede8;padding-left:9px}
+.history-label-btn b{font-size:10px;color:var(--pine)}
+.history-tip{font-size:10px;color:#7d8d86;line-height:1.7;margin:0 0 8px}
+.history-list{max-height:380px;overflow:auto;border:1px solid #e8eee9;border-radius:10px}
+.history-row{display:flex;align-items:center;gap:10px;padding:8px 11px;font-size:11px;border-bottom:1px solid #f0f4f1;cursor:pointer}
+.history-row:last-child{border-bottom:0}
+.history-row:hover{background:#f5f9f6}
+.history-row.current{background:#eaf3ee}
+.history-time{color:#8b9a93;font-variant-numeric:tabular-nums}
+.history-label{flex:1;color:#3f554c}
+.history-now{font-size:9px;color:#fff;background:var(--pine);border-radius:9px;padding:1px 6px}
+@media(max-width:720px){.history-dock{right:8px;bottom:8px;transform:scale(.92);transform-origin:bottom right}}
+.mask-val{letter-spacing:.6px;color:#66776f}
 .eye-btn{background:none;border:0;padding:0 3px;margin-left:2px;cursor:pointer;color:#a3b0aa;vertical-align:-2px;line-height:1;border-radius:4px}
 .eye-btn svg{width:13px;height:13px;display:block}
 .eye-btn:hover{color:var(--pine);background:#eef4f0}
@@ -171,6 +187,11 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     </div>
   </div>
   <div class="toast" id="toast" data-page-node-id="ngk1p6YN7M4o6GYCQpUCZG"></div>
+  <div class="history-dock" id="historyDock" aria-label="操作历史和撤销重做">
+    <button class="history-btn" id="undoBtn" onclick="undoAction()" title="撤销（Ctrl+Z）" aria-label="撤销">↶</button>
+    <button class="history-btn" id="redoBtn" onclick="redoAction()" title="重做（Ctrl+Shift+Z）" aria-label="重做">↷</button>
+    <button class="history-btn history-label-btn" onclick="openHistoryPanel()" title="查看操作记录">记录 <b id="historyCount">0</b></button>
+  </div>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
   <script>
@@ -562,7 +583,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         {id:6,title:"归档本学期家访材料",due:"2026-07-29 18:00",priority:"normal",status:"overdue",remind:true},
         {id:7,title:"提交班级文化建设方案",due:"2026-07-26 18:00",priority:"low",status:"done",remind:false}
       ],
-      customCards:{},selectedCommentStudent:"stu-1",commentLevel:"优秀",commentTags:[],commentDraft:"",importContext:"global"
+      customCards:{},selectedCommentStudent:"stu-1",commentLevel:"优秀",commentTags:[],commentDraft:"",importContext:"global",studentLock:false
     });
     const defaults=initialState();
     let state,storedState={},needsScheduleUpgrade=false,needsGradeUpgrade=false;
@@ -586,7 +607,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     if(!Array.isArray(state.deletedBuiltinClasses))state.deletedBuiltinClasses=[];
     state.classProfiles=state.classProfiles&&typeof state.classProfiles==="object"?state.classProfiles:{};
     state.moduleTools=normalizeModuleTools(state.moduleTools);
-    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","moduleTools","selectedCommentStudent","commentLevel","commentTags","commentDraft"];
+    state.studentLock=!!state.studentLock;
+    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","moduleTools","selectedCommentStudent","commentLevel","commentTags","commentDraft","studentLock"];
     const cloneData=value=>JSON.parse(JSON.stringify(value));
     const clampScore=value=>Math.max(0,Math.min(100,Number(value)||0));
     const GRADE_LEVEL_VALUES={"A+":95,"A":90,"A-":87,"B+":85,"B":80,"B-":77,"C+":75,"C":70,"C-":67,"D+":65,"D":60,"D-":57,"E":50,"优秀":90,"优":90,"良好":80,"良":80,"中等":70,"中":70,"合格":60,"及格":60,"达标":60,"不合格":50,"不及格":50,"待合格":50,"未达标":50};
@@ -690,6 +712,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function applyClassData(id){
       const data=state.classProfiles[id];if(!data)return false;
       CLASS_KEYS.forEach(k=>{if(k in data)state[k]=cloneData(data[k])});
+      state.studentLock=!!state.studentLock;
       state.representatives=normalizeRepresentatives(state.representatives);
       state.classInfo=Object.assign({},defaults.classInfo,state.classInfo||{});
       state.classCulture=Object.assign({},defaults.classCulture,state.classCulture||{});
@@ -741,7 +764,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(id===state.activeClassId){closeModal();return}
       syncActiveClass();state.activeClassId=id;seatUndoStack=[];seatRedoStack=[];tapSeatIndex=null;poolTapId=null;
       if(!applyClassData(id))return toast("班级数据读取失败");
-      state.page="dashboard";save();closeModal();renderNav();renderPage();toast("已切换到 "+state.classInfo.name);
+      state.page="dashboard";HIST_LAST_LABEL="切换班级："+state.classInfo.name;save();closeModal();renderNav();renderPage();toast("已切换到 "+state.classInfo.name);
     }
     function askDeleteClass(id){
       const item=state.classes.find(item=>item.id===id);if(!item)return;
@@ -781,7 +804,50 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function ssOpen(id){ssRender(id,"")}
     function ssFilter(id,q){ssRender(id,(q||"").trim())}
     function ssPick(id,value,label){el(id+"-val").value=value;const inp=el(id).querySelector(".ss-input");if(inp)inp.value=label;const d=el(id+"-drop");if(d)d.style.display="none";const o=SS_OPTS[id];if(o&&o.onPick)o.onPick(value,label)}
-    const save=()=>{try{syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state))}catch(e){}};
+    const HIST_LIMIT=50,HIST_VOLATILE=["page","activeExamId","selectedCommentStudent"];
+    let HIST_STACK=[],HIST_INDEX=-1,HIST_READY=false,HIST_APPLYING=false,HIST_LAST_LABEL="";
+    function histSignature(){try{return JSON.stringify(state,(key,value)=>HIST_VOLATILE.includes(key)?undefined:value)}catch(e){return ""}}
+    function histClock(){return new Date().toLocaleTimeString("zh-CN",{hour12:false})}
+    function recordHistory(){
+      if(!HIST_READY||HIST_APPLYING)return;
+      const sig=histSignature();
+      if(HIST_INDEX>=0&&HIST_STACK[HIST_INDEX]&&HIST_STACK[HIST_INDEX].sig===sig)return;
+      HIST_STACK=HIST_STACK.slice(0,HIST_INDEX+1);
+      HIST_STACK.push({sig,snap:JSON.stringify(state),label:HIST_LAST_LABEL||"数据变更",time:histClock()});
+      if(HIST_STACK.length>HIST_LIMIT)HIST_STACK.shift();
+      HIST_INDEX=HIST_STACK.length-1;HIST_LAST_LABEL="";updateHistoryDock();
+    }
+    function initHistory(){HIST_STACK=[{sig:histSignature(),snap:JSON.stringify(state),label:"打开页面",time:histClock()}];HIST_INDEX=0;HIST_READY=true;updateHistoryDock()}
+    function updateHistoryDock(){
+      const undoBtn=el("undoBtn"),redoBtn=el("redoBtn"),count=el("historyCount");
+      if(undoBtn)undoBtn.disabled=HIST_INDEX<=0;
+      if(redoBtn)redoBtn.disabled=HIST_INDEX>=HIST_STACK.length-1;
+      if(count)count.textContent=Math.max(0,HIST_INDEX);
+    }
+    function applyHistory(index){
+      if(index<0||index>=HIST_STACK.length)return false;
+      HIST_APPLYING=true;
+      try{state=JSON.parse(HIST_STACK[index].snap);HIST_INDEX=index;save();renderNav();renderPage()}finally{HIST_APPLYING=false}
+      updateHistoryDock();return true;
+    }
+    function undoAction(){if(HIST_INDEX<=0)return toast("已回到最早状态，没有可撤销的操作");const label=HIST_STACK[HIST_INDEX].label;applyHistory(HIST_INDEX-1);toast("已撤销："+label)}
+    function redoAction(){if(HIST_INDEX>=HIST_STACK.length-1)return toast("没有可重做的操作");applyHistory(HIST_INDEX+1);toast("已重做："+HIST_STACK[HIST_INDEX].label)}
+    function jumpHistory(index){if(index===HIST_INDEX){closeModal();return}applyHistory(index);closeModal();toast("已回到："+HIST_STACK[index].label)}
+    function renderHistoryList(){
+      const rows=HIST_STACK.map((item,index)=>`<div class="history-row ${index===HIST_INDEX?"current":""}" onclick="jumpHistory(${index})"><span class="history-time">${item.time}</span><span class="history-label">${escapeHtml(item.label)}</span>${index===HIST_INDEX?'<span class="history-now">当前</span>':""}</div>`).reverse().join("");
+      return `<p class="history-tip">记录本次打开页面后的数据操作（最多 ${HIST_LIMIT} 步），刷新后清空；点击任意一条可回到该状态。</p><div class="history-list">${rows}</div>`;
+    }
+    function openHistoryPanel(){openModal("操作记录 · 撤销与重做",renderHistoryList(),"关闭",closeModal)}
+    document.addEventListener("click",e=>{const target=e.target.closest&&e.target.closest("button,[onclick]");if(!target)return;const text=(target.innerText||target.getAttribute("aria-label")||"").trim().split(/\n/)[0].slice(0,20);if(target.id==="modalConfirm"){const title=document.getElementById("modalTitle");HIST_LAST_LABEL=title?(title.textContent.split("·").pop().trim()||"保存"):"保存";return}if(text)HIST_LAST_LABEL=text},true);
+    document.addEventListener("change",e=>{if(e.target&&e.target.type==="file")HIST_LAST_LABEL="导入文件"},true);
+    document.addEventListener("keydown",e=>{
+      const tag=(e.target.tagName||"").toLowerCase();if(["input","textarea","select"].includes(tag)||e.target.isContentEditable)return;
+      if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+      const key=e.key.toLowerCase();
+      if(key==="z"&&!e.shiftKey){e.preventDefault();undoAction()}
+      else if((key==="z"&&e.shiftKey)||key==="y"){e.preventDefault();redoAction()}
+    });
+    const save=()=>{try{syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
     function toast(msg){const t=el("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),2200)}
     function openModal(title,body,confirm="保存",action=null){el("modalTitle").textContent=title;el("modalBody").innerHTML=body;el("modalConfirm").textContent=confirm;modalAction=action;el("modalConfirm").onclick=()=>{if(modalAction)modalAction();else closeModal()};el("modalBackdrop").classList.add("show")}
     function closeModal(){el("modalBackdrop").classList.remove("show");modalAction=null}
@@ -1093,6 +1159,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function importedValue(row,layout,role){const index=layout.roles.indexOf(role);return index<0?"":cleanCell(row[index])}
     function createStudentFromGradeRow(row,layout,index){
+      if(state.studentLock)return null;
       const name=importedValue(row,layout,"name")||`导入学生${state.students.length+1}`,studentNo=importedValue(row,layout,"studentNo")||"待补充",examNo=importedValue(row,layout,"examNo")||"待补充",schoolNo=importedValue(row,layout,"schoolNo")||"待补充";
       const student={id:"stu-grade-"+Date.now()+"-"+index,name,gender:"未设置",studentNo,schoolNo,examNo,birthday:"",guardian:"",phone:"",address:"",special:"",role:"",group:"待分组",dorm:"待安排",bed:0,points:100,attendance:100,scores:[]};state.students.push(student);return student;
     }
@@ -1114,7 +1181,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         if(boundaryLabel(row)){empty++;return}
         const rowName=importedValue(row,layout,"name").replace(/\s+/g,"");if(/^(特控线|特招线|特殊类型招生控制线|本科线|一段线|分数线|平均分|最高分|最低分|合计|总计|小计)/.test(rowName)){empty++;return}
         const hasIdentity=["name","studentNo","examNo","schoolNo"].some(role=>importedValue(row,layout,role));if(!hasIdentity){empty++;return}
-        let student=findImportedStudent(row,layout);if(!student){student=createStudentFromGradeRow(row,layout,rowIndex);created++}
+        let student=findImportedStudent(row,layout);if(!student){student=createStudentFromGradeRow(row,layout,rowIndex);if(!student){empty++;return}created++}
         const sourceValues=layout.subjects.map(item=>cleanCell(row[item.index]));
         const rawScores=layout.subjects.map((item,index)=>item.source==="scaled"?"":sourceValues[index]);
         const scores=sourceValues.map(raw=>{const parsed=gradeValue(raw);if(raw&&(metricNumber(raw)===null))levelCells++;else if(raw)numericCells++;return parsed});
@@ -1145,7 +1212,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       applyActiveExamScores();save();renderPage();
       const rankSubjects=(layout.subjectRankCols||[]).map(item=>item.subject).filter(subject=>subject!=="总分");
       const metaLabels=[layout.roles.includes("total")?"总分":"",layout.roles.includes("classRank")?"班内排名":"",layout.roles.includes("gradeRank")?"年级排名":"",layout.roles.includes("rankChange")?"进退":"",layout.roles.includes("level")?"等级":"",(layout.scaledSubjects||[]).length?"赋分 "+layout.scaledSubjects.map(item=>item.subject).join("/"):"",rankSubjects.length?"各科名次 "+[...new Set(rankSubjects)].join("/"):""].filter(Boolean);
-      toast(`已识别${sheetName?"工作表“"+sheetName+"”中":""}第 ${layout.headerRow+1} 行表头，导入 ${imported} 人；学科 ${exam.subjects.length} 门${metaLabels.length?"，含"+metaLabels.join("、"):""}${created?"，自动新增 "+created+" 名学生":""}${empty?"，忽略 "+empty+" 个空行":""}`);
+      toast(`已识别${sheetName?"工作表“"+sheetName+"”中":""}第 ${layout.headerRow+1} 行表头，导入 ${imported} 人；学科 ${exam.subjects.length} 门${metaLabels.length?"，含"+metaLabels.join("、"):""}${created?"，自动新增 "+created+" 名学生":""}${state.studentLock?"；名单已锁定，未自动新增学生":""}${empty?"，忽略 "+empty+" 个空行":""}`);
     }
     const IMPORT_SCHEMAS={
       students:{name:["姓名","学生姓名","名字"],gender:["性别"],studentNo:["学号","学生学号","班内学号"],idNumber:["ID","id","学生ID"],schoolNo:["学籍号","全国学籍号"],idCard:["身份证号","身份证号码","身份证","证件号码","证件号"],examNo:["考试号","准考证号","考号"],birthday:["出生日期","生日","出生年月"],guardian:["监护人","家长姓名","家庭联系人","联系人"],phone:["联系电话","家长电话","手机号","电话"],fatherName:["父亲","爸爸","父亲姓名","父亲名字","爸爸姓名","父姓名","父名字"],fatherPhone:["父亲电话","爸爸电话","父亲手机","爸爸手机","父亲联系电话","父亲联系方式","父电话"],motherName:["母亲","妈妈","母亲姓名","母亲名字","妈妈姓名","母姓名","母名字"],motherPhone:["母亲电话","妈妈电话","母亲手机","妈妈手机","母亲联系电话","母亲联系方式","母电话"],address:["家庭住址","家庭地址","住址","地址"],special:["特殊情况","特殊生","关注类型","备注"],role:["班级职务","班干部","职务"],group:["学习小组","小组","组别"],dorm:["宿舍","宿舍号","寝室","房间"],bed:["床位","床号"],points:["德育分","积分","德育积分"],attendance:["出勤率","出勤"]},
@@ -1192,7 +1259,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function normalizeRoom(value,gender=""){let room=cleanCell(value).replace(/\s+/g,"").toUpperCase().replace(/(宿舍|寝室|房间)/g,"");if(/^男\d+$/.test(room))room="A"+room.replace(/\D/g,"");if(/^女\d+$/.test(room))room="B"+room.replace(/\D/g,"");if(/^\d+$/.test(room)&&gender)room=(gender==="女"?"B":"A")+room;return room}
     function truthyImport(value){return /^(1|true|yes|y|是|开启|提醒)$/i.test(cleanCell(value))}
     function findStudentFlexible(values={}){const valid=value=>{const text=normalizedIdentity(value);return text&&!/^待补充$/.test(text)?text:""},studentNo=valid(values.studentNo),examNo=valid(values.examNo),schoolNo=valid(values.schoolNo),name=valid(values.name||values.student);return state.students.find(student=>(studentNo&&normalizedIdentity(student.studentNo)===studentNo)||(examNo&&normalizedIdentity(student.examNo)===examNo)||(schoolNo&&normalizedIdentity(student.schoolNo)===schoolNo)||(name&&normalizedIdentity(student.name)===name))}
-    function createImportedStudent(values,index=0){const student={id:"stu-adaptive-"+Date.now()+"-"+index,name:cleanCell(values.name||values.student)||`导入学生${state.students.length+1}`,gender:normalizeGender(values.gender),studentNo:cleanCell(values.studentNo)||"待补充",schoolNo:cleanCell(values.schoolNo)||"待补充",idCard:cleanCell(values.idCard)||"",examNo:cleanCell(values.examNo)||"待补充",birthday:"",guardian:"",phone:"",secondaryGuardian:"",secondaryPhone:"",address:"",special:"",role:"",group:"待分组",dorm:"待安排",bed:0,points:100,attendance:100,scores:examSubjects(currentExam()).map(()=>0),extraInfo:{}};state.students.push(student);return student}
+    function createImportedStudent(values,index=0){if(state.studentLock)return null;const student={id:"stu-adaptive-"+Date.now()+"-"+index,name:cleanCell(values.name||values.student)||`导入学生${state.students.length+1}`,gender:normalizeGender(values.gender),studentNo:cleanCell(values.studentNo)||"待补充",schoolNo:cleanCell(values.schoolNo)||"待补充",idCard:cleanCell(values.idCard)||"",examNo:cleanCell(values.examNo)||"待补充",birthday:"",guardian:"",phone:"",secondaryGuardian:"",secondaryPhone:"",address:"",special:"",role:"",group:"待分组",dorm:"待安排",bed:0,points:100,attendance:100,scores:examSubjects(currentExam()).map(()=>0),extraInfo:{}};state.students.push(student);return student}
     function openPrimaryGuardianPicker(pending){
       pending.forEach(item=>{item.student.secondaryGuardian=item.motherName+"（妈妈）";item.student.secondaryPhone=item.motherPhone||""});
       save();renderPage();
@@ -1213,7 +1280,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function importAdaptiveStudents(file,rows,info={}){
       const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.students);if(!layout.roles.some(role=>["name","studentNo","schoolNo","examNo"].includes(role)))return toast("未识别到姓名、学号、学籍号或考试号列");const hasSchoolNoColumn=layout.roles.includes("schoolNo");let added=0,updated=0,skipped=0,guardianFilled=0,pendingSecondary=[];
-      layout.dataRows.forEach((row,index)=>{const values=Object.fromEntries(layout.roles.filter(Boolean).map(role=>[role,adaptiveValue(row,layout,role)]));if(!values.name&&!values.studentNo&&!values.schoolNo&&!values.examNo){skipped++;return}if(/^(特控线|特招线|特殊类型招生控制线|本科线|一段线|分数线|平均分|最高分|最低分|合计|总计|小计)/.test(cleanCell(values.name).replace(/\s+/g,""))){skipped++;return}let student=findStudentFlexible(values);if(!student){student=createImportedStudent(values,index);added++}else updated++;const guardianColumn=layout.roles.includes("guardian"),fatherName=values.fatherName||"",fatherPhone=values.fatherPhone||"",motherName=values.motherName||"",motherPhone=values.motherPhone||"",guardianFill=!guardianColumn&&!student.guardian?(fatherName?fatherName+"（爸爸）":motherName?motherName+"（妈妈）":""):"",phoneFill=!guardianColumn&&!student.phone?(fatherPhone||motherPhone):"";if(guardianFill||phoneFill)guardianFilled++;if(guardianFill&&fatherName&&motherName)pendingSecondary.push({student,fatherName,fatherPhone,motherName,motherPhone});const studentNoValue=values.studentNo||((!student.studentNo||student.studentNo==="待补充")?values.idNumber||"":"");const assignments={name:values.name,gender:values.gender?normalizeGender(values.gender):"",studentNo:studentNoValue,schoolNo:hasSchoolNoColumn?values.schoolNo:(values.idCard?"G"+values.idCard:""),idCard:values.idCard,examNo:values.examNo,birthday:values.birthday?normalizeImportedDate(values.birthday,values.birthday):"",guardian:values.guardian||guardianFill,phone:values.phone||phoneFill,address:values.address,special:values.special,role:values.role,group:values.group,dorm:values.dorm?normalizeRoom(values.dorm,normalizeGender(values.gender||student.gender)):"",bed:metricNumber(values.bed),points:metricNumber(values.points),attendance:metricNumber(values.attendance)};Object.entries(assignments).forEach(([key,value])=>{if(value!==""&&value!==null&&value!==undefined)student[key]=value});student.extraInfo=Object.assign({},student.extraInfo||{},adaptiveSource(row,layout))});save();renderPage();toast(`已自动识别${info.sheetName?"工作表“"+info.sheetName+"”，":""}表头在第 ${layout.headerRow+1} 行；新增 ${added} 人，更新 ${updated} 人${skipped?"，忽略 "+skipped+" 行":""}${guardianFilled?"；已按父亲/母亲列补充 "+guardianFilled+" 名学生的监护人信息":""}${!hasSchoolNoColumn&&layout.roles.includes("idNumber")?"；未识别到学号列，已用 ID 列作为学号":""}${!hasSchoolNoColumn?"；未识别到学籍号列，已用身份证号加 G 生成学籍号":""}`);if(pendingSecondary.length)openPrimaryGuardianPicker(pendingSecondary)
+      layout.dataRows.forEach((row,index)=>{const values=Object.fromEntries(layout.roles.filter(Boolean).map(role=>[role,adaptiveValue(row,layout,role)]));if(!values.name&&!values.studentNo&&!values.schoolNo&&!values.examNo){skipped++;return}if(/^(特控线|特招线|特殊类型招生控制线|本科线|一段线|分数线|平均分|最高分|最低分|合计|总计|小计)/.test(cleanCell(values.name).replace(/\s+/g,""))){skipped++;return}let student=findStudentFlexible(values);if(!student){student=createImportedStudent(values,index);if(!student){skipped++;return}added++}else updated++;const guardianColumn=layout.roles.includes("guardian"),fatherName=values.fatherName||"",fatherPhone=values.fatherPhone||"",motherName=values.motherName||"",motherPhone=values.motherPhone||"",guardianFill=!guardianColumn&&!student.guardian?(fatherName?fatherName+"（爸爸）":motherName?motherName+"（妈妈）":""):"",phoneFill=!guardianColumn&&!student.phone?(fatherPhone||motherPhone):"";if(guardianFill||phoneFill)guardianFilled++;if(guardianFill&&fatherName&&motherName)pendingSecondary.push({student,fatherName,fatherPhone,motherName,motherPhone});const studentNoValue=values.studentNo||((!student.studentNo||student.studentNo==="待补充")?values.idNumber||"":"");const assignments={name:values.name,gender:values.gender?normalizeGender(values.gender):"",studentNo:studentNoValue,schoolNo:hasSchoolNoColumn?values.schoolNo:(values.idCard?"G"+values.idCard:""),idCard:values.idCard,examNo:values.examNo,birthday:values.birthday?normalizeImportedDate(values.birthday,values.birthday):"",guardian:values.guardian||guardianFill,phone:values.phone||phoneFill,address:values.address,special:values.special,role:values.role,group:values.group,dorm:values.dorm?normalizeRoom(values.dorm,normalizeGender(values.gender||student.gender)):"",bed:metricNumber(values.bed),points:metricNumber(values.points),attendance:metricNumber(values.attendance)};Object.entries(assignments).forEach(([key,value])=>{if(value!==""&&value!==null&&value!==undefined)student[key]=value});student.extraInfo=Object.assign({},student.extraInfo||{},adaptiveSource(row,layout))});save();renderPage();toast(`已自动识别${info.sheetName?"工作表“"+info.sheetName+"”，":""}表头在第 ${layout.headerRow+1} 行；新增 ${added} 人，更新 ${updated} 人${skipped?"，忽略 "+skipped+" 行":""}${guardianFilled?"；已按父亲/母亲列补充 "+guardianFilled+" 名学生的监护人信息":""}${!hasSchoolNoColumn&&layout.roles.includes("idNumber")?"；未识别到学号列，已用 ID 列作为学号":""}${!hasSchoolNoColumn?"；未识别到学籍号列，已用身份证号加 G 生成学籍号":""}`);if(pendingSecondary.length)openPrimaryGuardianPicker(pendingSecondary)
     }
     function importAdaptiveSchedule(file,rows,info={}){
       const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.schedule);if(!layout.roles.includes("label"))return toast("未识别到节次或时段列");const dayRoles=[["mon","周一"],["tue","周二"],["wed","周三"],["thu","周四"],["fri","周五"],["sat","周六"],["sun","周日"]],importDays=dayRoles.filter(([role])=>layout.roles.includes(role)).map(([,day])=>day),days=importDays.length?importDays:currentScheduleDays();state.scheduleDays=normalizeScheduleDays(days);const imported=layout.dataRows.map((row,index)=>{const label=adaptiveValue(row,layout,"label");if(!label)return null;const matched=state.schedule.find(item=>item.label===label)||DEFAULT_SCHEDULE.find(item=>item.label===label),kindText=adaptiveValue(row,layout,"kind"),kind=/早读/.test(label)||/早读/.test(kindText)?"reading":/大课间|活动/.test(label)||/课间|活动/.test(kindText)?"break":/第\s*\d+节|上课|课程/.test(label+kindText)?"lesson":matched?.kind||"custom",duration=kind==="lesson"?45:kind==="reading"||kind==="break"?30:0,start=adaptiveValue(row,layout,"start")||matched?.start||"",end=adaptiveValue(row,layout,"end")||(duration&&start?addMinutes(start,duration):matched?.end||"");return {id:matched?.id||"sch-adaptive-"+Date.now()+"-"+index,label,kind,duration,start,end,courses:state.scheduleDays.map(day=>{const role=dayRoles.find(([,name])=>name===day)?.[0];return role?adaptiveValue(row,layout,role):""}),sourceData:adaptiveSource(row,layout)}}).filter(Boolean);if(!imported.length)return toast("没有读取到课程时段");state.schedule=sanitizeScheduleRows(imported,state.scheduleDays.length);save();renderPage();toast(`已识别第 ${layout.headerRow+1} 行表头，导入 ${imported.length} 个时段和 ${state.scheduleDays.length} 天课程`)
@@ -1244,7 +1311,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function importAdaptivePoints(file,rows,info={}){
       const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.points);if(!layout.roles.includes("score")||!layout.roles.some(role=>["student","studentNo"].includes(role)))return toast("未识别到学生和分值列");let imported=0,created=0,skipped=0,duplicates=0;
-      layout.dataRows.forEach((row,index)=>{const values=Object.fromEntries(layout.roles.filter(Boolean).map(role=>[role,adaptiveValue(row,layout,role)])),rawScore=metricNumber(values.score);if(rawScore===null){skipped++;return}let student=findStudentFlexible(values);if(!student){student=createImportedStudent({name:values.student,studentNo:values.studentNo},index);created++}const negative=/扣|减|违纪|惩|负/.test(values.type+values.score),positive=/加|奖|表扬|正/.test(values.type+values.score),score=negative?-Math.abs(rawScore):positive?Math.abs(rawScore):rawScore,date=normalizeImportedDate(values.date),item=values.item||"导入的班级表现记录",operator=values.operator||state.classInfo.teacher+"老师",key=[date,student.name,item,score].join("|");if(state.pointsRecords.some(record=>[record.date,record.student,record.item,record.score].join("|")===key)){duplicates++;return}state.pointsRecords.push({id:Date.now()+index,date,student:student.name,type:score>=0?"加分":"扣分",item,score,operator,sourceData:adaptiveSource(row,layout)});student.points=Number(student.points||100)+score;imported++});save();renderPage();toast(`已自动识别积分表，导入 ${imported} 条加扣分${created?"，新建 "+created+" 名学生":""}${duplicates?"，跳过 "+duplicates+" 条重复记录":""}${skipped?"，忽略 "+skipped+" 行":""}`)
+      layout.dataRows.forEach((row,index)=>{const values=Object.fromEntries(layout.roles.filter(Boolean).map(role=>[role,adaptiveValue(row,layout,role)])),rawScore=metricNumber(values.score);if(rawScore===null){skipped++;return}let student=findStudentFlexible(values);if(!student){student=createImportedStudent({name:values.student,studentNo:values.studentNo},index);if(!student){skipped++;return}created++}const negative=/扣|减|违纪|惩|负/.test(values.type+values.score),positive=/加|奖|表扬|正/.test(values.type+values.score),score=negative?-Math.abs(rawScore):positive?Math.abs(rawScore):rawScore,date=normalizeImportedDate(values.date),item=values.item||"导入的班级表现记录",operator=values.operator||state.classInfo.teacher+"老师",key=[date,student.name,item,score].join("|");if(state.pointsRecords.some(record=>[record.date,record.student,record.item,record.score].join("|")===key)){duplicates++;return}state.pointsRecords.push({id:Date.now()+index,date,student:student.name,type:score>=0?"加分":"扣分",item,score,operator,sourceData:adaptiveSource(row,layout)});student.points=Number(student.points||100)+score;imported++});save();renderPage();toast(`已自动识别积分表，导入 ${imported} 条加扣分${created?"，新建 "+created+" 名学生":""}${duplicates?"，跳过 "+duplicates+" 条重复记录":""}${skipped?"，忽略 "+skipped+" 行":""}`)
     }
     function importAdaptiveFootprints(file,rows,info={}){
       const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.footprints);if(!layout.roles.some(role=>["title","detail"].includes(role)))return toast("未识别到标题或记录内容列");let imported=0,skipped=0;const items=[];
@@ -1256,7 +1323,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.todos);if(!layout.roles.includes("title"))return toast("未识别到待办事项或任务名称列");let imported=0,duplicates=0;layout.dataRows.forEach((row,index)=>{const title=adaptiveValue(row,layout,"title");if(!title)return;const due=normalizeImportedDate(adaptiveValue(row,layout,"due"),"未设置"),priority=normalizeTodoPriority(adaptiveValue(row,layout,"priority")),status=normalizeTodoStatus(adaptiveValue(row,layout,"status"),due),remind=truthyImport(adaptiveValue(row,layout,"remind")),key=title+"|"+due;if(state.todos.some(todo=>todo.title+"|"+todo.due===key)){duplicates++;return}state.todos.push({id:Date.now()+index,title,due,priority,status,remind,sourceData:adaptiveSource(row,layout)});imported++});save();renderNav();renderPage();toast(`已自动识别待办表，导入 ${imported} 项任务${duplicates?"，跳过 "+duplicates+" 项重复任务":""}`)
     }
     function importAdaptiveComments(file,rows,info={}){
-      const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.comments);if(!layout.roles.includes("text")||!layout.roles.some(role=>["student","studentNo"].includes(role)))return toast("未识别到学生和评语内容列");let imported=0,created=0,skipped=0;layout.dataRows.forEach((row,index)=>{const values=Object.fromEntries(layout.roles.filter(Boolean).map(role=>[role,adaptiveValue(row,layout,role)])),text=values.text;if(!text){skipped++;return}let student=findStudentFlexible(values);if(!student){student=createImportedStudent({name:values.student,studentNo:values.studentNo},index);created++}const level=/优/.test(values.level)?"优秀":/一般|合格/.test(values.level)?"一般":"良好",tags=cleanCell(values.tags).split(/[、,;；]/).map(value=>value.trim()).filter(Boolean),item={studentId:student.id,level,activeLevel:level,tags,text,date:normalizeImportedDate(values.date,new Date().toLocaleDateString("zh-CN")),sourceData:adaptiveSource(row,layout)},existing=state.comments.findIndex(comment=>comment.studentId===student.id);if(existing>=0)state.comments[existing]=item;else state.comments.push(item);imported++});save();renderPage();toast(`已自动识别评语表，导入 ${imported} 条评语${created?"，新建 "+created+" 名学生":""}${skipped?"，忽略 "+skipped+" 行":""}`)
+      const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.comments);if(!layout.roles.includes("text")||!layout.roles.some(role=>["student","studentNo"].includes(role)))return toast("未识别到学生和评语内容列");let imported=0,created=0,skipped=0;layout.dataRows.forEach((row,index)=>{const values=Object.fromEntries(layout.roles.filter(Boolean).map(role=>[role,adaptiveValue(row,layout,role)])),text=values.text;if(!text){skipped++;return}let student=findStudentFlexible(values);if(!student){student=createImportedStudent({name:values.student,studentNo:values.studentNo},index);if(!student){skipped++;return}created++}const level=/优/.test(values.level)?"优秀":/一般|合格/.test(values.level)?"一般":"良好",tags=cleanCell(values.tags).split(/[、,;；]/).map(value=>value.trim()).filter(Boolean),item={studentId:student.id,level,activeLevel:level,tags,text,date:normalizeImportedDate(values.date,new Date().toLocaleDateString("zh-CN")),sourceData:adaptiveSource(row,layout)},existing=state.comments.findIndex(comment=>comment.studentId===student.id);if(existing>=0)state.comments[existing]=item;else state.comments.push(item);imported++});save();renderPage();toast(`已自动识别评语表，导入 ${imported} 条评语${created?"，新建 "+created+" 名学生":""}${skipped?"，忽略 "+skipped+" 行":""}`)
     }
     function importAdaptiveSeats(file,rows,info={}){
       const layout=detectAdaptiveLayout(rows,IMPORT_SCHEMAS.seats),placements=[];if(layout.roles.includes("name"))layout.dataRows.forEach((row,index)=>{const values=Object.fromEntries(layout.roles.filter(Boolean).map(role=>[role,adaptiveValue(row,layout,role)]));let student=findStudentFlexible(values);if(!student&&values.name)student=createImportedStudent(values,index);if(!student)return;placements.push({student,row:metricNumber(values.row),column:metricNumber(values.column),seatNo:metricNumber(values.seatNo),index})});
@@ -1266,7 +1333,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function importAdaptiveClass(file,rows,info={}){
       let basicUpdated=0;const keyMap={"班级名称":[state.classInfo,"name"],"班级":[state.classInfo,"name"],"年级":[state.classInfo,"grade"],"班主任":[state.classInfo,"teacher"],"任教学科":[state.classInfo,"subject"],"教室":[state.classInfo,"classroom"],"学年":[state.classInfo,"year"],"班级口号":[state.classCulture,"slogan"],"班训":[state.classCulture,"motto"],"文化说明":[state.classCulture,"description"]};rows.forEach(row=>{const key=compactHeader(row?.[0]),value=cleanCell(row?.[1]);const target=keyMap[key];if(target&&value){target[0][target[1]]=value;basicUpdated++}});
       const candidates=["teachers","roles","schedule"].map(type=>({type,layout:detectAdaptiveLayout(rows,IMPORT_SCHEMAS[type]),quality:adaptiveQuality(rows,IMPORT_SCHEMAS[type],type==="teachers"?["name","subject"]:type==="roles"?["role","student"]:["label"])})).sort((a,b)=>b.quality-a.quality),best=candidates[0];if(best.type==="schedule"&&best.layout.roles.includes("label")&&best.quality>=30)return importAdaptiveSchedule(file,rows,info);
-      let imported=0,created=0;if(best.type==="teachers"&&best.layout.roles.includes("name")){best.layout.dataRows.forEach((row,index)=>{const name=adaptiveValue(row,best.layout,"name"),subject=adaptiveValue(row,best.layout,"subject");if(!name||!subject)return;const existing=state.teachers.find(teacher=>teacher.name===name&&teacher.subject===subject),data={name,subject,role:adaptiveValue(row,best.layout,"role")||"科任老师",phone:adaptiveValue(row,best.layout,"phone"),sourceData:adaptiveSource(row,best.layout)};if(existing)Object.assign(existing,data);else state.teachers.push({id:"t-adaptive-"+Date.now()+"-"+index,...data});imported++})}else if(best.type==="roles"&&best.layout.roles.includes("role")){best.layout.dataRows.forEach((row,index)=>{const role=adaptiveValue(row,best.layout,"role"),studentName=adaptiveValue(row,best.layout,"student"),studentNo=adaptiveValue(row,best.layout,"studentNo");if(!role||(!studentName&&!studentNo))return;let student=findStudentFlexible({name:studentName,studentNo});if(!student){student=createImportedStudent({name:studentName,studentNo},index);created++}const category=adaptiveValue(row,best.layout,"category"),isRepresentative=/课代表|科代表|学科/.test(category)||SUBJECTS.includes(role)||state.teachers.some(teacher=>teacher.subject===role);if(isRepresentative){state.representatives[role]=state.representatives[role]||[];if(!state.representatives[role].includes(student.id))state.representatives[role].push(student.id)}else state.cadres[role]=student.id;imported++})}
+      let imported=0,created=0;if(best.type==="teachers"&&best.layout.roles.includes("name")){best.layout.dataRows.forEach((row,index)=>{const name=adaptiveValue(row,best.layout,"name"),subject=adaptiveValue(row,best.layout,"subject");if(!name||!subject)return;const existing=state.teachers.find(teacher=>teacher.name===name&&teacher.subject===subject),data={name,subject,role:adaptiveValue(row,best.layout,"role")||"科任老师",phone:adaptiveValue(row,best.layout,"phone"),sourceData:adaptiveSource(row,best.layout)};if(existing)Object.assign(existing,data);else state.teachers.push({id:"t-adaptive-"+Date.now()+"-"+index,...data});imported++})}else if(best.type==="roles"&&best.layout.roles.includes("role")){best.layout.dataRows.forEach((row,index)=>{const role=adaptiveValue(row,best.layout,"role"),studentName=adaptiveValue(row,best.layout,"student"),studentNo=adaptiveValue(row,best.layout,"studentNo");if(!role||(!studentName&&!studentNo))return;let student=findStudentFlexible({name:studentName,studentNo});if(!student){student=createImportedStudent({name:studentName,studentNo},index);if(!student){return}created++}const category=adaptiveValue(row,best.layout,"category"),isRepresentative=/课代表|科代表|学科/.test(category)||SUBJECTS.includes(role)||state.teachers.some(teacher=>teacher.subject===role);if(isRepresentative){state.representatives[role]=state.representatives[role]||[];if(!state.representatives[role].includes(student.id))state.representatives[role].push(student.id)}else state.cadres[role]=student.id;imported++})}
       save();renderPage();toast(`已自动识别班级资料，更新 ${basicUpdated} 项基本信息，导入 ${imported} 条${best.type==="teachers"?"教师":"班级分工"}${created?"，新建 "+created+" 名学生":""}`)
     }
     function importAdaptiveGlobal(file,rows,info={}){
@@ -1928,7 +1995,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function renderStudents(){
       const q=window.studentQuery||"";const gender=window.studentGender||"";const special=window.studentSpecial||"";
       const rows=state.students.filter(s=>(!q||s.name.includes(q)||s.studentNo.includes(q)||s.examNo.includes(q))&&(!gender||s.gender===gender)&&(!special||(special==="有特殊情况"?!!s.special:!s.special)));
-      return pageHeader("学生管理","统一维护学籍、考试、家庭、住宿与成长信息，点击学生可查看完整档案。",`<button class="btn danger" onclick="clearAllStudents()">清空全部学生</button><button class="btn" onclick="triggerImport('students')">⇧ 自适应导入</button><button class="btn" onclick="exportStudentsExcel()">⇩ 导出</button><button class="btn primary" onclick="openAddStudent()">＋ 新增学生</button>`)
+      return pageHeader("学生管理","统一维护学籍、考试、家庭、住宿与成长信息，点击学生可查看完整档案。",`<button class="btn ${state.studentLock?"primary":"soft"}" onclick="toggleStudentLock()" title="${state.studentLock?"点击解除锁定":"锁定后任何页面都不会新增学生"}">${state.studentLock?"🔒 名单已锁定":"🔓 锁定名单"}</button><button class="btn danger" onclick="clearAllStudents()">清空全部学生</button><button class="btn" onclick="triggerImport('students')">⇧ 自适应导入</button><button class="btn" onclick="exportStudentsExcel()">⇩ 导出</button><button class="btn primary" onclick="openAddStudent()">＋ 新增学生</button>`)
       +`<div class="grid four">
         ${metric("全",state.students.length,"学生总数","男 "+state.students.filter(s=>s.gender==="男").length+" · 女 "+state.students.filter(s=>s.gender==="女").length,"")}
         ${metric("住",state.students.filter(s=>s.dorm!=="走读").length,"住宿学生","男女分区管理","")}
@@ -1937,6 +2004,14 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       </div>
       <div class="card" style="margin-top:14px"><div class="filterbar"><input class="input search-in" placeholder="搜索姓名 / 学号 / 考试号" value="${escapeHtml(q)}" oninput="window.studentQuery=this.value" onkeydown="if(event.key==='Enter')renderPage()"><button class="btn sm" onclick="renderPage()">搜索</button><select class="select" onchange="window.studentGender=this.value;renderPage()"><option value="">全部性别</option><option ${gender==="男"?"selected":""}>男</option><option ${gender==="女"?"selected":""}>女</option></select><select class="select" onchange="window.studentSpecial=this.value;renderPage()"><option value="">全部学生</option><option ${special==="有特殊情况"?"selected":""}>有特殊情况</option><option ${special==="无特殊情况"?"selected":""}>无特殊情况</option></select><span class="badge">共 ${rows.length} 条</span></div>
       <div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>性别</th><th>身份证号${columnEye("idcard")}</th><th>学号</th><th>考试号</th><th>家庭联系人${columnEye("contact")}</th><th>班级职务</th><th>特殊情况${columnEye("special")}</th><th>操作</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${studentCell(s)}</td><td>${s.gender}</td><td>${maskedHtml("idcard",s.id+"-idcard",s.idCard)}</td><td>${s.studentNo}</td><td>${s.examNo}</td><td>${maskedHtml("contact",s.id+"-contact",`${s.guardian||""}${s.guardian&&s.phone?" · ":""}${s.phone||""}`)}</td><td>${roleBadgeHTML(s)}</td><td>${s.special?`<span class="badge amber">${maskedHtml("special",s.id+"-special",s.special)}</span>`:`<span class="badge">无</span>`}</td><td><button class="btn sm" onclick="openStudent('${s.id}')">查看档案</button></td></tr>`).join("")||'<tr><td colspan="9" style="text-align:center;padding:35px">当前班级还没有学生，可新增或导入 Excel。</td></tr>'}</tbody></table></div></div>`;
+    }
+    function toggleStudentLock(){
+      if(!state.studentLock){
+        if(!confirm("锁定后，成绩、积分、座位等任何导入都不会再新建学生，只更新已在本班花名册里的学生。确定锁定名单吗？"))return;
+        state.studentLock=true;save();renderPage();toast("学生名单已锁定：各页面导入只更新已有学生");
+      }else{
+        state.studentLock=false;save();renderPage();toast("学生名单已解锁，可继续新增学生");
+      }
     }
     function clearAllStudents(){if(!state.students.length)return toast("当前班级没有学生");if(!confirm("确定清空当前班级的全部学生吗？相关座位、职务、评语、积分和历次成绩也会一并清空。"))return;state.students=[];state.seatOrder=Array(seatCapacity()).fill(null);state.seatHistory=[];state.cadres={};state.representatives={};state.comments=[];state.pointsRecords=[];state.dormRecords=[];(state.exams||[]).forEach(exam=>{exam.scores={};exam.rawScores={};exam.studentMeta={};exam.extraFields={}});state.selectedCommentStudent="";state.commentTags=[];state.commentDraft="";save();renderNav();renderPage();toast("当前班级学生信息已清空")}
     function isTouchDevice(){return /Mobi|Android|iPhone|iPad|iPod|HarmonyOS/i.test(navigator.userAgent)}
@@ -1985,6 +2060,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       save();closeModal();renderPage();toast(`已删除学生「${s.name}」及其关联数据`);
     }
     function openAddStudent(){
+      if(state.studentLock){toast("学生名单已锁定，请先解除锁定再新增学生");return}
       openModal("新增学生",`<div class="form-grid"><div class="form-group"><label>姓名</label><input class="input" id="addStuName"></div><div class="form-group"><label>性别</label><select class="select" id="addStuGender"><option>男</option><option>女</option></select></div><div class="form-group"><label>学号</label><input class="input" id="addStuNo"></div><div class="form-group"><label>考试号</label><input class="input" id="addExamNo"></div><div class="form-group"><label>监护人</label><input class="input" id="addGuardian"></div><div class="form-group"><label>联系电话</label><input class="input" id="addPhone"></div></div>`,"保存",()=>{
         const name=el("addStuName").value.trim();if(!name)return toast("请填写姓名");const i=state.students.length;
         state.students.push({id:"stu-"+Date.now(),name,gender:el("addStuGender").value,studentNo:el("addStuNo").value||"待补充",schoolNo:"待补充",examNo:el("addExamNo").value||"待补充",birthday:"",guardian:el("addGuardian").value,phone:el("addPhone").value,address:"",special:"",role:"",group:"待分组",dorm:"待安排",bed:0,points:100,attendance:100,scores:SUBJECTS.map(()=>0)});save();closeModal();renderPage();toast("学生已添加");
@@ -2981,7 +3057,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function exportCurrentComment(){const s=state.students.find(x=>x.id===state.selectedCommentStudent);downloadWord(s.name+"期末评语",`<h1>${s.name}期末评语</h1><p>${escapeHtml(state.commentDraft)}</p>`,s.name+"期末评语.doc")}
     function exportAllComments(){if(!state.comments.length)return toast("还没有已保存的评语");downloadWord(state.classInfo.name+"期末评语",`<h1>${escapeHtml(state.classInfo.name)}期末评语</h1>${state.comments.map(c=>{const s=state.students.find(x=>x.id===c.studentId);return `<h3>${s?.name||"学生"}</h3><p>${escapeHtml(c.text)}</p>`}).join("")}`,safeExportName(state.classInfo.name)+"期末评语.doc")}
     function exportFootprints(){downloadWord("班主任工作留痕",`<h1>班主任工作留痕</h1>${state.footprints.map(x=>`<h3>${x.date}　${escapeHtml(x.title)}</h3><p>类型：${x.type}　学生：${x.student}</p><p>${escapeHtml(x.detail)}</p>`).join("")}`,"班主任工作留痕.doc")}
-    function init(){renderNav();renderPage()}
+    function init(){renderNav();renderPage();initHistory()}
     init();
   </script>
 
