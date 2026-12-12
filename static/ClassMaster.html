@@ -157,6 +157,14 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
 .seat.group-tone-5{background:#e9f7f7;border-color:#cde8e8}
 .seat.group-tone-6{background:#f6f8e6;border-color:#e3e8c4}
 .seat.group-tone-7{background:#f1f3f2;border-color:#dfe4e1}
+.seat.group-tone-8{background:#eef6e2;border-color:#dbe8c3}
+.seat.group-tone-9{background:#fdf1e8;border-color:#f0d8c6}
+.seat.group-tone-10{background:#e8f3f8;border-color:#c9e2ee}
+.seat.group-tone-11{background:#f7eef7;border-color:#e6d2e6}
+.seat.group-tone-12{background:#f3f4e6;border-color:#dfe2c7}
+.seat.group-tone-13{background:#fceff4;border-color:#f0d2dd}
+.seat.group-tone-14{background:#eef2f8;border-color:#d4deec}
+.seat.group-tone-15{background:#f5f1e8;border-color:#e4dbc8}
 .gm-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;background:#f6f8f5;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;font-size:12px}
 .gm-toolbar .input{width:64px;padding:4px 6px;font-size:12px}
 .gm-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,1fr);gap:8px;overflow-x:auto;padding-bottom:6px;align-items:start}
@@ -2342,9 +2350,9 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const name=String(student.group||"").trim();
       if(!name)return 7;
       const matched=name.match(/(\d+)/);
-      if(matched)return (Math.max(1,Number(matched[1]))-1)%8;
+      if(matched)return (Math.max(1,Number(matched[1]))-1)%16;
       let hash=0;for(let i=0;i<name.length;i++)hash=(hash*31+name.charCodeAt(i))%9973;
-      return hash%7;
+      return hash%15;
     }
     function seatSeatTip(student){
       if(!student)return "";
