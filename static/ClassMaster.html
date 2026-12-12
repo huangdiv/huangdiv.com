@@ -649,7 +649,21 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       container.exams=Array.isArray(container.exams)?container.exams.map((exam,index)=>{
         const subjects=Array.isArray(exam?.subjects)?[...new Set(exam.subjects.map(item=>cleanCell(item)).filter(Boolean))]:SUBJECTS.slice(),scores={};
         Object.entries(exam?.scores||{}).forEach(([studentId,values])=>{if(Array.isArray(values))scores[studentId]=subjects.map((_,i)=>{const parsed=gradeValue(values[i]);return parsed===null?null:parsed})});
-        return {id:exam.id||"exam-"+Date.now()+"-"+index,name:String(exam.name||"未命名考试"),date:String(exam.date||""),type:String(exam.type||"其他"),note:String(exam.note||""),subjects,scores,rawScores:exam?.rawScores&&typeof exam.rawScores==="object"?exam.rawScores:{},scaledScores:exam?.scaledScores&&typeof exam.scaledScores==="object"?exam.scaledScores:{},studentMeta:exam?.studentMeta&&typeof exam.studentMeta==="object"?exam.studentMeta:{},extraFields:exam?.extraFields&&typeof exam.extraFields==="object"?exam.extraFields:{},importHeaders:Array.isArray(exam?.importHeaders)?exam.importHeaders:[],importFileName:String(exam?.importFileName||""),importSheetName:String(exam?.importSheetName||""),headerRow:Number(exam?.headerRow)||1,scoreMode:String(exam?.scoreMode||"数值"),fullMarks:exam?.fullMarks&&typeof exam.fullMarks==="object"?exam.fullMarks:{},lines:normalizeExamLines(exam?.lines)};
+        return Object.assign({},exam,{
+          id:exam.id||"exam-"+Date.now()+"-"+index,name:String(exam.name||"未命名考试"),date:String(exam.date||""),type:String(exam.type||"其他"),note:String(exam.note||""),subjects,scores,
+          rawScores:exam?.rawScores&&typeof exam.rawScores==="object"?exam.rawScores:{},
+          scaledScores:exam?.scaledScores&&typeof exam.scaledScores==="object"?exam.scaledScores:{},
+          studentMeta:exam?.studentMeta&&typeof exam.studentMeta==="object"?exam.studentMeta:{},
+          gradeSubjectRanks:exam?.gradeSubjectRanks&&typeof exam.gradeSubjectRanks==="object"?exam.gradeSubjectRanks:{},
+          gradeScaledSubjectRanks:exam?.gradeScaledSubjectRanks&&typeof exam.gradeScaledSubjectRanks==="object"?exam.gradeScaledSubjectRanks:{},
+          extraFields:exam?.extraFields&&typeof exam.extraFields==="object"?exam.extraFields:{},
+          importHeaders:Array.isArray(exam?.importHeaders)?exam.importHeaders:[],
+          importFileName:String(exam?.importFileName||""),importSheetName:String(exam?.importSheetName||""),headerRow:Number(exam?.headerRow)||1,
+          scoreMode:String(exam?.scoreMode||"数值"),scoreImport:String(exam?.scoreImport||"both"),
+          critical:exam?.critical&&typeof exam.critical==="object"?exam.critical:{up:10,down:30},
+          fullMarks:exam?.fullMarks&&typeof exam.fullMarks==="object"?exam.fullMarks:{},
+          lines:normalizeExamLines(exam?.lines)
+        });
       }):[];
       if(!container.exams.length&&students.length&&students.some(student=>Array.isArray(student.scores)&&student.scores.some(score=>Number(score)>0))){
         const fallback={id:"exam-recovered",name:"已恢复成绩",date:new Date().toISOString().slice(0,10),type:"历史成绩",note:"从学生档案中的成绩恢复",subjects:SUBJECTS.slice(),scores:snapshotScores(students),rawScores:{},scaledScores:{},studentMeta:{},extraFields:{},importHeaders:[]};container.exams=[fallback];container.activeExamId=fallback.id;
