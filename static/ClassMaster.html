@@ -62,7 +62,13 @@
     .ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pine) 0 86%,#e9e7df 86%);position:relative}.ring::after{content:"";position:absolute;width:78px;height:78px;border-radius:50%;background:var(--card)}.ring strong{z-index:1;font-size:20px}.ring small{z-index:1;position:absolute;top:63%;font-size:9px;color:var(--muted)}
     .ring-wrap{display:flex;align-items:center;gap:18px}.legend{flex:1}.legend div{display:flex;align-items:center;justify-content:space-between;font-size:10px;padding:5px 0}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pine);margin-right:6px}
     .tabs{display:flex;gap:4px;background:#eae7df;border-radius:12px;padding:4px;margin-bottom:14px;width:max-content;max-width:100%;overflow:auto}.tab{border:0;background:transparent;color:#6f7b7d;padding:7px 12px;border-radius:9px;font-size:11px;white-space:nowrap}.tab.active{background:#fff;color:var(--pine);font-weight:700;box-shadow:0 2px 7px rgba(30,48,51,.08)}
-    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}.table{width:100%;border-collapse:collapse;font-size:11px;min-width:760px}.table th{background:#f2f0e9;color:#6b797b;text-align:left;font-size:9px;letter-spacing:.3px;padding:10px 11px;white-space:nowrap}.table td{padding:10px 11px;border-top:1px solid #efede7;white-space:nowrap}.table tr:hover td{background:#fbfaf6}.table .rank{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:7px;background:#edf2f0;font-weight:700}.table .rank.top{background:#e8d7a3;color:#7e5c10}
+    .mask-val{letter-spacing:.6px;color:#66776f}
+.eye-btn{background:none;border:0;padding:0 3px;margin-left:2px;cursor:pointer;color:#a3b0aa;vertical-align:-2px;line-height:1;border-radius:4px}
+.eye-btn svg{width:13px;height:13px;display:block}
+.eye-btn:hover{color:var(--pine);background:#eef4f0}
+.eye-btn.show{color:var(--pine)}
+th .eye-btn{margin-left:4px;vertical-align:-1px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}.table{width:100%;border-collapse:collapse;font-size:11px;min-width:760px}.table th{background:#f2f0e9;color:#6b797b;text-align:left;font-size:9px;letter-spacing:.3px;padding:10px 11px;white-space:nowrap}.table td{padding:10px 11px;border-top:1px solid #efede7;white-space:nowrap}.table tr:hover td{background:#fbfaf6}.table .rank{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:7px;background:#edf2f0;font-weight:700}.table .rank.top{background:#e8d7a3;color:#7e5c10}
     .student-cell{display:flex;align-items:center;gap:8px}.mini-avatar{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#dfeee9;color:#176b5b;font-size:10px;font-weight:700}.mini-avatar.girl{background:#f3e7e5;color:#9b5851}
     .filterbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}.input,.select,.textarea{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 10px;font-size:11px;outline:none;color:var(--text)}.input:focus,.select:focus,.textarea:focus{border-color:#75ae9f;box-shadow:0 0 0 3px rgba(35,131,115,.08)}.input.search-in{min-width:210px}.textarea{width:100%;min-height:100px;resize:vertical}
     .profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.info-cell{background:#f7f5ef;border-radius:10px;padding:10px}.info-cell small{display:block;color:var(--muted);font-size:9px;margin-bottom:4px}.info-cell strong{font-size:11px}
@@ -1892,6 +1898,33 @@
       }
       return pageHeader("班级管理","从班级文化到组织分工，把共同体建设落到可执行的细节。",`<button class="btn" onclick="triggerImport('class')">⇧ 自适应导入</button><button class="btn primary" onclick="openClassSaveDialog()">保存更新</button>`)+`<div class="tabs">${tabs.map(x=>`<button class="tab ${tab===x[0]?"active":""}" onclick="setTab('class','${x[0]}')">${x[1]}</button>`).join("")}</div>`+body;
     }
+    const MASK_REVEALED_COLS=new Set(),MASK_REVEALED_KEYS=new Set();
+    function eyeIconSVG(){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`}
+    function maskStars(text){const n=String(text??"").trim().length;return "*".repeat(Math.max(4,Math.min(8,n||4)))}
+    function maskedHtml(colKey,key,full,cls=""){
+      const text=String(full??"").trim()||"—";
+      const shown=MASK_REVEALED_COLS.has(colKey)||MASK_REVEALED_KEYS.has(key);
+      const star=text==="—"?"—":maskStars(text);
+      return `<span class="mask-val ${cls}" data-col="${colKey}" data-key="${escapeHtml(key)}" data-full="${escapeHtml(text)}" data-mask="${escapeHtml(star)}">${shown?escapeHtml(text):escapeHtml(star)}</span>${text==="—"?"":`<button type="button" class="eye-btn ${shown?"show":""}" title="显示 / 隐藏" aria-label="显示或隐藏" onclick="toggleMaskCell(this)">${eyeIconSVG()}</button>`}`;
+    }
+    function setMaskShown(span,shown){
+      span.textContent=shown?span.dataset.full:span.dataset.mask;
+      const btn=span.parentElement?.querySelector(".eye-btn");
+      if(btn)btn.classList.toggle("show",shown);
+    }
+    function toggleMaskCell(btn){
+      const span=btn.previousElementSibling;if(!span||!span.classList.contains("mask-val"))return;
+      const key=span.dataset.key,shown=!MASK_REVEALED_KEYS.has(key);
+      if(shown)MASK_REVEALED_KEYS.add(key);else MASK_REVEALED_KEYS.delete(key);
+      setMaskShown(span,shown);
+    }
+    function toggleMaskColumn(btn,colKey){
+      const shown=!MASK_REVEALED_COLS.has(colKey);
+      if(shown)MASK_REVEALED_COLS.add(colKey);else MASK_REVEALED_COLS.delete(colKey);
+      document.querySelectorAll(`.mask-val[data-col="${colKey}"]`).forEach(span=>setMaskShown(span,shown));
+      btn.classList.toggle("show",shown);
+    }
+    function columnEye(colKey){return `<button type="button" class="eye-btn ${MASK_REVEALED_COLS.has(colKey)?"show":""}" title="显示 / 隐藏整列" aria-label="显示或隐藏整列" onclick="toggleMaskColumn(this,'${colKey}')">${eyeIconSVG()}</button>`}
     function renderStudents(){
       const q=window.studentQuery||"";const gender=window.studentGender||"";const special=window.studentSpecial||"";
       const rows=state.students.filter(s=>(!q||s.name.includes(q)||s.studentNo.includes(q)||s.examNo.includes(q))&&(!gender||s.gender===gender)&&(!special||(special==="有特殊情况"?!!s.special:!s.special)));
@@ -1903,7 +1936,7 @@
         ${metric("关",state.students.filter(s=>s.special).length,"特殊关注","信息已加密展示","")}
       </div>
       <div class="card" style="margin-top:14px"><div class="filterbar"><input class="input search-in" placeholder="搜索姓名 / 学号 / 考试号" value="${escapeHtml(q)}" oninput="window.studentQuery=this.value" onkeydown="if(event.key==='Enter')renderPage()"><button class="btn sm" onclick="renderPage()">搜索</button><select class="select" onchange="window.studentGender=this.value;renderPage()"><option value="">全部性别</option><option ${gender==="男"?"selected":""}>男</option><option ${gender==="女"?"selected":""}>女</option></select><select class="select" onchange="window.studentSpecial=this.value;renderPage()"><option value="">全部学生</option><option ${special==="有特殊情况"?"selected":""}>有特殊情况</option><option ${special==="无特殊情况"?"selected":""}>无特殊情况</option></select><span class="badge">共 ${rows.length} 条</span></div>
-      <div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>性别</th><th>身份证号</th><th>学号</th><th>考试号</th><th>家庭联系人</th><th>班级职务</th><th>特殊情况</th><th>操作</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${studentCell(s)}</td><td>${s.gender}</td><td>${s.idCard||"—"}</td><td>${s.studentNo}</td><td>${s.examNo}</td><td>${s.guardian} · ${s.phone}</td><td>${roleBadgeHTML(s)}</td><td>${s.special?`<span class="badge amber">${s.special}</span>`:`<span class="badge">无</span>`}</td><td><button class="btn sm" onclick="openStudent('${s.id}')">查看档案</button></td></tr>`).join("")||'<tr><td colspan="9" style="text-align:center;padding:35px">当前班级还没有学生，可新增或导入 Excel。</td></tr>'}</tbody></table></div></div>`;
+      <div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>性别</th><th>身份证号${columnEye("idcard")}</th><th>学号</th><th>考试号</th><th>家庭联系人${columnEye("contact")}</th><th>班级职务</th><th>特殊情况${columnEye("special")}</th><th>操作</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${studentCell(s)}</td><td>${s.gender}</td><td>${maskedHtml("idcard",s.id+"-idcard",s.idCard)}</td><td>${s.studentNo}</td><td>${s.examNo}</td><td>${maskedHtml("contact",s.id+"-contact",`${s.guardian||""}${s.guardian&&s.phone?" · ":""}${s.phone||""}`)}</td><td>${roleBadgeHTML(s)}</td><td>${s.special?`<span class="badge amber">${maskedHtml("special",s.id+"-special",s.special)}</span>`:`<span class="badge">无</span>`}</td><td><button class="btn sm" onclick="openStudent('${s.id}')">查看档案</button></td></tr>`).join("")||'<tr><td colspan="9" style="text-align:center;padding:35px">当前班级还没有学生，可新增或导入 Excel。</td></tr>'}</tbody></table></div></div>`;
     }
     function clearAllStudents(){if(!state.students.length)return toast("当前班级没有学生");if(!confirm("确定清空当前班级的全部学生吗？相关座位、职务、评语、积分和历次成绩也会一并清空。"))return;state.students=[];state.seatOrder=Array(seatCapacity()).fill(null);state.seatHistory=[];state.cadres={};state.representatives={};state.comments=[];state.pointsRecords=[];state.dormRecords=[];(state.exams||[]).forEach(exam=>{exam.scores={};exam.rawScores={};exam.studentMeta={};exam.extraFields={}});state.selectedCommentStudent="";state.commentTags=[];state.commentDraft="";save();renderNav();renderPage();toast("当前班级学生信息已清空")}
     function isTouchDevice(){return /Mobi|Android|iPhone|iPad|iPod|HarmonyOS/i.test(navigator.userAgent)}
