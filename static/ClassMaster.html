@@ -904,7 +904,7 @@
       const title=compactHeader(header);
       for(const [role,aliases] of Object.entries(GRADE_IDENTITY_ALIASES))if(aliases.some(alias=>title===compactHeader(alias)))return role;
       if(/年级.*(名次|排名|位次)|年排|^级排$|^年名次$|^级名次$/.test(title))return "gradeRank";
-      if(/校.*(名次|排名|位次)|校排/.test(title))return "schoolRank";
+      if(/校.*(名次|排名|位次)|校排/.test(title))return "gradeRank";
       if(/班.*(名次|排名|位次)|班排|总分(排名|名次|位次)|综合(排名|名次|位次)|^名次$|^排名$|^位次$/.test(title))return "classRank";
       if(/进退|升降|名次变化|排名变化|位次变化/.test(title))return "rankChange";
       if(/平均分|均分|平均成绩|平均得分|^平均$/.test(title))return "average";
@@ -1043,8 +1043,8 @@
         const scores=sourceValues.map(raw=>{const parsed=gradeValue(raw);if(raw&&(metricNumber(raw)===null))levelCells++;else if(raw)numericCells++;return parsed});
         const scaled={};(layout.scaledSubjects||[]).forEach(item=>{const value=cleanCell(row[item.index]);if(value)scaled[item.subject]=value});
         const rankMap={},scaledRankMap={};(layout.subjectRankCols||[]).forEach(item=>{const value=metricNumber(cleanCell(row[item.index]));if(value===null||value<=0)return;if(item.subject==="总分"){return}if(item.basis==="scaled")scaledRankMap[item.subject]=value;else rankMap[item.subject]=value});
-        const meta={},totalRaw=importedValue(row,layout,"total"),averageRaw=importedValue(row,layout,"average"),classRankRaw=importedValue(row,layout,"classRank"),gradeRankRaw=importedValue(row,layout,"gradeRank"),schoolRankRaw=importedValue(row,layout,"schoolRank"),rankChangeRaw=importedValue(row,layout,"rankChange"),levelRaw=importedValue(row,layout,"level"),validScores=scores.filter(Number.isFinite);
-        meta.total=metricNumber(totalRaw);meta.average=metricNumber(averageRaw);meta.gradeRank=metricNumber(gradeRankRaw);meta.importedRank=metricNumber(classRankRaw);meta.schoolRank=metricNumber(schoolRankRaw);meta.rankChange=rankChangeValue(rankChangeRaw);meta.level=levelRaw;
+        const meta={},totalRaw=importedValue(row,layout,"total"),averageRaw=importedValue(row,layout,"average"),classRankRaw=importedValue(row,layout,"classRank"),gradeRankRaw=importedValue(row,layout,"gradeRank"),rankChangeRaw=importedValue(row,layout,"rankChange"),levelRaw=importedValue(row,layout,"level"),validScores=scores.filter(Number.isFinite);
+        meta.total=metricNumber(totalRaw);meta.average=metricNumber(averageRaw);meta.gradeRank=metricNumber(gradeRankRaw);meta.importedRank=metricNumber(classRankRaw);meta.rankChange=rankChangeValue(rankChangeRaw);meta.level=levelRaw;
         if(meta.total===null&&validScores.length)meta.total=Number(validScores.reduce((sum,value)=>sum+value,0).toFixed(1));
         if(meta.average===null&&validScores.length)meta.average=scoreMean(validScores);
         if(meta.gradeRank===null){(layout.subjectRankCols||[]).forEach(item=>{if(item.subject!=="总分"||meta.gradeRank!==null)return;const value=metricNumber(cleanCell(row[item.index]));if(value!==null&&value>0)meta.gradeRank=value})}
@@ -1555,8 +1555,7 @@
     function studentExamAverage(exam,student){const scores=numericScores(examScores(exam,student));if(scores.length)return scoreMean(scores,1);const average=metricNumber(examStudentMeta(exam,student).average);return average===null?0:average}
     function computedRankInExam(exam,studentId){const ranked=examParticipants(exam).slice().sort((a,b)=>studentExamTotal(exam,b)-studentExamTotal(exam,a)||studentExamAverage(exam,b)-studentExamAverage(exam,a));const index=ranked.findIndex(student=>student.id===studentId);return index<0?null:index+1}
     function rankInExam(exam,studentId){const student=state.students.find(item=>item.id===studentId),computed=computedRankInExam(exam,studentId);if(computed!==null)return computed;const imported=metricNumber(examStudentMeta(exam,student).classRank);return imported!==null&&imported>0?imported:"—"}
-    function gradeRankInExam(exam,student){const rank=metricNumber(examStudentMeta(exam,student).gradeRank);return rank!==null&&rank>0?rank:"—"}
-    function schoolRankInExam(exam,student){const rank=metricNumber(examStudentMeta(exam,student).schoolRank);return rank!==null&&rank>0?rank:"—"}
+    function gradeRankInExam(exam,student){const meta=examStudentMeta(exam,student),rank=metricNumber(meta.gradeRank),legacy=metricNumber(meta.schoolRank),value=rank!==null&&rank>0?rank:(legacy!==null&&legacy>0?legacy:null);return value??"—"}
     function studentExamLevel(exam,student){return cleanCell(examStudentMeta(exam,student).level)||"—"}
     function importedRankChange(exam,student){const value=rankChangeValue(examStudentMeta(exam,student).rankChange);return value===null?null:value}
     function formatChange(value){return value===null||value===undefined?"—":value>0?"+"+value:String(value)}
@@ -1673,9 +1672,11 @@
     function lineMainLabel(){return seniorLineMode()?"本科线":"及格线"}
     function lineSecondLabel(){return seniorLineMode()?"特控线":"优秀线"}
     function examBachelorLine(exam,subject){const value=Number(exam?.lines?.subjects?.[subject]?.bachelor);if(value>0)return value;return examPassLine(exam,subject)}
-    function examSpecialLine(exam,subject){const value=Number(exam?.lines?.subjects?.[subject]?.special);if(value>0)return value;return examExcellentLine(exam,subject)}
+    function examSpecialLine(exam,subject){const value=Number(exam?.lines?.subjects?.[subject]?.special);if(value>0)return value;const bachelor=examBachelorLine(exam,subject),fallback=Number((examSubjectFullMark(exam,subject)*0.8).toFixed(1));return Math.max(fallback,bachelor+5)}
     function examTotalBachelorLine(exam){const value=Number(exam?.lines?.totalBachelor);if(value>0)return value;return examTotalPassLine(exam)}
     function examTotalSpecialLine(exam){const value=Number(exam?.lines?.totalSpecial);if(value>0)return value;return examTotalExcellentLine(exam)}
+    function examCriticalBand(exam){const raw=exam&&exam.critical&&typeof exam.critical==="object"?exam.critical:{},up=metricNumber(raw.up),down=metricNumber(raw.down);return {up:up!==null&&up>=0?up:10,down:down!==null&&down>=0?down:30}}
+    function setExamCritical(key,value){const exam=currentExam();if(!exam)return;const band=examCriticalBand(exam),next=Math.max(0,Math.min(200,Number(value)||0));exam.critical={up:band.up,down:band.down};exam.critical[key]=next;save();renderPage();toast("临界区间已更新")}
     function normalizeExamLines(lines){
       const data=lines&&typeof lines==="object"?lines:{},subjects=data.subjects&&typeof data.subjects==="object"?data.subjects:{},cleaned={};
       Object.entries(subjects).forEach(([subject,item])=>{const row=item&&typeof item==="object"?item:{};const pass=Number(row.pass)||0,excellent=Number(row.excellent)||0,special=Number(row.special)||0,bachelor=Number(row.bachelor)||0;if(pass>0||excellent>0||special>0||bachelor>0)cleaned[subject]={pass,excellent,special,bachelor}});
@@ -1917,15 +1918,18 @@
       if(tab==="passline"){
         const senior=supportsScaledSubjects();
         if(senior){
-          const specialLine=examTotalSpecialLine(exam),bachelorLine=examTotalBachelorLine(exam);
+          const specialLine=examTotalSpecialLine(exam),bachelorLine=examTotalBachelorLine(exam),band=examCriticalBand(exam);
           const specialStudents=analysis.ranked.filter(student=>studentExamTotal(exam,student)>=specialLine);
           const bachelorStudents=analysis.ranked.filter(student=>studentExamTotal(exam,student)>=bachelorLine);
-          const nearStudents=analysis.ranked.filter(student=>{const total=studentExamTotal(exam,student);return total<bachelorLine&&total>=bachelorLine-20});
+          const inBand=(value,line)=>Number.isFinite(value)&&value>=line-band.down&&value<=line+band.up;
+          const nearOf=line=>analysis.ranked.filter(student=>inBand(studentExamTotal(exam,student),line)).sort((a,b)=>Math.abs(studentExamTotal(exam,a)-line)-Math.abs(studentExamTotal(exam,b)-line));
+          const specialNear=nearOf(specialLine),bachelorNear=nearOf(bachelorLine);
           const subjectLines=analysis.subjects.map(subject=>({subject,special:examSpecialLine(exam,subject),bachelor:examBachelorLine(exam,subject)}));
-          body=`<div class="card"><div class="card-title"><h3>分数线设置</h3><small>本次考试专属 · 特控线 / 本科线</small></div><div class="filterbar"><span style="font-size:11px;color:var(--muted)">总分特控线</span><input class="input" type="number" style="width:110px" value="${specialLine}" onchange="setExamLine('__totalSpecial__',this.value)"><span style="font-size:11px;color:var(--muted)">总分本科线</span><input class="input" type="number" style="width:110px" value="${bachelorLine}" onchange="setExamLine('__totalBachelor__',this.value)"></div><p class="module-field-help">导入成绩时，表内“特控线”“本科线”两行会自动写入这里；各科与总分分开保存，过线统计全部按这两条线。</p><div class="form-grid" style="margin-top:10px">${subjectLines.map(item=>`<div class="form-group"><label>${escapeHtml(item.subject)}</label><div style="display:flex;gap:6px"><input class="input" type="number" placeholder="特控线" value="${item.special}" onchange="setExamLine(decodeURIComponent('${encodeURIComponent(item.subject)}'),this.value,'special')"><input class="input" type="number" placeholder="本科线" value="${item.bachelor}" onchange="setExamLine(decodeURIComponent('${encodeURIComponent(item.subject)}'),this.value,'bachelor')"></div></div>`).join("")}</div></div>
-          <div class="grid four" style="margin-top:14px">${metric("特",specialLine,"总分特控线",`${specialStudents.length} 人过线`,"")}${metric("本",bachelorLine,"总分本科线",`${bachelorStudents.length} 人过线`,"")}${metric("临",nearStudents.length,"本科临界生",`总分 ${bachelorLine-20} ~ ${bachelorLine}`,"")}${metric("科",subjectLines.length,"学科分数线","特控线与本科线分科设置","")}</div>
-          <div class="card" style="margin-top:14px"><div class="card-title"><h3>各学科过线人数</h3><small>${escapeHtml(exam.name)} · ${analysis.students.length} 人 · 按本科线统计过线率</small></div><div class="table-wrap"><table class="table"><thead><tr><th>学科</th><th>特控线</th><th>特控过线</th><th>本科线</th><th>本科过线</th><th>本科过线率</th><th>最高 / 最低</th><th>临界人数（本科线±5）</th><th>未过本科线学生</th></tr></thead><tbody>${analysis.subjectStats.map(stat=>{const item=subjectLines.find(row=>row.subject===stat.subject)||{special:0,bachelor:0},values=analysis.students.map(student=>examSubjectValue(exam,student,stat.subject)).filter(value=>value!==null),specialPassed=values.filter(value=>value>=item.special).length,bachelorPassed=values.filter(value=>value>=item.bachelor).length,near=values.filter(value=>value<item.bachelor&&value>=item.bachelor-5).length,failed=analysis.students.filter(student=>{const value=examSubjectValue(exam,student,stat.subject);return value!==null&&value<item.bachelor}).map(student=>student.name);return `<tr><td><b>${escapeHtml(stat.subject)}</b></td><td>${item.special}</td><td>${specialPassed}</td><td>${item.bachelor}</td><td><b style="color:var(--pine)">${bachelorPassed}</b></td><td>${values.length?Number((bachelorPassed/values.length*100).toFixed(1)):0}%</td><td>${stat.max} / ${stat.min}</td><td>${near}</td><td style="font-size:10px;color:var(--muted)">${failed.length?escapeHtml(failed.slice(0,10).join("、"))+(failed.length>10?" 等 "+failed.length+" 人":""):"全部过本科线"}</td></tr>`}).join("")}</tbody></table></div></div>
-          <div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>总分过特控线学生</h3><small>总分 ≥ ${specialLine}</small></div><div class="list">${specialStudents.slice(0,12).map(student=>`<div class="list-row"><span class="rank ${Number(rankInExam(exam,student.id))<=3?"top":""}">${rankInExam(exam,student.id)}</span><div class="grow"><strong>${student.name}</strong><small>总分 ${studentExamTotal(exam,student)} · 年级排 ${gradeRankInExam(exam,student)}</small></div><b>${studentExamTotal(exam,student)}</b></div>`).join("")||'<div class="empty">暂无学生过特控线</div>'}</div></div><div class="card"><div class="card-title"><h3>本科临界生名单</h3><small>总分 ${bachelorLine-20} ~ ${bachelorLine-1}</small></div><div class="list">${nearStudents.map(student=>`<div class="list-row"><span class="mini-avatar ${student.gender==="女"?"girl":""}">${student.name.slice(-1)}</span><div class="grow"><strong>${student.name}</strong><small>总分 ${studentExamTotal(exam,student)} · 距本科线 ${bachelorLine-studentExamTotal(exam,student)} 分</small></div><b style="color:var(--red)">${bachelorLine-studentExamTotal(exam,student)}</b></div>`).join("")||'<div class="empty">没有本科临界生</div>'}</div></div></div>`;
+          const gapText=(total,line)=>{const gap=Number((total-line).toFixed(1));return gap>=0?`线上 ${gap} 分`:`线下 ${Math.abs(gap)} 分`};
+          body=`<div class="card"><div class="card-title"><h3>分数线设置</h3><small>本次考试专属 · 特控线 / 本科线 / 临界区间</small></div><div class="filterbar"><span style="font-size:11px;color:var(--muted)">总分特控线</span><input class="input" type="number" style="width:110px" value="${specialLine}" onchange="setExamLine('__totalSpecial__',this.value)"><span style="font-size:11px;color:var(--muted)">总分本科线</span><input class="input" type="number" style="width:110px" value="${bachelorLine}" onchange="setExamLine('__totalBachelor__',this.value)"></div><div class="filterbar" style="margin-top:6px"><span style="font-size:11px;color:var(--muted)">临界区间：线上</span><input class="input" type="number" style="width:80px" value="${band.up}" onchange="setExamCritical('up',this.value)"><span style="font-size:11px;color:var(--muted)">分 · 线下</span><input class="input" type="number" style="width:80px" value="${band.down}" onchange="setExamCritical('down',this.value)"><span style="font-size:11px;color:var(--muted)">分（默认线上 10、线下 30；特控线与本科线各自统计一档）</span></div><p class="module-field-help">导入成绩时，表内“特控线”“本科线”两行会自动写入这里；各科与总分分开保存，过线统计全部按这两条线。</p><div class="form-grid" style="margin-top:10px">${subjectLines.map(item=>`<div class="form-group"><label>${escapeHtml(item.subject)}</label><div style="display:flex;gap:6px"><input class="input" type="number" placeholder="特控线" value="${item.special}" onchange="setExamLine(decodeURIComponent('${encodeURIComponent(item.subject)}'),this.value,'special')"><input class="input" type="number" placeholder="本科线" value="${item.bachelor}" onchange="setExamLine(decodeURIComponent('${encodeURIComponent(item.subject)}'),this.value,'bachelor')"></div></div>`).join("")}</div></div>
+          <div class="grid four" style="margin-top:14px">${metric("特",specialLine,"总分特控线",`${specialStudents.length} 人过线`,"")}${metric("本",bachelorLine,"总分本科线",`${bachelorStudents.length} 人过线`,"")}${metric("控",specialNear.length,"特控临界生",`线上 ${band.up} / 线下 ${band.down} 分`,"")}${metric("临",bachelorNear.length,"本科临界生",`线上 ${band.up} / 线下 ${band.down} 分`,"")}</div>
+          <div class="card" style="margin-top:14px"><div class="card-title"><h3>各学科过线人数</h3><small>${escapeHtml(exam.name)} · ${analysis.students.length} 人 · 临界区间 线上 ${band.up} / 线下 ${band.down} 分</small></div><div class="table-wrap"><table class="table"><thead><tr><th>学科</th><th>特控线</th><th>特控过线</th><th>特控临界</th><th>本科线</th><th>本科过线</th><th>本科临界</th><th>本科过线率</th><th>最高 / 最低</th><th>未过本科线学生</th></tr></thead><tbody>${analysis.subjectStats.map(stat=>{const item=subjectLines.find(row=>row.subject===stat.subject)||{special:0,bachelor:0},values=analysis.students.map(student=>examSubjectValue(exam,student,stat.subject)).filter(value=>value!==null),specialPassed=values.filter(value=>value>=item.special).length,bachelorPassed=values.filter(value=>value>=item.bachelor).length,specialNear=values.filter(value=>inBand(value,item.special)).length,near=values.filter(value=>inBand(value,item.bachelor)).length,failed=analysis.students.filter(student=>{const value=examSubjectValue(exam,student,stat.subject);return value!==null&&value<item.bachelor}).map(student=>student.name);return `<tr><td><b>${escapeHtml(stat.subject)}</b></td><td>${item.special}</td><td>${specialPassed}</td><td>${specialNear}</td><td>${item.bachelor}</td><td><b style="color:var(--pine)">${bachelorPassed}</b></td><td>${near}</td><td>${values.length?Number((bachelorPassed/values.length*100).toFixed(1)):0}%</td><td>${stat.max} / ${stat.min}</td><td style="font-size:10px;color:var(--muted)">${failed.length?escapeHtml(failed.slice(0,10).join("、"))+(failed.length>10?" 等 "+failed.length+" 人":""):"全部过本科线"}</td></tr>`}).join("")}</tbody></table></div></div>
+          <div class="grid three" style="margin-top:14px"><div class="card"><div class="card-title"><h3>总分过特控线学生</h3><small>总分 ≥ ${specialLine}</small></div><div class="list">${specialStudents.slice(0,12).map(student=>`<div class="list-row"><span class="rank ${Number(rankInExam(exam,student.id))<=3?"top":""}">${rankInExam(exam,student.id)}</span><div class="grow"><strong>${student.name}</strong><small>总分 ${studentExamTotal(exam,student)} · 年级排 ${gradeRankInExam(exam,student)}</small></div><b>${studentExamTotal(exam,student)}</b></div>`).join("")||'<div class="empty">暂无学生过特控线</div>'}</div></div><div class="card"><div class="card-title"><h3>特控临界生</h3><small>总分 ${specialLine-band.down} ~ ${specialLine+band.up}</small></div><div class="list">${specialNear.slice(0,12).map(student=>`<div class="list-row"><span class="mini-avatar ${student.gender==="女"?"girl":""}">${student.name.slice(-1)}</span><div class="grow"><strong>${student.name}</strong><small>总分 ${studentExamTotal(exam,student)} · 距特控线 ${gapText(studentExamTotal(exam,student),specialLine)}</small></div><b style="color:${studentExamTotal(exam,student)>=specialLine?"var(--pine)":"var(--red)"}">${formatChange(Number((studentExamTotal(exam,student)-specialLine).toFixed(1)))}</b></div>`).join("")||'<div class="empty">没有特控临界生</div>'}${specialNear.length>12?`<p class="module-field-help">共 ${specialNear.length} 人，按距线由近到远显示前 12 人。</p>`:""}</div></div><div class="card"><div class="card-title"><h3>本科临界生</h3><small>总分 ${bachelorLine-band.down} ~ ${bachelorLine+band.up}</small></div><div class="list">${bachelorNear.slice(0,12).map(student=>`<div class="list-row"><span class="mini-avatar ${student.gender==="女"?"girl":""}">${student.name.slice(-1)}</span><div class="grow"><strong>${student.name}</strong><small>总分 ${studentExamTotal(exam,student)} · 距本科线 ${gapText(studentExamTotal(exam,student),bachelorLine)}</small></div><b style="color:${studentExamTotal(exam,student)>=bachelorLine?"var(--pine)":"var(--red)"}">${formatChange(Number((studentExamTotal(exam,student)-bachelorLine).toFixed(1)))}</b></div>`).join("")||'<div class="empty">没有本科临界生</div>'}${bachelorNear.length>12?`<p class="module-field-help">共 ${bachelorNear.length} 人，按距线由近到远显示前 12 人。</p>`:""}</div></div></div>`;
         }else{
 
         const totalLine=examTotalPassLine(exam),subjectLines=analysis.subjects.map(subject=>({subject,line:examPassLine(exam,subject),excellent:examExcellentLine(exam,subject)}));
@@ -2745,9 +2749,9 @@
       appendAnalysisSheet(workbook,"学科分析",[["学科","参考人数","平均分","上次平均","变化","最高分","最低分","中位数","标准差",lineSecondLabel()+"人数",lineSecondLabel()+"率",lineMainLabel()+"人数",lineMainLabel()+"率","未达"+lineMainLabel()+"人数"],...analysis.subjectStats.map(stat=>[stat.subject,stat.count,stat.avg,previous?stat.previousAvg:"—",previous?stat.delta:"—",stat.max,stat.min,stat.median,stat.std,stat.excellent,stat.excellentRate+"%",stat.pass,stat.passRate+"%",stat.low])],[10,10,10,11,9,9,9,10,10,10,10,10,10,12]);
       const totalPassLine=examTotalPassLine(exam),totalPassed=analysis.students.filter(student=>studentExamTotal(exam,student)>=totalPassLine).length,totalNear=analysis.students.filter(student=>studentExamTotal(exam,student)<totalPassLine&&studentExamTotal(exam,student)>=totalPassLine-20).length,totalValues=analysis.students.map(student=>studentExamTotal(exam,student));
       if(supportsScaledSubjects()){
-        const totalSpecial=examTotalSpecialLine(exam),totalBachelor=examTotalBachelorLine(exam);
-        const specialPassed=analysis.students.filter(student=>studentExamTotal(exam,student)>=totalSpecial).length;
-        appendAnalysisSheet(workbook,"过线人数",[["类别","特控线","特控过线","本科线","本科过线","参考人数","本科过线率","临界人数（距本科线≤20）","最高分","最低分","未过本科线名单"],["总分",totalSpecial,specialPassed,totalBachelor,totalPassed,analysis.students.length,analysis.students.length?Number((totalPassed/analysis.students.length*100).toFixed(1))+"%":"0%",totalNear,totalValues.length?Math.max(...totalValues):0,totalValues.length?Math.min(...totalValues):0,analysis.students.filter(student=>studentExamTotal(exam,student)<totalBachelor).map(student=>student.name).join("、")],...analysis.subjectStats.map(stat=>{const special=examSpecialLine(exam,stat.subject),bachelor=examBachelorLine(exam,stat.subject),values=analysis.students.map(student=>examSubjectValue(exam,student,stat.subject)).filter(value=>value!==null),specialPassed=values.filter(value=>value>=special).length,passed=values.filter(value=>value>=bachelor).length,near=values.filter(value=>value<bachelor&&value>=bachelor-5).length;return [stat.subject,special,specialPassed,bachelor,passed,values.length,values.length?Number((passed/values.length*100).toFixed(1))+"%":"0%",near,stat.max,stat.min,analysis.students.filter(student=>{const value=examSubjectValue(exam,student,stat.subject);return value!==null&&value<bachelor}).map(student=>student.name).join("、")]})],[12,10,10,10,10,10,12,24,10,10,60]);
+        const totalSpecial=examTotalSpecialLine(exam),totalBachelor=examTotalBachelorLine(exam),band=examCriticalBand(exam),bandText=`线上 ${band.up} / 线下 ${band.down}`,inBand=(value,line)=>Number.isFinite(value)&&value>=line-band.down&&value<=line+band.up;
+        const specialPassed=analysis.students.filter(student=>studentExamTotal(exam,student)>=totalSpecial).length,bachelorPassed=analysis.students.filter(student=>studentExamTotal(exam,student)>=totalBachelor).length;
+        appendAnalysisSheet(workbook,"过线人数",[["类别","特控线","特控过线","特控临界人数（"+bandText+"）","本科线","本科过线","本科临界人数（"+bandText+"）","参考人数","本科过线率","最高分","最低分","未过本科线名单"],["总分",totalSpecial,specialPassed,analysis.students.filter(student=>{const total=studentExamTotal(exam,student);return inBand(total,totalSpecial)}).length,totalBachelor,bachelorPassed,analysis.students.filter(student=>{const total=studentExamTotal(exam,student);return inBand(total,totalBachelor)}).length,analysis.students.length,analysis.students.length?Number((bachelorPassed/analysis.students.length*100).toFixed(1))+"%":"0%",totalValues.length?Math.max(...totalValues):0,totalValues.length?Math.min(...totalValues):0,analysis.students.filter(student=>studentExamTotal(exam,student)<totalBachelor).map(student=>student.name).join("、")],...analysis.subjectStats.map(stat=>{const special=examSpecialLine(exam,stat.subject),bachelor=examBachelorLine(exam,stat.subject),values=analysis.students.map(student=>examSubjectValue(exam,student,stat.subject)).filter(value=>value!==null),specialPassed=values.filter(value=>value>=special).length,passed=values.filter(value=>value>=bachelor).length,specialNear=values.filter(value=>inBand(value,special)).length,near=values.filter(value=>inBand(value,bachelor)).length;return [stat.subject,special,specialPassed,specialNear,bachelor,passed,near,values.length,values.length?Number((passed/values.length*100).toFixed(1))+"%":"0%",stat.max,stat.min,analysis.students.filter(student=>{const value=examSubjectValue(exam,student,stat.subject);return value!==null&&value<bachelor}).map(student=>student.name).join("、")]})],[12,10,10,22,10,10,22,10,12,10,10,60]);
       }else{
         appendAnalysisSheet(workbook,"过线人数",[["类别","分数线","参考人数","过线人数","过线率","临界人数（未过线且差距≤20）","最高分","最低分","未过线名单"],["总分",totalPassLine,analysis.students.length,totalPassed,analysis.students.length?Number((totalPassed/analysis.students.length*100).toFixed(1))+"%":"0%",totalNear,totalValues.length?Math.max(...totalValues):0,totalValues.length?Math.min(...totalValues):0,analysis.students.filter(student=>studentExamTotal(exam,student)<totalPassLine).map(student=>student.name).join("、")],...analysis.subjectStats.map(stat=>{const line=examPassLine(exam,stat.subject),values=analysis.students.map(student=>examSubjectValue(exam,student,stat.subject)).filter(value=>value!==null),passed=values.filter(value=>value>=line).length,near=values.filter(value=>value<line&&value>=line-5).length;return [stat.subject,line,values.length,passed,values.length?Number((passed/values.length*100).toFixed(1))+"%":"0%",near,stat.max,stat.min,analysis.students.filter(student=>{const value=examSubjectValue(exam,student,stat.subject);return value!==null&&value<line}).map(student=>student.name).join("、")]})],[12,10,10,10,10,24,10,10,60]);
       }
@@ -2778,7 +2782,7 @@
     }
     function downloadStudentReport(id){
       if(!requireGradeExcel())return;const student=state.students.find(item=>item.id===id),analysis=analyzeExam();if(!student||!examParticipants(analysis.exam).some(item=>item.id===student.id))return toast("该学生没有本次成绩");const workbook=XLSX.utils.book_new(),change=analysis.changes.find(item=>item.student.id===student.id),subjectValues=analysis.subjects.map(subject=>({subject,value:examSubjectValue(analysis.exam,student,subject)})).filter(item=>item.value!==null),best=subjectValues.slice().sort((a,b)=>b.value-a.value)[0],weak=subjectValues.slice().sort((a,b)=>a.value-b.value)[0];
-      appendAnalysisSheet(workbook,"个人概览",[["指标","结果","说明"],["姓名",student.name,student.studentNo],["班级",state.classInfo.name,""],["当前考试",analysis.exam.name,analysis.exam.date||""],["总分",studentExamTotal(analysis.exam,student),change?.priorTotal===null||change?.priorTotal===undefined?"首次参考":`较上次 ${formatChange(change.totalDelta)}`],["综合均分",studentExamAverage(analysis.exam,student),""],["班内排名",rankInExam(analysis.exam,student.id),`参考人数 ${analysis.students.length}`],["年级排名",gradeRankInExam(analysis.exam,student),"来自上传表格"],["校内排名",schoolRankInExam(analysis.exam,student),"来自上传表格"],["上次班排",change?.priorRank??"—",analysis.previous?.name||"暂无上次考试"],["排名进退",change?.rankDelta??"—",(change?.rankDelta??0)>0?"进步":(change?.rankDelta??0)<0?"后退":"持平或暂无"],["综合等级",studentExamLevel(analysis.exam,student),analysis.exam.scoreMode||""]],[20,24,42]);
+      appendAnalysisSheet(workbook,"个人概览",[["指标","结果","说明"],["姓名",student.name,student.studentNo],["班级",state.classInfo.name,""],["当前考试",analysis.exam.name,analysis.exam.date||""],["总分",studentExamTotal(analysis.exam,student),change?.priorTotal===null||change?.priorTotal===undefined?"首次参考":`较上次 ${formatChange(change.totalDelta)}`],["综合均分",studentExamAverage(analysis.exam,student),""],["班内排名",rankInExam(analysis.exam,student.id),`参考人数 ${analysis.students.length}`],["年级排名",gradeRankInExam(analysis.exam,student),"来自上传表格"],["上次班排",change?.priorRank??"—",analysis.previous?.name||"暂无上次考试"],["排名进退",change?.rankDelta??"—",(change?.rankDelta??0)>0?"进步":(change?.rankDelta??0)<0?"后退":"持平或暂无"],["综合等级",studentExamLevel(analysis.exam,student),analysis.exam.scoreMode||""]],[20,24,42]);
       appendAnalysisSheet(workbook,"当前学科分析",[["学科","原始成绩","分析值","班级均分","学科名次","上次成绩","变化"],...analysis.subjects.map(subject=>{const score=examSubjectValue(analysis.exam,student,subject),ranked=analysis.students.filter(item=>examSubjectValue(analysis.exam,item,subject)!==null).slice().sort((a,b)=>examSubjectValue(analysis.exam,b,subject)-examSubjectValue(analysis.exam,a,subject)),prior=examSubjectValue(analysis.previous,student,subject);return [subject,displayExamScore(analysis.exam,student,subject),score??"—",analysis.subjectStats.find(stat=>stat.subject===subject)?.avg??"—",ranked.findIndex(item=>item.id===student.id)+1,prior??"—",prior===null||score===null?"—":Number((score-prior).toFixed(1))]})],[12,12,10,11,10,11,9]);
       const history=orderedExams().filter(exam=>examParticipants(exam).some(item=>item.id===student.id)),historySubjects=[...new Set(history.flatMap(exam=>examSubjects(exam)))];appendAnalysisSheet(workbook,"历次成绩",[["考试","日期",...historySubjects,"总分","均分","班内排名","年级排名","排名进退","综合等级"],...history.map(exam=>{const itemAnalysis=analyzeExam(exam),itemChange=itemAnalysis.changes.find(item=>item.student.id===student.id);return [exam.name,exam.date,...historySubjects.map(subject=>displayExamScore(exam,student,subject)),studentExamTotal(exam,student),studentExamAverage(exam,student),rankInExam(exam,student.id),gradeRankInExam(exam,student),itemChange?.rankDelta??"—",studentExamLevel(exam,student)]})],[18,12,...historySubjects.map(()=>10),11,10,10,10,10,12]);
       appendAnalysisSheet(workbook,"成长建议",[["维度","诊断","建议"],["优势保持",best?`${best.subject} ${displayExamScore(analysis.exam,student,best.subject)}`:"暂无单科数据","保持稳定训练，适当增加拓展任务并发挥示范带动作用。"],["薄弱提升",weak?`${weak.subject} ${displayExamScore(analysis.exam,student,weak.subject)}`:"暂无单科数据","建立错题归因卡，每周复盘并完成一次针对性检测。"],["总分变化",change?.totalDelta===null||change?.totalDelta===undefined?"暂无历史对比":`总分变化 ${formatChange(change.totalDelta)}`,"结合考试难度、各科变化和学习过程制定下一阶段目标。"],["排名变化",change?.rankDelta===null||change?.rankDelta===undefined?"暂无排名对比":`班内排名 ${formatChange(change.rankDelta)}`,"同时关注班内排名与年级排名，避免只看单次分数。"]],[16,30,58]);
@@ -2892,604 +2896,1202 @@
   </script>
 
 <script>
-/* ===================== AI 助手模块（P1） =====================
-   设计原则：
-   1) 学生敏感信息强制脱敏，模型只见 S01 编码；回填只在本机。
-   2) 每次请求（含工具结果回灌）必须经过发送前预览，不可跳过。
-   3) Key 默认只在内存，可选口令加密后持久化；永不进入 state / 备份导出。
-   4) 只读工具默认开放，写操作在后续阶段以草案制接入。
-   ============================================================ */
-
-const AI_SETTINGS_KEY = "cm_ai_settings_v1";
-const AI_KEY_KEY = "cm_ai_key_v1";
-const AI_CHAT_KEY = "cm_ai_chat_v1";
-
-const AI_PRESETS = [
-  { id: "deepseek", name: "DeepSeek", base: "https://api.deepseek.com/v1", model: "deepseek-chat", tools: true, vision: false, cors: true },
-  { id: "kimi", name: "Kimi 月之暗面", base: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k", tools: true, vision: true, cors: true },
-  { id: "qwen", name: "通义千问", base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus", tools: true, vision: true, cors: true },
-  { id: "ark", name: "豆包方舟（需代理）", base: "https://ark.cn-beijing.volces.com/api/v3", model: "", tools: true, vision: true, cors: false },
-  { id: "glm", name: "智谱 GLM（需代理）", base: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-plus", tools: true, vision: true, cors: false },
-  { id: "openai", name: "OpenAI（需代理）", base: "https://api.openai.com/v1", model: "gpt-4o-mini", tools: true, vision: true, cors: false }
-];
-
-let aiSettings = null;
-let aiKeyMemory = "";
-let aiKeyUnlocked = false;
-let aiChat = [];
-let aiBusy = false;
-let aiAbortCtrl = null;
-let aiMask = null;
-let aiLastUsage = 0;
-let aiPreviewReject = null;
-
-function aiSeatAddress(studentId) {
-  const order = state.seatOrder || [], index = order.indexOf(studentId);
-  if (index < 0) return "未排座";
-  const cfg = state.seatConfig || {};
-  try {
-    const cols = seatCols(cfg), rows = seatRows(cfg);
-    for (let pr = 0; pr < rows; pr++) for (let pc = 0; pc < cols; pc++) {
-      if (seatVisualIndex(pr, pc, cfg) === index) return "第" + (pr + 1) + "排第" + (pc + 1) + "列";
-    }
-  } catch (e) { }
-  return "已排座";
-}
-
-function aiDefaultSettings() {
-  return {
-    models: AI_PRESETS.map(item => Object.assign({}, item)),
-    currentId: "deepseek",
-    temperature: 0.3,
-    maxTokens: 1200,
-    topP: 1,
-    timeout: 90,
-    stream: true,
-    level: "standard",          // standard | strict | minimal
-    fields: [],                 // minimal 档允许的字段
-    allowWrite: false,
-    rememberKey: false
-  };
-}
-function aiLoadSettings() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(AI_SETTINGS_KEY) || "{}");
-    const merged = Object.assign(aiDefaultSettings(), stored);
-    if (!Array.isArray(merged.models) || !merged.models.length) merged.models = aiDefaultSettings().models;
-    return merged;
-  } catch (e) { return aiDefaultSettings(); }
-}
-function aiSaveSettings() {
-  try { localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(aiSettings)); } catch (e) { }
-}
-function aiModel() {
-  if (!aiSettings) aiSettings = aiLoadSettings();
-  return aiSettings.models.find(item => item.id === aiSettings.currentId) || aiSettings.models[0] || AI_PRESETS[0];
-}
-
-/* ---------- 脱敏：姓名 → S01，回填只在本机 ---------- */
-function aiMaskSession() {
-  const forward = new Map(), back = new Map();
-  (state.students || []).forEach((student, index) => {
-    const code = "S" + String(index + 1).padStart(2, "0");
-    if (student.name && String(student.name).trim().length >= 2) {
-      forward.set(String(student.name).trim(), code);
-      back.set(code, String(student.name).trim());
-    }
-  });
-  return { forward, back };
-}
-function aiMaskText(text) {
-  if (text === null || text === undefined) return text;
-  if (!aiMask) aiMask = aiMaskSession();
-  let out = String(text);
-  [...aiMask.forward.entries()].sort((a, b) => b[0].length - a[0].length).forEach(([name, code]) => {
-    if (name.length >= 2) out = out.split(name).join(code);
-  });
-  (state.students || []).forEach(student => {
-    const no = String(student.studentNo || "").trim();
-    if (no.length >= 4) out = out.split(no).join("<学号>");
-  });
-  out = out.replace(/1[3-9]\d{9}/g, "<手机号>")
-    .replace(/\b\d{17}[\dXx]\b/g, "<身份证>")
-    .replace(/(家庭住址|住址|现住址)\s*[:：]?\s*[^\s，。,;；]{2,40}/g, "$1：<已隐去>");
-  return out;
-}
-function aiUnmaskText(text) {
-  if (!aiMask) aiMask = aiMaskSession();
-  let out = String(text || "");
-  [...aiMask.back.entries()].sort((a, b) => b[0].length - a[0].length).forEach(([code, name]) => {
-    out = out.split(code).join(name);
-  });
-  return out;
-}
-
-/* ---------- 敏感信息扫描（发送前最后一道闸） ---------- */
-function aiScanSensitive(text) {
-  const hits = [], value = String(text || "");
-  const note = (type, sample) => hits.push({ type, sample: String(sample).slice(0, 18) });
-  let rest = value;
-  (value.match(/\b\d{17}[\dXx]\b/g) || []).forEach(v => { note("身份证号", v); rest = rest.split(v).join(" "); });
-  (rest.match(/1[3-9]\d{9}/g) || []).forEach(v => note("手机号", v));
-  (state.students || []).forEach(student => {
-    const name = String(student.name || "").trim();
-    if (name.length >= 2 && value.includes(name)) note("学生真实姓名", name);
-  });
-  return hits;
-}
-
-/* ---------- 工具（P1 只读） ---------- */
-function aiToolStudents() { return state.students || []; }
-function aiFindStudent(keyword) {
-  const key = String(keyword || "").trim();
-  if (!key) return null;
-  const list = aiToolStudents();
-  for (let i = 0; i < list.length; i++) {
-    const student = list[i];
-    if (String(student.name) === key || String(student.id) === key) return student;
-    const code = "S" + String(i + 1).padStart(2, "0");
-    if (code === key) return student;
-  }
-  return list.find(student => String(student.name || "").includes(key)) || null;
-}
-function aiExamSummary() {
-  const exam = currentExam();
-  if (!exam) return { exam: null, note: "当前班级还没有考试数据" };
-  const analysis = analyzeExam(exam);
-  return {
-    exam: exam.name, date: exam.date, subjects: (analysis && analysis.subjects) || exam.subjects || [],
-    studentCount: (analysis && analysis.students.length) || 0,
-    classAvg: analysis ? Number(analysis.classAvg || 0).toFixed(1) : null
-  };
-}
-const AI_TOOLS = [
-  {
-    name: "classSummary", scope: "aggregate",
-    description: "获取当前班级概况：班级名、学段、人数、最近考试、均分、待办数量。",
-    parameters: { type: "object", properties: {}, required: [] },
-    run: () => ({
-      className: state.classInfo.name, stage: state.classInfo.stage || "", students: aiToolStudents().length,
-      lastExam: aiExamSummary(), todos: (state.todos || []).filter(t => !t.done).length,
-      modules: (state.customPages || []).map(page => page.name)
-    })
-  },
-  {
-    name: "searchStudents", scope: "individual",
-    description: "按姓名关键词或编码（S01）查找学生，返回编码、性别、小组、最近一次考试总分与班排。",
-    parameters: { type: "object", properties: { keyword: { type: "string", description: "姓名关键词或 S 编码" } }, required: ["keyword"] },
-    run: args => {
-      const keyword = args && args.keyword ? String(args.keyword) : "";
-      const exam = currentExam();
-      const list = aiToolStudents().map((student, index) => {
-        const code = "S" + String(index + 1).padStart(2, "0");
-        let total = null, rank = null;
-        if (exam) {
-          const meta = (exam.studentMeta || {})[student.id];
-          if (meta) { total = meta.total; rank = meta.classRank; }
-        }
-        return { code, gender: student.gender, group: student.group || "", total, rank, name: student.name };
-      }).filter(item => !keyword || item.code === keyword || String(item.name).includes(keyword));
-      return { count: list.length, students: list.slice(0, 20) };
-    }
-  },
-  {
-    name: "studentProfile", scope: "individual",
-    description: "获取单个学生的画像数据：最近三次考试总分与班排趋势、积分、座位、评语条数。参数用 S 编码。",
-    parameters: { type: "object", properties: { code: { type: "string", description: "学生编码，如 S03" } }, required: ["code"] },
-    run: args => {
-      const student = aiFindStudent(args && args.code);
-      if (!student) return { error: "未找到该学生" };
-      const exams = orderedExams().map(exam => {
-        const meta = (exam.studentMeta || {})[student.id];
-        return meta ? { exam: exam.name, total: meta.total, room: meta.classRank, grade: meta.gradeRank } : null;
-      }).filter(Boolean).slice(-3);
-      const points = (state.pointsRecords || []).filter(record => record.studentId === student.id);
-      return {
-        student: student.name, gender: student.gender, group: student.group || "",
-        exams, pointsTotal: points.reduce((sum, record) => sum + (Number(record.score) || 0), 0), pointsCount: points.length,
-        seat: aiSeatAddress(student.id), comments: (state.comments || []).filter(item => item.studentId === student.id).length
-      };
-    }
-  },
-  {
-    name: "examStats", scope: "aggregate",
-    description: "获取本次考试的分科统计：各科班均、最高、最低、及格率。",
-    parameters: { type: "object", properties: {}, required: [] },
-    run: () => {
-      const exam = currentExam();
-      if (!exam) return { error: "当前没有考试" };
-      const analysis = analyzeExam(exam);
-      if (!analysis) return { error: "暂无成绩数据" };
-      return {
-        exam: exam.name,
-        subjects: analysis.subjects.map(subject => {
-          const stat = (analysis.subjectStats || {})[subject] || {};
-          return { subject, avg: Number(stat.avg || 0).toFixed(1), max: stat.max, min: stat.min, passRate: stat.passRate };
-        })
-      };
-    }
-  },
-  {
-    name: "seatOverview", scope: "aggregate",
-    description: "获取当前座位概况：排数、列数、已排人数、未排人数。",
-    parameters: { type: "object", properties: {}, required: [] },
-    run: () => {
-      const order = state.seatOrder || [], cfg = state.seatConfig || {};
-      const filled = order.filter(Boolean).length;
-      let rows = 0, cols = 0;
-      try { rows = seatRows(cfg); cols = seatCols(cfg); } catch (e) { }
-      return { rows, cols, assigned: filled, unassigned: aiToolStudents().length - filled };
-    }
-  }
-];
-
-function aiToolSchemas() {
-  return AI_TOOLS.map(tool => ({
-    type: "function",
-    function: { name: tool.name, description: tool.description, parameters: tool.parameters }
-  }));
-}
-function aiAllowedTools() {
-  const level = aiSettings.level || "standard";
-  return AI_TOOLS.filter(tool => level !== "strict" || tool.scope !== "individual");
-}
-function aiRunTool(name, args) {
-  const tool = aiAllowedTools().find(item => item.name === name);
-  if (!tool) return { error: "该工具在当前安全级别下不可用：" + name };
-  try {
-    const raw = tool.run(args || {});
-    if (aiSettings.level === "minimal") {
-      const fields = aiSettings.fields || [];
-      if (!fields.length) return { error: "最小必要档尚未选择任何字段，请先在设置里勾选" };
-      return aiPickFields(raw, fields);
-    }
-    return raw;
-  } catch (e) { return { error: "工具执行失败：" + e.message }; }
-}
-function aiPickFields(value, fields) {
-  if (Array.isArray(value)) return value.map(item => aiPickFields(item, fields));
-  if (!value || typeof value !== "object") return value;
-  const out = {};
-  Object.keys(value).forEach(key => {
-    if (["code", "student", "students", "count", "error"].includes(key) || fields.includes(key)) out[key] = value[key];
-  });
-  return out;
-}
-
-/* ---------- Key：内存 / 口令加密 ---------- */
-function aiSetKey(raw) {
-  aiKeyMemory = String(raw || "").trim();
-  aiKeyUnlocked = !!aiKeyMemory;
-  toast(aiKeyMemory ? "API Key 已载入本次会话" : "已清空 Key");
-  if (typeof renderPage === "function" && state.page === "ai") renderPage();
-}
-async function aiDeriveKey(pass, salt) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-}
-function aiB64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
-function aiUnb64(text) { return Uint8Array.from(atob(text), c => c.charCodeAt(0)); }
-async function aiSaveEncryptedKey(pass) {
-  if (!aiKeyMemory) throw new Error("请先在上方填入 Key");
-  if (!pass || pass.length < 6) throw new Error("口令至少 6 位");
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aiDeriveKey(pass, salt), new TextEncoder().encode(aiKeyMemory));
-  localStorage.setItem(AI_KEY_KEY, JSON.stringify({ salt: aiB64(salt), iv: aiB64(iv), data: aiB64(cipher) }));
-  aiSettings.rememberKey = true; aiSaveSettings();
-  toast("已用口令加密保存（本机）");
-}
-async function aiUnlockKey(pass) {
-  const stored = JSON.parse(localStorage.getItem(AI_KEY_KEY) || "null");
-  if (!stored) throw new Error("本机没有保存过 Key");
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: aiUnb64(stored.iv) }, await aiDeriveKey(pass, aiUnb64(stored.salt)), aiUnb64(stored.data));
-  aiKeyMemory = new TextDecoder().decode(plain); aiKeyUnlocked = true;
-  toast("Key 已解锁，仅本次会话有效");
-  renderPage();
-}
-function aiClearAll() {
-  aiKeyMemory = ""; aiKeyUnlocked = false; aiChat = []; aiMask = null;
-  localStorage.removeItem(AI_KEY_KEY); localStorage.removeItem(AI_CHAT_KEY);
-  aiSettings = aiDefaultSettings(); aiSaveSettings();
-  toast("已清除 Key、会话与 AI 设置");
-  renderPage();
-}
-
-/* ---------- 请求构建 ---------- */
-function aiSystemPrompt() {
-  const summary = { className: state.classInfo.name, stage: state.classInfo.stage || "", students: aiToolStudents().length, page: state.page };
-  return [
-    "你是「班主任工作台」内的 AI 助手，服务对象是一位高中班主任。",
-    "规则：1) 学生只用编码表示（S01、S02…），不要追问真实姓名；2) 任何数字都必须调用工具获得，禁止自行计算或推测，拿不到就直说；",
-    "3) 回答简洁、可直接用于班级管理，避免空话；4) 不要输出与班主任工作无关的内容。",
-    "当前上下文：" + JSON.stringify(summary)
-  ].join("\n");
-}
-function aiBuildPayload() {
-  const model = aiModel();
-  const messages = [{ role: "system", content: aiSystemPrompt() }].concat(aiChat.map(item => {
-    if (item.role === "tool") return { role: "tool", tool_call_id: item.tool_call_id, content: item.content };
-    if (item.role === "assistant" && item.tool_calls) return { role: "assistant", content: item.content || "", tool_calls: item.tool_calls };
-    return { role: item.role, content: item.content };
-  }));
-  const payload = {
-    model: model.model, messages, temperature: Number(aiSettings.temperature) || 0.3,
-    max_tokens: Number(aiSettings.maxTokens) || 1200, top_p: Number(aiSettings.topP) || 1,
-    stream: !!aiSettings.stream
-  };
-  const tools = aiAllowedTools();
-  if (model.tools && tools.length) payload.tools = aiToolSchemas().filter(schema => tools.some(tool => tool.name === schema.function.name));
-  return payload;
-}
-
-/* ---------- 发送前预览（强制） ---------- */
-function aiPreview(payload, onSend) {
-  const maskedNote = aiMask ? aiMask.forward.size : 0;
-  const json = JSON.stringify(payload, null, 2);
-  openModal("发送前预览 · 数据已脱敏", `
-    <p class="module-field-help">以下内容即将发往 <b>${escapeHtml(aiModel().name)}</b>。姓名已替换为编码（本次共 ${maskedNote} 人），手机号、身份证、住址已移除。请确认后再发送。</p>
-    <div class="form-group full"><label>请求体（可编辑，发送前会重新扫描）</label>
-    <textarea class="input" id="aiPreviewBody" style="min-height:280px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.6">${escapeHtml(json)}</textarea></div>
-    <p class="module-field-help" id="aiPreviewWarn"></p>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
-      <button class="btn sm" onclick="aiCancelPreview()">取消本次发送</button>
-      <button class="btn sm" onclick="aiCopyPreview()">复制自查</button>
-    </div>`, "发送", () => {
-    const body = el("aiPreviewBody").value;
-    let parsed;
-    try { parsed = JSON.parse(body); } catch (e) { return toast("JSON 格式有误，请检查后再发送"); }
-    if (!parsed.model || !Array.isArray(parsed.messages)) return toast("请求体缺少 model 或 messages");
-    const hits = aiScanSensitive(body);
-    if (hits.length) {
-      el("aiPreviewWarn").innerHTML = '<b style="color:#b45309">已拦截：</b>检测到 ' + hits.map(h => h.type + "（" + escapeHtml(h.sample) + "）").join("、") + "，请改为编码或删除后再发送。";
-      return;
-    }
-    closeModal(); if (aiPreviewReject) aiPreviewReject = null; onSend(parsed);
-  });
-}
-function aiCancelPreview() {
-  closeModal();
-  if (aiPreviewReject) {
-    const reject = aiPreviewReject; aiPreviewReject = null;
-    reject(new Error("已在预览中取消发送"));
-  }
-}
-function aiCopyPreview() {
-  const box = el("aiPreviewBody"); if (!box) return;
-  if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => toast("已复制，可先自行检查敏感信息"), () => toast("复制失败，请手动选择文本"));
-}
-
-/* ---------- 网络：流式 + 非流式 ---------- */
-async function aiCall(payload, onDelta) {
-  const model = aiModel();
-  const url = String(model.base || "").replace(/\/+$/, "") + "/chat/completions";
-  const ctrl = new AbortController(); aiAbortCtrl = ctrl;
-  const timer = setTimeout(() => ctrl.abort(), Math.max(10, Number(aiSettings.timeout) || 90) * 1000);
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + aiKeyMemory },
-      body: JSON.stringify(payload), signal: ctrl.signal
-    });
-    if (!res.ok) {
-      const text = (await res.text()).slice(0, 300);
-      throw new Error("HTTP " + res.status + "：" + text);
-    }
-    if (!payload.stream || !res.body) {
-      const data = await res.json();
-      const message = data.choices && data.choices[0] && data.choices[0].message || { content: "" };
-      if (data.usage && data.usage.total_tokens) aiLastUsage += Number(data.usage.total_tokens) || 0;
-      return { content: message.content || "", tool_calls: message.tool_calls || null };
-    }
-    const reader = res.body.getReader(), decoder = new TextDecoder();
-    let buffer = "", content = "", calls = [];
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      let cut;
-      while ((cut = buffer.indexOf("\n")) >= 0) {
-        const line = buffer.slice(0, cut).trim();
-        buffer = buffer.slice(cut + 1);
-        if (!line || !line.startsWith("data:")) continue;
-        const data = line.slice(5).trim();
-        if (!data || data === "[DONE]") continue;
-        let chunk; try { chunk = JSON.parse(data); } catch (e) { continue; }
-        if (chunk.usage && chunk.usage.total_tokens) aiLastUsage += Number(chunk.usage.total_tokens) || 0;
-        const choice = chunk.choices && chunk.choices[0]; if (!choice) continue;
-        const delta = choice.delta || {};
-        if (delta.content) { content += delta.content; if (onDelta) onDelta(content); }
-        (delta.tool_calls || []).forEach(call => {
-          const index = call.index || 0;
-          if (!calls[index]) calls[index] = { id: call.id || "call_" + index, type: "function", function: { name: "", arguments: "" } };
-          if (call.id) calls[index].id = call.id;
-          if (call.function && call.function.name) calls[index].function.name += call.function.name;
-          if (call.function && call.function.arguments) calls[index].function.arguments += call.function.arguments;
-        });
-      }
-    }
-    return { content, tool_calls: calls.length ? calls.filter(Boolean) : null };
-  } finally { clearTimeout(timer); aiAbortCtrl = null; }
-}
-
-/* ---------- 会话主流程 ---------- */
-function aiPushMessage(message) {
-  aiChat.push(message);
-  try { localStorage.setItem(AI_CHAT_KEY, JSON.stringify(aiChat.map(item => ({ role: item.role, content: item.content })))); } catch (e) { }
-}
-async function aiSend(text) {
-  if (aiBusy) return toast("正在处理上一条，请稍候");
-  if (!aiKeyMemory) return toast("请先在左侧填入并载入 API Key");
-  const input = String(text || "").trim(); if (!input) return;
-  if (!aiMask) aiMask = aiMaskSession();
-  const hits = aiScanSensitive(input);
-  if (hits.length) {
-    return toast("检测到敏感信息（" + hits[0].type + "），请先脱敏或改用编码 " + [...aiMask.back.keys()].slice(0, 3).join("/"));
-  }
-  aiPushMessage({ role: "user", content: aiMaskText(input) });
-  aiBusy = true; renderPage();
-  try {
-    for (let step = 0; step < 6; step++) {
-      const payload = aiBuildPayload();
-      const result = await new Promise((resolve, reject) => {
-        aiPreviewReject = reject;
-        aiPreview(payload, parsed => aiCall(parsed).then(resolve).catch(reject));
-        if (el("aiPreviewBody")) el("aiPreviewBody").scrollTop = 0;
-      });
-      if (result.content) aiPushMessage({ role: "assistant", content: result.content });
-      if (!result.tool_calls || !result.tool_calls.length) break;
-      aiPushMessage({ role: "assistant", content: result.content || "", tool_calls: result.tool_calls });
-      result.tool_calls.forEach(call => {
-        let args = {};
-        try { args = JSON.parse(call.function.arguments || "{}"); } catch (e) { args = {}; }
-        const output = aiRunTool(call.function.name, args);
-        aiPushMessage({ role: "tool", tool_call_id: call.id, content: aiMaskText(JSON.stringify(output)) });
-      });
-      if (step === 5) aiPushMessage({ role: "assistant", content: "（工具调用已达上限，先处理到这里）" });
-    }
-  } catch (e) {
-    const message = String(e.message || e);
-    if (message.indexOf("已停止") >= 0) toast("已停止本次请求");
-    else if (message.indexOf("已在预览中取消") >= 0) toast("已取消本次发送");
-    else aiPushMessage({ role: "assistant", content: "请求失败：" + message.slice(0, 240) });
-  } finally { aiBusy = false; aiAbortCtrl = null; renderPage(); }
-}
-function aiStop() { if (aiAbortCtrl) { aiAbortCtrl.abort(); toast("已停止本次请求"); } }
-async function aiTestConnection() {
-  if (!aiKeyMemory) return toast("请先填入 Key 并载入会话");
-  const model = aiModel();
-  const started = Date.now();
-  try {
-    const res = await fetch(String(model.base).replace(/\/+$/, "") + "/chat/completions", {
-      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + aiKeyMemory },
-      body: JSON.stringify({ model: model.model, messages: [{ role: "user", content: "ping" }], max_tokens: 1, stream: false })
-    });
-    const ms = Date.now() - started;
-    if (res.ok) return toast("连接成功 · " + model.name + " · " + ms + "ms");
-    toast("连接失败：HTTP " + res.status + "（Key 或模型名可能有误）");
-  } catch (e) { toast("连接失败：" + String(e.message || e).slice(0, 120) + "（可能是 CORS 或网络）"); }
-}
-
-/* ---------- 页面 ---------- */
-function renderAiPage() {
-  if (!aiSettings) aiSettings = aiLoadSettings();
-  const model = aiModel(), level = aiSettings.level || "standard";
-  const levelText = { standard: "标准档：去身份、留数值", strict: "严格档：只发聚合统计", minimal: "最小必要档：逐项勾选字段" }[level];
-  const maskedCount = aiMask ? aiMask.forward.size : 0;
-  const keyState = aiKeyMemory ? '<span class="badge green">已载入（仅本次会话）</span>' : '<span class="badge amber">未载入</span>';
-  const stored = !!localStorage.getItem(AI_KEY_KEY);
-  return `
-  <div class="page-head"><div><h1>AI 助手</h1><p>用对话方式识别原始数据、查询班级情况、生成评语与画像。所有学生信息在发出前统一脱敏，每次发送都会先给你看一遍。</p></div>
-    <div class="actions"><button class="btn" onclick="aiShowHelp()">使用说明</button><button class="btn" onclick="aiClearAll()">清除 AI 数据</button></div></div>
-  <div class="grid" style="grid-template-columns:minmax(320px,380px) 1fr;gap:14px;align-items:start">
-    <div class="card">
-      <div class="card-title"><h3>模型与安全设置</h3><small>${escapeHtml(levelText)}</small></div>
-      <div class="form-grid">
-        <div class="form-group full"><label>模型</label>
-          <select class="select" onchange="aiSettings.currentId=this.value;aiSaveSettings();renderPage()">
-            ${aiSettings.models.map(item => `<option value="${escapeHtml(item.id)}" ${item.id === aiSettings.currentId ? "selected" : ""}>${escapeHtml(item.name)}${item.cors ? "" : " · 需代理"}</option>`).join("")}
-          </select></div>
-        <div class="form-group"><label>Base URL</label><input class="input" value="${escapeHtml(model.base)}" onchange="aiUpdateModel('base',this.value)"></div>
-        <div class="form-group"><label>模型名</label><input class="input" value="${escapeHtml(model.model)}" placeholder="如 deepseek-chat" onchange="aiUpdateModel('model',this.value)"></div>
-        <div class="form-group full"><label>API Key ${keyState}</label>
-          <input class="input" type="password" id="aiKeyInput" placeholder="${stored ? "已加密保存，可输入口令解锁或重新填入" : "sk-..."}">
-          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-            <button class="btn sm primary" onclick="aiSetKey(el('aiKeyInput').value)">载入本次会话</button>
-            <button class="btn sm" onclick="aiRememberKey()">口令加密保存</button>
-            ${stored ? '<button class="btn sm" onclick="aiAskUnlock()">解锁已保存的 Key</button>' : ""}
-          </div>
-          <p class="module-field-help">Key 默认只存在内存，刷新即失效；选择“口令加密保存”才会写入本机，且不会进入备份文件。</p>
-        </div>
-        <div class="form-group"><label>温度 temperature</label><input class="input" type="number" step="0.1" min="0" max="2" value="${aiSettings.temperature}" onchange="aiSettings.temperature=Number(this.value)||0.3;aiSaveSettings()"></div>
-        <div class="form-group"><label>最大输出 tokens</label><input class="input" type="number" min="100" max="8000" value="${aiSettings.maxTokens}" onchange="aiSettings.maxTokens=Number(this.value)||1200;aiSaveSettings()"></div>
-        <div class="form-group"><label>超时（秒）</label><input class="input" type="number" min="10" max="300" value="${aiSettings.timeout}" onchange="aiSettings.timeout=Number(this.value)||90;aiSaveSettings()"></div>
-        <div class="form-group"><label>流式输出</label><select class="select" onchange="aiSettings.stream=this.value==='1';aiSaveSettings()">
-          <option value="1" ${aiSettings.stream ? "selected" : ""}>开启</option><option value="0" ${!aiSettings.stream ? "selected" : ""}>关闭</option></select></div>
-        <div class="form-group full"><label>脱敏级别（只升不降）</label>
-          <select class="select" onchange="aiSettings.level=this.value;aiSaveSettings();renderPage()">
-            <option value="standard" ${level === "standard" ? "selected" : ""}>标准档 · 去身份、留数值</option>
-            <option value="strict" ${level === "strict" ? "selected" : ""}>严格档 · 只发聚合统计</option>
-            <option value="minimal" ${level === "minimal" ? "selected" : ""}>最小必要档 · 逐项勾选字段</option>
-          </select></div>
-        <div class="form-group full"><div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn sm" onclick="aiTestConnection()">测试连接</button>
-          <button class="btn sm" onclick="aiAddModel()">＋ 自定义模型</button>
-          ${aiSettings.models.length > AI_PRESETS.length ? '<button class="btn sm danger" onclick="aiRemoveModel()">删除当前自定义项</button>' : ""}
-        </div></div>
-      </div>
-      <p class="module-field-help">已识别学生 ${aiToolStudents().length} 人，脱敏映射 ${maskedCount || "待生成"} 条；本次会话累计 tokens ≈ ${aiLastUsage}。</p>
-    </div>
-    <div class="card" style="min-height:520px;display:flex;flex-direction:column">
-      <div class="card-title"><h3>对话</h3><small>${escapeHtml(model.name)} · ${aiBusy ? "生成中…" : "就绪"}</small></div>
-      <div id="aiChatList" style="flex:1;overflow:auto;max-height:420px;display:flex;flex-direction:column;gap:8px;padding:4px">${aiChatHtml()}</div>
-      <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px">
-        <textarea class="input" id="aiInput" placeholder="例如：本次月考班级总分前五是谁？也可以粘贴成绩文本让我整理" style="min-height:104px;line-height:1.8"></textarea>
-        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
-          <button class="btn primary" onclick="aiSendFromInput()">发送（先预览）</button>
-          ${aiBusy ? '<button class="btn danger" onclick="aiStop()">停止</button>' : ""}
-          <button class="btn sm" onclick="aiChat=[];renderPage()">清空对话</button>
-          <span class="module-field-help" style="margin:0">发送即预览：你能看到将要发出的每一个字</span>
-        </div>
-      </div>
-    </div>
-  </div>`;
-}
-function aiChatHtml() {
-  if (!aiChat.length) return '<div class="empty" style="padding:18px">还没有对话。建议先点“测试连接”，再问一句“本次考试班级概况”。</div>';
-  return aiChat.filter(item => item.role !== "tool").map(item => {
-    const mine = item.role === "user";
-    const text = escapeHtml(aiUnmaskText(item.content || "")).replace(/\n/g, "<br>");
-    const calls = (item.tool_calls || []).map(call => `<div style="font-size:10px;color:var(--muted);margin-top:4px">↳ 调用 ${escapeHtml(call.function.name)}</div>`).join("");
-    if (!text && !calls) return "";
-    return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:86%;background:${mine ? "var(--primary-soft,#e8f3ec)" : "#f6f8f7"};border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.7">${text}${calls}</div>`;
-  }).join("");
-}
-function aiSendFromInput() {
-  const box = el("aiInput"); if (!box) return;
-  const text = box.value; box.value = "";
-  aiSend(text);
-}
-function aiUpdateModel(field, value) {
-  const model = aiModel(); model[field] = String(value || "").trim(); aiSaveSettings(); toast("已更新 " + field); renderPage();
-}
-function aiAddModel() {
-  openModal("自定义模型", `<div class="form-grid">
-    <div class="form-group full"><label>名称</label><input class="input" id="aiNewName" placeholder="如 我的代理 · DeepSeek"></div>
-    <div class="form-group full"><label>Base URL</label><input class="input" id="aiNewBase" placeholder="https://your-worker.example.com/v1"></div>
-    <div class="form-group"><label>模型名</label><input class="input" id="aiNewModel" placeholder="deepseek-chat"></div>
-    <div class="form-group"><label>能力</label><select class="select" id="aiNewTools"><option value="1">支持工具调用</option><option value="0">仅纯文本</option></select></div>
-  </div><p class="module-field-help">若使用自建代理，请在 Base URL 填代理地址（需兼容 OpenAI 的 /chat/completions）。</p>`, "添加", () => {
-    const name = cleanCell(el("aiNewName")?.value || ""); const base = cleanCell(el("aiNewBase")?.value || ""); const modelName = cleanCell(el("aiNewModel")?.value || "");
-    if (!name || !base || !modelName) return toast("名称、Base URL、模型名都要填");
-    const item = { id: "custom-" + Date.now().toString(36), name, base, model: modelName, tools: el("aiNewTools")?.value === "1", vision: false, cors: true };
-    aiSettings.models.push(item); aiSettings.currentId = item.id; aiSaveSettings(); closeModal(); renderPage(); toast("已添加并切换");
-  });
-}
-function aiRemoveModel() {
-  const model = aiModel();
-  if (AI_PRESETS.some(item => item.id === model.id)) return toast("内置模型不可删除");
-  if (!confirm("删除自定义模型「" + model.name + "」？")) return;
-  aiSettings.models = aiSettings.models.filter(item => item.id !== model.id);
-  aiSettings.currentId = aiSettings.models[0].id; aiSaveSettings(); renderPage();
-}
-function aiRememberKey() {
-  const pass = prompt("设置一个口令（至少 6 位），用于加密保存 Key 到本机：");
-  if (!pass) return;
-  aiSaveEncryptedKey(pass).catch(e => toast(e.message));
-}
-function aiAskUnlock() {
-  const pass = prompt("输入口令解锁已保存的 Key：");
-  if (!pass) return;
-  aiUnlockKey(pass).catch(e => toast("解锁失败：" + e.message));
-}
-function aiShowHelp() {
-  openModal("AI 助手 · 使用说明", `<div style="font-size:12.5px;line-height:1.9">
-    <p><b>1. 数据怎么保护的</b><br>发出前，全部学生姓名会换成 S01、S02…，手机号、身份证、住址直接移除；模型看不到真名，回答里的编码会在你本机换回姓名。每次发送都会弹预览，你可以逐字检查、编辑，再发送。</p>
-    <p><b>2. 三档级别</b><br>标准档：去身份、留数值，适合日常；严格档：只发人数、均分这类聚合值；最小必要档：逐项勾选要发的字段，默认全不勾。</p>
-    <p><b>3. Key 放哪</b><br>默认只在内存，刷新即失效。选“口令加密保存”才会写进本机，且不进备份文件。公共电脑建议用完点“清除 AI 数据”。</p>
-    <p><b>4. 现在能做什么</b><br>问班级概况、查学生、看考试成绩统计、看座位概况。让模型算数字的请求会被拒绝并改用本地函数，避免它编。</p>
-    <p><b>5. 连不上怎么办</b><br>先点“测试连接”。若提示 CORS，说明该服务不允许浏览器直连，需要自建代理（Base URL 填代理地址）。</p>
-  </div>`, "知道了", () => closeModal());
-}
+/* ===================== AI 助手模块（P1） =====================
+
+   设计原则：
+
+   1) 学生敏感信息强制脱敏，模型只见 S01 编码；回填只在本机。
+
+   2) 每次请求（含工具结果回灌）必须经过发送前预览，不可跳过。
+
+   3) Key 默认只在内存，可选口令加密后持久化；永不进入 state / 备份导出。
+
+   4) 只读工具默认开放，写操作在后续阶段以草案制接入。
+
+   ============================================================ */
+
+
+
+const AI_SETTINGS_KEY = "cm_ai_settings_v1";
+
+const AI_KEY_KEY = "cm_ai_key_v1";
+
+const AI_CHAT_KEY = "cm_ai_chat_v1";
+
+
+
+const AI_PRESETS = [
+
+  { id: "deepseek", name: "DeepSeek", base: "https://api.deepseek.com/v1", model: "deepseek-chat", tools: true, vision: false, cors: true },
+
+  { id: "kimi", name: "Kimi 月之暗面", base: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k", tools: true, vision: true, cors: true },
+
+  { id: "qwen", name: "通义千问", base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus", tools: true, vision: true, cors: true },
+
+  { id: "ark", name: "豆包方舟（需代理）", base: "https://ark.cn-beijing.volces.com/api/v3", model: "", tools: true, vision: true, cors: false },
+
+  { id: "glm", name: "智谱 GLM（需代理）", base: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-plus", tools: true, vision: true, cors: false },
+
+  { id: "openai", name: "OpenAI（需代理）", base: "https://api.openai.com/v1", model: "gpt-4o-mini", tools: true, vision: true, cors: false }
+
+];
+
+
+
+let aiSettings = null;
+
+let aiKeyMemory = "";
+
+let aiKeyUnlocked = false;
+
+let aiChat = [];
+
+let aiBusy = false;
+
+let aiAbortCtrl = null;
+
+let aiMask = null;
+
+let aiLastUsage = 0;
+
+let aiPreviewReject = null;
+
+
+
+function aiSeatAddress(studentId) {
+
+  const order = state.seatOrder || [], index = order.indexOf(studentId);
+
+  if (index < 0) return "未排座";
+
+  const cfg = state.seatConfig || {};
+
+  try {
+
+    const cols = seatCols(cfg), rows = seatRows(cfg);
+
+    for (let pr = 0; pr < rows; pr++) for (let pc = 0; pc < cols; pc++) {
+
+      if (seatVisualIndex(pr, pc, cfg) === index) return "第" + (pr + 1) + "排第" + (pc + 1) + "列";
+
+    }
+
+  } catch (e) { }
+
+  return "已排座";
+
+}
+
+
+
+function aiDefaultSettings() {
+
+  return {
+
+    models: AI_PRESETS.map(item => Object.assign({}, item)),
+
+    currentId: "deepseek",
+
+    temperature: 0.3,
+
+    maxTokens: 1200,
+
+    topP: 1,
+
+    timeout: 90,
+
+    stream: true,
+
+    level: "standard",          // standard | strict | minimal
+
+    fields: [],                 // minimal 档允许的字段
+
+    allowWrite: false,
+
+    rememberKey: false
+
+  };
+
+}
+
+function aiLoadSettings() {
+
+  try {
+
+    const stored = JSON.parse(localStorage.getItem(AI_SETTINGS_KEY) || "{}");
+
+    const merged = Object.assign(aiDefaultSettings(), stored);
+
+    if (!Array.isArray(merged.models) || !merged.models.length) merged.models = aiDefaultSettings().models;
+
+    return merged;
+
+  } catch (e) { return aiDefaultSettings(); }
+
+}
+
+function aiSaveSettings() {
+
+  try { localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(aiSettings)); } catch (e) { }
+
+}
+
+function aiModel() {
+
+  if (!aiSettings) aiSettings = aiLoadSettings();
+
+  return aiSettings.models.find(item => item.id === aiSettings.currentId) || aiSettings.models[0] || AI_PRESETS[0];
+
+}
+
+
+
+/* ---------- 脱敏：姓名 → S01，回填只在本机 ---------- */
+
+function aiMaskSession() {
+
+  const forward = new Map(), back = new Map();
+
+  (state.students || []).forEach((student, index) => {
+
+    const code = "S" + String(index + 1).padStart(2, "0");
+
+    if (student.name && String(student.name).trim().length >= 2) {
+
+      forward.set(String(student.name).trim(), code);
+
+      back.set(code, String(student.name).trim());
+
+    }
+
+  });
+
+  return { forward, back };
+
+}
+
+function aiMaskText(text) {
+
+  if (text === null || text === undefined) return text;
+
+  if (!aiMask) aiMask = aiMaskSession();
+
+  let out = String(text);
+
+  [...aiMask.forward.entries()].sort((a, b) => b[0].length - a[0].length).forEach(([name, code]) => {
+
+    if (name.length >= 2) out = out.split(name).join(code);
+
+  });
+
+  (state.students || []).forEach(student => {
+
+    const no = String(student.studentNo || "").trim();
+
+    if (no.length >= 4) out = out.split(no).join("<学号>");
+
+  });
+
+  out = out.replace(/1[3-9]\d{9}/g, "<手机号>")
+
+    .replace(/\b\d{17}[\dXx]\b/g, "<身份证>")
+
+    .replace(/(家庭住址|住址|现住址)\s*[:：]?\s*[^\s，。,;；]{2,40}/g, "$1：<已隐去>");
+
+  return out;
+
+}
+
+function aiUnmaskText(text) {
+
+  if (!aiMask) aiMask = aiMaskSession();
+
+  let out = String(text || "");
+
+  [...aiMask.back.entries()].sort((a, b) => b[0].length - a[0].length).forEach(([code, name]) => {
+
+    out = out.split(code).join(name);
+
+  });
+
+  return out;
+
+}
+
+
+
+/* ---------- 敏感信息扫描（发送前最后一道闸） ---------- */
+
+function aiScanSensitive(text) {
+
+  const hits = [], value = String(text || "");
+
+  const note = (type, sample) => hits.push({ type, sample: String(sample).slice(0, 18) });
+
+  let rest = value;
+
+  (value.match(/\b\d{17}[\dXx]\b/g) || []).forEach(v => { note("身份证号", v); rest = rest.split(v).join(" "); });
+
+  (rest.match(/1[3-9]\d{9}/g) || []).forEach(v => note("手机号", v));
+
+  (state.students || []).forEach(student => {
+
+    const name = String(student.name || "").trim();
+
+    if (name.length >= 2 && value.includes(name)) note("学生真实姓名", name);
+
+  });
+
+  return hits;
+
+}
+
+
+
+/* ---------- 工具（P1 只读） ---------- */
+
+function aiToolStudents() { return state.students || []; }
+
+function aiFindStudent(keyword) {
+
+  const key = String(keyword || "").trim();
+
+  if (!key) return null;
+
+  const list = aiToolStudents();
+
+  for (let i = 0; i < list.length; i++) {
+
+    const student = list[i];
+
+    if (String(student.name) === key || String(student.id) === key) return student;
+
+    const code = "S" + String(i + 1).padStart(2, "0");
+
+    if (code === key) return student;
+
+  }
+
+  return list.find(student => String(student.name || "").includes(key)) || null;
+
+}
+
+function aiExamSummary() {
+
+  const exam = currentExam();
+
+  if (!exam) return { exam: null, note: "当前班级还没有考试数据" };
+
+  const analysis = analyzeExam(exam);
+
+  return {
+
+    exam: exam.name, date: exam.date, subjects: (analysis && analysis.subjects) || exam.subjects || [],
+
+    studentCount: (analysis && analysis.students.length) || 0,
+
+    classAvg: analysis ? Number(analysis.classAvg || 0).toFixed(1) : null
+
+  };
+
+}
+
+const AI_TOOLS = [
+
+  {
+
+    name: "classSummary", scope: "aggregate",
+
+    description: "获取当前班级概况：班级名、学段、人数、最近考试、均分、待办数量。",
+
+    parameters: { type: "object", properties: {}, required: [] },
+
+    run: () => ({
+
+      className: state.classInfo.name, stage: state.classInfo.stage || "", students: aiToolStudents().length,
+
+      lastExam: aiExamSummary(), todos: (state.todos || []).filter(t => !t.done).length,
+
+      modules: (state.customPages || []).map(page => page.name)
+
+    })
+
+  },
+
+  {
+
+    name: "searchStudents", scope: "individual",
+
+    description: "按姓名关键词或编码（S01）查找学生，返回编码、性别、小组、最近一次考试总分与班排。",
+
+    parameters: { type: "object", properties: { keyword: { type: "string", description: "姓名关键词或 S 编码" } }, required: ["keyword"] },
+
+    run: args => {
+
+      const keyword = args && args.keyword ? String(args.keyword) : "";
+
+      const exam = currentExam();
+
+      const list = aiToolStudents().map((student, index) => {
+
+        const code = "S" + String(index + 1).padStart(2, "0");
+
+        let total = null, rank = null;
+
+        if (exam) {
+
+          const meta = (exam.studentMeta || {})[student.id];
+
+          if (meta) { total = meta.total; rank = meta.classRank; }
+
+        }
+
+        return { code, gender: student.gender, group: student.group || "", total, rank, name: student.name };
+
+      }).filter(item => !keyword || item.code === keyword || String(item.name).includes(keyword));
+
+      return { count: list.length, students: list.slice(0, 20) };
+
+    }
+
+  },
+
+  {
+
+    name: "studentProfile", scope: "individual",
+
+    description: "获取单个学生的画像数据：最近三次考试总分与班排趋势、积分、座位、评语条数。参数用 S 编码。",
+
+    parameters: { type: "object", properties: { code: { type: "string", description: "学生编码，如 S03" } }, required: ["code"] },
+
+    run: args => {
+
+      const student = aiFindStudent(args && args.code);
+
+      if (!student) return { error: "未找到该学生" };
+
+      const exams = orderedExams().map(exam => {
+
+        const meta = (exam.studentMeta || {})[student.id];
+
+        return meta ? { exam: exam.name, total: meta.total, room: meta.classRank, grade: meta.gradeRank } : null;
+
+      }).filter(Boolean).slice(-3);
+
+      const points = (state.pointsRecords || []).filter(record => record.studentId === student.id);
+
+      return {
+
+        student: student.name, gender: student.gender, group: student.group || "",
+
+        exams, pointsTotal: points.reduce((sum, record) => sum + (Number(record.score) || 0), 0), pointsCount: points.length,
+
+        seat: aiSeatAddress(student.id), comments: (state.comments || []).filter(item => item.studentId === student.id).length
+
+      };
+
+    }
+
+  },
+
+  {
+
+    name: "examStats", scope: "aggregate",
+
+    description: "获取本次考试的分科统计：各科班均、最高、最低、及格率。",
+
+    parameters: { type: "object", properties: {}, required: [] },
+
+    run: () => {
+
+      const exam = currentExam();
+
+      if (!exam) return { error: "当前没有考试" };
+
+      const analysis = analyzeExam(exam);
+
+      if (!analysis) return { error: "暂无成绩数据" };
+
+      return {
+
+        exam: exam.name,
+
+        subjects: analysis.subjects.map(subject => {
+
+          const stat = (analysis.subjectStats || {})[subject] || {};
+
+          return { subject, avg: Number(stat.avg || 0).toFixed(1), max: stat.max, min: stat.min, passRate: stat.passRate };
+
+        })
+
+      };
+
+    }
+
+  },
+
+  {
+
+    name: "seatOverview", scope: "aggregate",
+
+    description: "获取当前座位概况：排数、列数、已排人数、未排人数。",
+
+    parameters: { type: "object", properties: {}, required: [] },
+
+    run: () => {
+
+      const order = state.seatOrder || [], cfg = state.seatConfig || {};
+
+      const filled = order.filter(Boolean).length;
+
+      let rows = 0, cols = 0;
+
+      try { rows = seatRows(cfg); cols = seatCols(cfg); } catch (e) { }
+
+      return { rows, cols, assigned: filled, unassigned: aiToolStudents().length - filled };
+
+    }
+
+  }
+
+];
+
+
+
+function aiToolSchemas() {
+
+  return AI_TOOLS.map(tool => ({
+
+    type: "function",
+
+    function: { name: tool.name, description: tool.description, parameters: tool.parameters }
+
+  }));
+
+}
+
+function aiAllowedTools() {
+
+  const level = aiSettings.level || "standard";
+
+  return AI_TOOLS.filter(tool => level !== "strict" || tool.scope !== "individual");
+
+}
+
+function aiRunTool(name, args) {
+
+  const tool = aiAllowedTools().find(item => item.name === name);
+
+  if (!tool) return { error: "该工具在当前安全级别下不可用：" + name };
+
+  try {
+
+    const raw = tool.run(args || {});
+
+    if (aiSettings.level === "minimal") {
+
+      const fields = aiSettings.fields || [];
+
+      if (!fields.length) return { error: "最小必要档尚未选择任何字段，请先在设置里勾选" };
+
+      return aiPickFields(raw, fields);
+
+    }
+
+    return raw;
+
+  } catch (e) { return { error: "工具执行失败：" + e.message }; }
+
+}
+
+function aiPickFields(value, fields) {
+
+  if (Array.isArray(value)) return value.map(item => aiPickFields(item, fields));
+
+  if (!value || typeof value !== "object") return value;
+
+  const out = {};
+
+  Object.keys(value).forEach(key => {
+
+    if (["code", "student", "students", "count", "error"].includes(key) || fields.includes(key)) out[key] = value[key];
+
+  });
+
+  return out;
+
+}
+
+
+
+/* ---------- Key：内存 / 口令加密 ---------- */
+
+function aiSetKey(raw) {
+
+  aiKeyMemory = String(raw || "").trim();
+
+  aiKeyUnlocked = !!aiKeyMemory;
+
+  toast(aiKeyMemory ? "API Key 已载入本次会话" : "已清空 Key");
+
+  if (typeof renderPage === "function" && state.page === "ai") renderPage();
+
+}
+
+async function aiDeriveKey(pass, salt) {
+
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+
+}
+
+function aiB64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+
+function aiUnb64(text) { return Uint8Array.from(atob(text), c => c.charCodeAt(0)); }
+
+async function aiSaveEncryptedKey(pass) {
+
+  if (!aiKeyMemory) throw new Error("请先在上方填入 Key");
+
+  if (!pass || pass.length < 6) throw new Error("口令至少 6 位");
+
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aiDeriveKey(pass, salt), new TextEncoder().encode(aiKeyMemory));
+
+  localStorage.setItem(AI_KEY_KEY, JSON.stringify({ salt: aiB64(salt), iv: aiB64(iv), data: aiB64(cipher) }));
+
+  aiSettings.rememberKey = true; aiSaveSettings();
+
+  toast("已用口令加密保存（本机）");
+
+}
+
+async function aiUnlockKey(pass) {
+
+  const stored = JSON.parse(localStorage.getItem(AI_KEY_KEY) || "null");
+
+  if (!stored) throw new Error("本机没有保存过 Key");
+
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: aiUnb64(stored.iv) }, await aiDeriveKey(pass, aiUnb64(stored.salt)), aiUnb64(stored.data));
+
+  aiKeyMemory = new TextDecoder().decode(plain); aiKeyUnlocked = true;
+
+  toast("Key 已解锁，仅本次会话有效");
+
+  renderPage();
+
+}
+
+function aiClearAll() {
+
+  aiKeyMemory = ""; aiKeyUnlocked = false; aiChat = []; aiMask = null;
+
+  localStorage.removeItem(AI_KEY_KEY); localStorage.removeItem(AI_CHAT_KEY);
+
+  aiSettings = aiDefaultSettings(); aiSaveSettings();
+
+  toast("已清除 Key、会话与 AI 设置");
+
+  renderPage();
+
+}
+
+
+
+/* ---------- 请求构建 ---------- */
+
+function aiSystemPrompt() {
+
+  const summary = { className: state.classInfo.name, stage: state.classInfo.stage || "", students: aiToolStudents().length, page: state.page };
+
+  return [
+
+    "你是「班主任工作台」内的 AI 助手，服务对象是一位高中班主任。",
+
+    "规则：1) 学生只用编码表示（S01、S02…），不要追问真实姓名；2) 任何数字都必须调用工具获得，禁止自行计算或推测，拿不到就直说；",
+
+    "3) 回答简洁、可直接用于班级管理，避免空话；4) 不要输出与班主任工作无关的内容。",
+
+    "当前上下文：" + JSON.stringify(summary)
+
+  ].join("\n");
+
+}
+
+function aiBuildPayload() {
+
+  const model = aiModel();
+
+  const messages = [{ role: "system", content: aiSystemPrompt() }].concat(aiChat.map(item => {
+
+    if (item.role === "tool") return { role: "tool", tool_call_id: item.tool_call_id, content: item.content };
+
+    if (item.role === "assistant" && item.tool_calls) return { role: "assistant", content: item.content || "", tool_calls: item.tool_calls };
+
+    return { role: item.role, content: item.content };
+
+  }));
+
+  const payload = {
+
+    model: model.model, messages, temperature: Number(aiSettings.temperature) || 0.3,
+
+    max_tokens: Number(aiSettings.maxTokens) || 1200, top_p: Number(aiSettings.topP) || 1,
+
+    stream: !!aiSettings.stream
+
+  };
+
+  const tools = aiAllowedTools();
+
+  if (model.tools && tools.length) payload.tools = aiToolSchemas().filter(schema => tools.some(tool => tool.name === schema.function.name));
+
+  return payload;
+
+}
+
+
+
+/* ---------- 发送前预览（强制） ---------- */
+
+function aiPreview(payload, onSend) {
+
+  const maskedNote = aiMask ? aiMask.forward.size : 0;
+
+  const json = JSON.stringify(payload, null, 2);
+
+  openModal("发送前预览 · 数据已脱敏", `
+
+    <p class="module-field-help">以下内容即将发往 <b>${escapeHtml(aiModel().name)}</b>。姓名已替换为编码（本次共 ${maskedNote} 人），手机号、身份证、住址已移除。请确认后再发送。</p>
+
+    <div class="form-group full"><label>请求体（可编辑，发送前会重新扫描）</label>
+
+    <textarea class="input" id="aiPreviewBody" style="min-height:280px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.6">${escapeHtml(json)}</textarea></div>
+
+    <p class="module-field-help" id="aiPreviewWarn"></p>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+
+      <button class="btn sm" onclick="aiCancelPreview()">取消本次发送</button>
+
+      <button class="btn sm" onclick="aiCopyPreview()">复制自查</button>
+
+    </div>`, "发送", () => {
+
+    const body = el("aiPreviewBody").value;
+
+    let parsed;
+
+    try { parsed = JSON.parse(body); } catch (e) { return toast("JSON 格式有误，请检查后再发送"); }
+
+    if (!parsed.model || !Array.isArray(parsed.messages)) return toast("请求体缺少 model 或 messages");
+
+    const hits = aiScanSensitive(body);
+
+    if (hits.length) {
+
+      el("aiPreviewWarn").innerHTML = '<b style="color:#b45309">已拦截：</b>检测到 ' + hits.map(h => h.type + "（" + escapeHtml(h.sample) + "）").join("、") + "，请改为编码或删除后再发送。";
+
+      return;
+
+    }
+
+    closeModal(); if (aiPreviewReject) aiPreviewReject = null; onSend(parsed);
+
+  });
+
+}
+
+function aiCancelPreview() {
+
+  closeModal();
+
+  if (aiPreviewReject) {
+
+    const reject = aiPreviewReject; aiPreviewReject = null;
+
+    reject(new Error("已在预览中取消发送"));
+
+  }
+
+}
+
+function aiCopyPreview() {
+
+  const box = el("aiPreviewBody"); if (!box) return;
+
+  if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => toast("已复制，可先自行检查敏感信息"), () => toast("复制失败，请手动选择文本"));
+
+}
+
+
+
+/* ---------- 网络：流式 + 非流式 ---------- */
+
+async function aiCall(payload, onDelta) {
+
+  const model = aiModel();
+
+  const url = String(model.base || "").replace(/\/+$/, "") + "/chat/completions";
+
+  const ctrl = new AbortController(); aiAbortCtrl = ctrl;
+
+  const timer = setTimeout(() => ctrl.abort(), Math.max(10, Number(aiSettings.timeout) || 90) * 1000);
+
+  try {
+
+    const res = await fetch(url, {
+
+      method: "POST",
+
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + aiKeyMemory },
+
+      body: JSON.stringify(payload), signal: ctrl.signal
+
+    });
+
+    if (!res.ok) {
+
+      const text = (await res.text()).slice(0, 300);
+
+      throw new Error("HTTP " + res.status + "：" + text);
+
+    }
+
+    if (!payload.stream || !res.body) {
+
+      const data = await res.json();
+
+      const message = data.choices && data.choices[0] && data.choices[0].message || { content: "" };
+
+      if (data.usage && data.usage.total_tokens) aiLastUsage += Number(data.usage.total_tokens) || 0;
+
+      return { content: message.content || "", tool_calls: message.tool_calls || null };
+
+    }
+
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+
+    let buffer = "", content = "", calls = [];
+
+    while (true) {
+
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      let cut;
+
+      while ((cut = buffer.indexOf("\n")) >= 0) {
+
+        const line = buffer.slice(0, cut).trim();
+
+        buffer = buffer.slice(cut + 1);
+
+        if (!line || !line.startsWith("data:")) continue;
+
+        const data = line.slice(5).trim();
+
+        if (!data || data === "[DONE]") continue;
+
+        let chunk; try { chunk = JSON.parse(data); } catch (e) { continue; }
+
+        if (chunk.usage && chunk.usage.total_tokens) aiLastUsage += Number(chunk.usage.total_tokens) || 0;
+
+        const choice = chunk.choices && chunk.choices[0]; if (!choice) continue;
+
+        const delta = choice.delta || {};
+
+        if (delta.content) { content += delta.content; if (onDelta) onDelta(content); }
+
+        (delta.tool_calls || []).forEach(call => {
+
+          const index = call.index || 0;
+
+          if (!calls[index]) calls[index] = { id: call.id || "call_" + index, type: "function", function: { name: "", arguments: "" } };
+
+          if (call.id) calls[index].id = call.id;
+
+          if (call.function && call.function.name) calls[index].function.name += call.function.name;
+
+          if (call.function && call.function.arguments) calls[index].function.arguments += call.function.arguments;
+
+        });
+
+      }
+
+    }
+
+    return { content, tool_calls: calls.length ? calls.filter(Boolean) : null };
+
+  } finally { clearTimeout(timer); aiAbortCtrl = null; }
+
+}
+
+
+
+/* ---------- 会话主流程 ---------- */
+
+function aiPushMessage(message) {
+
+  aiChat.push(message);
+
+  try { localStorage.setItem(AI_CHAT_KEY, JSON.stringify(aiChat.map(item => ({ role: item.role, content: item.content })))); } catch (e) { }
+
+}
+
+async function aiSend(text) {
+
+  if (aiBusy) return toast("正在处理上一条，请稍候");
+
+  if (!aiKeyMemory) return toast("请先在左侧填入并载入 API Key");
+
+  const input = String(text || "").trim(); if (!input) return;
+
+  if (!aiMask) aiMask = aiMaskSession();
+
+  const hits = aiScanSensitive(input);
+
+  if (hits.length) {
+
+    return toast("检测到敏感信息（" + hits[0].type + "），请先脱敏或改用编码 " + [...aiMask.back.keys()].slice(0, 3).join("/"));
+
+  }
+
+  aiPushMessage({ role: "user", content: aiMaskText(input) });
+
+  aiBusy = true; renderPage();
+
+  try {
+
+    for (let step = 0; step < 6; step++) {
+
+      const payload = aiBuildPayload();
+
+      const result = await new Promise((resolve, reject) => {
+
+        aiPreviewReject = reject;
+
+        aiPreview(payload, parsed => aiCall(parsed).then(resolve).catch(reject));
+
+        if (el("aiPreviewBody")) el("aiPreviewBody").scrollTop = 0;
+
+      });
+
+      if (result.content) aiPushMessage({ role: "assistant", content: result.content });
+
+      if (!result.tool_calls || !result.tool_calls.length) break;
+
+      aiPushMessage({ role: "assistant", content: result.content || "", tool_calls: result.tool_calls });
+
+      result.tool_calls.forEach(call => {
+
+        let args = {};
+
+        try { args = JSON.parse(call.function.arguments || "{}"); } catch (e) { args = {}; }
+
+        const output = aiRunTool(call.function.name, args);
+
+        aiPushMessage({ role: "tool", tool_call_id: call.id, content: aiMaskText(JSON.stringify(output)) });
+
+      });
+
+      if (step === 5) aiPushMessage({ role: "assistant", content: "（工具调用已达上限，先处理到这里）" });
+
+    }
+
+  } catch (e) {
+
+    const message = String(e.message || e);
+
+    if (message.indexOf("已停止") >= 0) toast("已停止本次请求");
+
+    else if (message.indexOf("已在预览中取消") >= 0) toast("已取消本次发送");
+
+    else aiPushMessage({ role: "assistant", content: "请求失败：" + message.slice(0, 240) });
+
+  } finally { aiBusy = false; aiAbortCtrl = null; renderPage(); }
+
+}
+
+function aiStop() { if (aiAbortCtrl) { aiAbortCtrl.abort(); toast("已停止本次请求"); } }
+
+async function aiTestConnection() {
+
+  if (!aiKeyMemory) return toast("请先填入 Key 并载入会话");
+
+  const model = aiModel();
+
+  const started = Date.now();
+
+  try {
+
+    const res = await fetch(String(model.base).replace(/\/+$/, "") + "/chat/completions", {
+
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + aiKeyMemory },
+
+      body: JSON.stringify({ model: model.model, messages: [{ role: "user", content: "ping" }], max_tokens: 1, stream: false })
+
+    });
+
+    const ms = Date.now() - started;
+
+    if (res.ok) return toast("连接成功 · " + model.name + " · " + ms + "ms");
+
+    toast("连接失败：HTTP " + res.status + "（Key 或模型名可能有误）");
+
+  } catch (e) { toast("连接失败：" + String(e.message || e).slice(0, 120) + "（可能是 CORS 或网络）"); }
+
+}
+
+
+
+/* ---------- 页面 ---------- */
+
+function renderAiPage() {
+
+  if (!aiSettings) aiSettings = aiLoadSettings();
+
+  const model = aiModel(), level = aiSettings.level || "standard";
+
+  const levelText = { standard: "标准档：去身份、留数值", strict: "严格档：只发聚合统计", minimal: "最小必要档：逐项勾选字段" }[level];
+
+  const maskedCount = aiMask ? aiMask.forward.size : 0;
+
+  const keyState = aiKeyMemory ? '<span class="badge green">已载入（仅本次会话）</span>' : '<span class="badge amber">未载入</span>';
+
+  const stored = !!localStorage.getItem(AI_KEY_KEY);
+
+  return `
+
+  <div class="page-head"><div><h1>AI 助手</h1><p>用对话方式识别原始数据、查询班级情况、生成评语与画像。所有学生信息在发出前统一脱敏，每次发送都会先给你看一遍。</p></div>
+
+    <div class="actions"><button class="btn" onclick="aiShowHelp()">使用说明</button><button class="btn" onclick="aiClearAll()">清除 AI 数据</button></div></div>
+
+  <div class="grid" style="grid-template-columns:minmax(320px,380px) 1fr;gap:14px;align-items:start">
+
+    <div class="card">
+
+      <div class="card-title"><h3>模型与安全设置</h3><small>${escapeHtml(levelText)}</small></div>
+
+      <div class="form-grid">
+
+        <div class="form-group full"><label>模型</label>
+
+          <select class="select" onchange="aiSettings.currentId=this.value;aiSaveSettings();renderPage()">
+
+            ${aiSettings.models.map(item => `<option value="${escapeHtml(item.id)}" ${item.id === aiSettings.currentId ? "selected" : ""}>${escapeHtml(item.name)}${item.cors ? "" : " · 需代理"}</option>`).join("")}
+
+          </select></div>
+
+        <div class="form-group"><label>Base URL</label><input class="input" value="${escapeHtml(model.base)}" onchange="aiUpdateModel('base',this.value)"></div>
+
+        <div class="form-group"><label>模型名</label><input class="input" value="${escapeHtml(model.model)}" placeholder="如 deepseek-chat" onchange="aiUpdateModel('model',this.value)"></div>
+
+        <div class="form-group full"><label>API Key ${keyState}</label>
+
+          <input class="input" type="password" id="aiKeyInput" placeholder="${stored ? "已加密保存，可输入口令解锁或重新填入" : "sk-..."}">
+
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+
+            <button class="btn sm primary" onclick="aiSetKey(el('aiKeyInput').value)">载入本次会话</button>
+
+            <button class="btn sm" onclick="aiRememberKey()">口令加密保存</button>
+
+            ${stored ? '<button class="btn sm" onclick="aiAskUnlock()">解锁已保存的 Key</button>' : ""}
+
+          </div>
+
+          <p class="module-field-help">Key 默认只存在内存，刷新即失效；选择“口令加密保存”才会写入本机，且不会进入备份文件。</p>
+
+        </div>
+
+        <div class="form-group"><label>温度 temperature</label><input class="input" type="number" step="0.1" min="0" max="2" value="${aiSettings.temperature}" onchange="aiSettings.temperature=Number(this.value)||0.3;aiSaveSettings()"></div>
+
+        <div class="form-group"><label>最大输出 tokens</label><input class="input" type="number" min="100" max="8000" value="${aiSettings.maxTokens}" onchange="aiSettings.maxTokens=Number(this.value)||1200;aiSaveSettings()"></div>
+
+        <div class="form-group"><label>超时（秒）</label><input class="input" type="number" min="10" max="300" value="${aiSettings.timeout}" onchange="aiSettings.timeout=Number(this.value)||90;aiSaveSettings()"></div>
+
+        <div class="form-group"><label>流式输出</label><select class="select" onchange="aiSettings.stream=this.value==='1';aiSaveSettings()">
+
+          <option value="1" ${aiSettings.stream ? "selected" : ""}>开启</option><option value="0" ${!aiSettings.stream ? "selected" : ""}>关闭</option></select></div>
+
+        <div class="form-group full"><label>脱敏级别（只升不降）</label>
+
+          <select class="select" onchange="aiSettings.level=this.value;aiSaveSettings();renderPage()">
+
+            <option value="standard" ${level === "standard" ? "selected" : ""}>标准档 · 去身份、留数值</option>
+
+            <option value="strict" ${level === "strict" ? "selected" : ""}>严格档 · 只发聚合统计</option>
+
+            <option value="minimal" ${level === "minimal" ? "selected" : ""}>最小必要档 · 逐项勾选字段</option>
+
+          </select></div>
+
+        <div class="form-group full"><div style="display:flex;gap:6px;flex-wrap:wrap">
+
+          <button class="btn sm" onclick="aiTestConnection()">测试连接</button>
+
+          <button class="btn sm" onclick="aiAddModel()">＋ 自定义模型</button>
+
+          ${aiSettings.models.length > AI_PRESETS.length ? '<button class="btn sm danger" onclick="aiRemoveModel()">删除当前自定义项</button>' : ""}
+
+        </div></div>
+
+      </div>
+
+      <p class="module-field-help">已识别学生 ${aiToolStudents().length} 人，脱敏映射 ${maskedCount || "待生成"} 条；本次会话累计 tokens ≈ ${aiLastUsage}。</p>
+
+    </div>
+
+    <div class="card" style="min-height:520px;display:flex;flex-direction:column">
+
+      <div class="card-title"><h3>对话</h3><small>${escapeHtml(model.name)} · ${aiBusy ? "生成中…" : "就绪"}</small></div>
+
+      <div id="aiChatList" style="flex:1;overflow:auto;max-height:420px;display:flex;flex-direction:column;gap:8px;padding:4px">${aiChatHtml()}</div>
+
+      <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px">
+
+        <textarea class="input" id="aiInput" placeholder="例如：本次月考班级总分前五是谁？也可以粘贴成绩文本让我整理" style="min-height:104px;line-height:1.8"></textarea>
+
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+
+          <button class="btn primary" onclick="aiSendFromInput()">发送（先预览）</button>
+
+          ${aiBusy ? '<button class="btn danger" onclick="aiStop()">停止</button>' : ""}
+
+          <button class="btn sm" onclick="aiChat=[];renderPage()">清空对话</button>
+
+          <span class="module-field-help" style="margin:0">发送即预览：你能看到将要发出的每一个字</span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>`;
+
+}
+
+function aiChatHtml() {
+
+  if (!aiChat.length) return '<div class="empty" style="padding:18px">还没有对话。建议先点“测试连接”，再问一句“本次考试班级概况”。</div>';
+
+  return aiChat.filter(item => item.role !== "tool").map(item => {
+
+    const mine = item.role === "user";
+
+    const text = escapeHtml(aiUnmaskText(item.content || "")).replace(/\n/g, "<br>");
+
+    const calls = (item.tool_calls || []).map(call => `<div style="font-size:10px;color:var(--muted);margin-top:4px">↳ 调用 ${escapeHtml(call.function.name)}</div>`).join("");
+
+    if (!text && !calls) return "";
+
+    return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:86%;background:${mine ? "var(--primary-soft,#e8f3ec)" : "#f6f8f7"};border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.7">${text}${calls}</div>`;
+
+  }).join("");
+
+}
+
+function aiSendFromInput() {
+
+  const box = el("aiInput"); if (!box) return;
+
+  const text = box.value; box.value = "";
+
+  aiSend(text);
+
+}
+
+function aiUpdateModel(field, value) {
+
+  const model = aiModel(); model[field] = String(value || "").trim(); aiSaveSettings(); toast("已更新 " + field); renderPage();
+
+}
+
+function aiAddModel() {
+
+  openModal("自定义模型", `<div class="form-grid">
+
+    <div class="form-group full"><label>名称</label><input class="input" id="aiNewName" placeholder="如 我的代理 · DeepSeek"></div>
+
+    <div class="form-group full"><label>Base URL</label><input class="input" id="aiNewBase" placeholder="https://your-worker.example.com/v1"></div>
+
+    <div class="form-group"><label>模型名</label><input class="input" id="aiNewModel" placeholder="deepseek-chat"></div>
+
+    <div class="form-group"><label>能力</label><select class="select" id="aiNewTools"><option value="1">支持工具调用</option><option value="0">仅纯文本</option></select></div>
+
+  </div><p class="module-field-help">若使用自建代理，请在 Base URL 填代理地址（需兼容 OpenAI 的 /chat/completions）。</p>`, "添加", () => {
+
+    const name = cleanCell(el("aiNewName")?.value || ""); const base = cleanCell(el("aiNewBase")?.value || ""); const modelName = cleanCell(el("aiNewModel")?.value || "");
+
+    if (!name || !base || !modelName) return toast("名称、Base URL、模型名都要填");
+
+    const item = { id: "custom-" + Date.now().toString(36), name, base, model: modelName, tools: el("aiNewTools")?.value === "1", vision: false, cors: true };
+
+    aiSettings.models.push(item); aiSettings.currentId = item.id; aiSaveSettings(); closeModal(); renderPage(); toast("已添加并切换");
+
+  });
+
+}
+
+function aiRemoveModel() {
+
+  const model = aiModel();
+
+  if (AI_PRESETS.some(item => item.id === model.id)) return toast("内置模型不可删除");
+
+  if (!confirm("删除自定义模型「" + model.name + "」？")) return;
+
+  aiSettings.models = aiSettings.models.filter(item => item.id !== model.id);
+
+  aiSettings.currentId = aiSettings.models[0].id; aiSaveSettings(); renderPage();
+
+}
+
+function aiRememberKey() {
+
+  const pass = prompt("设置一个口令（至少 6 位），用于加密保存 Key 到本机：");
+
+  if (!pass) return;
+
+  aiSaveEncryptedKey(pass).catch(e => toast(e.message));
+
+}
+
+function aiAskUnlock() {
+
+  const pass = prompt("输入口令解锁已保存的 Key：");
+
+  if (!pass) return;
+
+  aiUnlockKey(pass).catch(e => toast("解锁失败：" + e.message));
+
+}
+
+function aiShowHelp() {
+
+  openModal("AI 助手 · 使用说明", `<div style="font-size:12.5px;line-height:1.9">
+
+    <p><b>1. 数据怎么保护的</b><br>发出前，全部学生姓名会换成 S01、S02…，手机号、身份证、住址直接移除；模型看不到真名，回答里的编码会在你本机换回姓名。每次发送都会弹预览，你可以逐字检查、编辑，再发送。</p>
+
+    <p><b>2. 三档级别</b><br>标准档：去身份、留数值，适合日常；严格档：只发人数、均分这类聚合值；最小必要档：逐项勾选要发的字段，默认全不勾。</p>
+
+    <p><b>3. Key 放哪</b><br>默认只在内存，刷新即失效。选“口令加密保存”才会写进本机，且不进备份文件。公共电脑建议用完点“清除 AI 数据”。</p>
+
+    <p><b>4. 现在能做什么</b><br>问班级概况、查学生、看考试成绩统计、看座位概况。让模型算数字的请求会被拒绝并改用本地函数，避免它编。</p>
+
+    <p><b>5. 连不上怎么办</b><br>先点“测试连接”。若提示 CORS，说明该服务不允许浏览器直连，需要自建代理（Base URL 填代理地址）。</p>
+
+  </div>`, "知道了", () => closeModal());
+
+}
+
 
 </script>
 </body>
