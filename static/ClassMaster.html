@@ -958,13 +958,7 @@
         return now;
       });
       const headers=uniqueHeaders(merged),dataRows=rows.slice(headerRow+1).filter(row=>(row||[]).some(value=>cleanCell(value)));
-      const roles=headers.map(gradeColumnRole),subjectCandidates=[],scaledCandidates=[],subjectRankCols=[];
-      headers.forEach((header,index)=>{
-        const hit=subjectRankFromHeader(header);
-        if(!hit)return;
-        subjectRankCols.push(Object.assign({index,header},hit));
-        if(roles[index])roles[index]="";
-      });
+      const roles=headers.map(gradeColumnRole),subjectCandidates=[],scaledCandidates=[];
       headers.forEach((header,index)=>{
         if(roles[index])return;
         const scaled=scaledSubjectFromHeader(header,exam);if(scaled){scaledCandidates.push({index,subject:scaled,header});return}
@@ -979,8 +973,41 @@
       subjectCandidates.forEach(item=>{const existing=chosen.get(item.subject);if(!existing||(/等级|等第/.test(existing.header)&&!/等级|等第/.test(item.header)))chosen.set(item.subject,item)});
       const chosenScaled=new Map();
       scaledCandidates.forEach(item=>{if(!chosenScaled.has(item.subject))chosenScaled.set(item.subject,item)});
-      const scaledOnly=[...chosenScaled.values()].filter(item=>!chosen.has(item.subject)&&isKnownGradeSubject(item.subject,exam));
-      return {headerRow,headers,dataRows,roles,subjects:[...chosen.values(),...scaledOnly],scaledSubjects:[...chosenScaled.values()],subjectRankCols};
+      const scoreImport=(exam&&exam.scoreImport)||"both";
+      let subjects=[...chosen.values()].map(item=>Object.assign({source:"raw"},item));
+      let scaledSubjects=[...chosenScaled.values()];
+      if(scoreImport==="raw")scaledSubjects=[];
+      if(scoreImport==="scaled"){
+        subjects=subjects.map(item=>{
+          const hit=chosenScaled.get(item.subject);
+          return hit?{index:hit.index,subject:item.subject,header:hit.header,source:"scaled"}:item;
+        });
+      }
+      const columnKind=new Map();
+      subjects.forEach(item=>columnKind.set(item.index,{subject:item.subject,basis:item.source}));
+      scaledSubjects.forEach(item=>{if(!columnKind.has(item.index))columnKind.set(item.index,{subject:item.subject,basis:"scaled"})});
+      roles.forEach((role,index)=>{if(role==="total")columnKind.set(index,{subject:"总分",basis:"total"})});
+      const subjectRankCols=[];
+      headers.forEach((header,index)=>{
+        const title=compactHeader(header);
+        if(!/名次|排名|位次/.test(title))return;
+        if(/班/.test(title)){roles[index]="";return}
+        let hit=subjectRankFromHeader(header),target=null;
+        if(hit&&hit.subject==="总分")target={subject:"总分",basis:"total"};
+        else if(hit){
+          if(scoreImport==="raw"&&/赋分/.test(title))return;
+          if(scoreImport==="scaled"&&!chosenScaled.has(hit.subject)&&!/赋分/.test(title)&&SCALED_SUBJECTS.includes(hit.subject))return;
+          const scaled=chosenScaled.has(hit.subject)&&scoreImport!=="raw";
+          target={subject:hit.subject,basis:scaled?"scaled":"raw"};
+        }else{
+          const left=columnKind.get(index-1);
+          if(left)target={subject:left.subject,basis:left.basis};
+        }
+        if(!target)return;
+        subjectRankCols.push({index,header,subject:target.subject,basis:target.basis,scope:"grade"});
+        if(roles[index])roles[index]="";
+      });
+      return {headerRow,headers,dataRows,roles,subjects,scaledSubjects,subjectRankCols,scoreImport};
     }
     function normalizedIdentity(value){return cleanCell(value).replace(/\s+/g,"").replace(/\.0$/,"").toLowerCase()}
     function findImportedStudent(row,layout){
@@ -997,21 +1024,25 @@
       const layout=detectGradeLayout(rows,exam),identityRoles=layout.roles.filter(role=>["name","studentNo","examNo","schoolNo"].includes(role));
       if(!identityRoles.length)return toast("未识别到姓名、学号、考试号或学籍号列，请检查表头");
       if(!layout.subjects.length&&!layout.roles.some(role=>["total","average","level","classRank","gradeRank"].includes(role)))return toast("未识别到学科、总分、排名或等级成绩列");
-      exam.subjects=layout.subjects.map(item=>item.subject);exam.scores={};exam.rawScores={};exam.scaledScores={};exam.studentMeta={};exam.gradeSubjectRanks={};exam.extraFields={};exam.importHeaders=layout.headers.slice();exam.importFileName=file.name;exam.importSheetName=sheetName;exam.headerRow=layout.headerRow+1;
+      exam.subjects=layout.subjects.map(item=>item.subject);exam.scores={};exam.rawScores={};exam.scaledScores={};exam.studentMeta={};exam.gradeSubjectRanks={};exam.gradeScaledSubjectRanks={};exam.extraFields={};exam.scoreImport=layout.scoreImport||"both";exam.importHeaders=layout.headers.slice();exam.importFileName=file.name;exam.importSheetName=sheetName;exam.headerRow=layout.headerRow+1;
       let imported=0,created=0,empty=0,levelCells=0,numericCells=0;
       layout.dataRows.forEach((row,rowIndex)=>{
         const hasIdentity=["name","studentNo","examNo","schoolNo"].some(role=>importedValue(row,layout,role));if(!hasIdentity){empty++;return}
         let student=findImportedStudent(row,layout);if(!student){student=createStudentFromGradeRow(row,layout,rowIndex);created++}
-        const rawScores=layout.subjects.map(item=>cleanCell(row[item.index])),scores=rawScores.map(raw=>{const parsed=gradeValue(raw);if(raw&&(metricNumber(raw)===null))levelCells++;else if(raw)numericCells++;return parsed});
+        const sourceValues=layout.subjects.map(item=>cleanCell(row[item.index]));
+        const rawScores=layout.subjects.map((item,index)=>item.source==="scaled"?"":sourceValues[index]);
+        const scores=sourceValues.map(raw=>{const parsed=gradeValue(raw);if(raw&&(metricNumber(raw)===null))levelCells++;else if(raw)numericCells++;return parsed});
         const scaled={};(layout.scaledSubjects||[]).forEach(item=>{const value=cleanCell(row[item.index]);if(value)scaled[item.subject]=value});
-        const rankMap={};(layout.subjectRankCols||[]).forEach(item=>{const value=metricNumber(cleanCell(row[item.index]));if(value===null||value<=0)return;if(item.subject==="总分"){return}rankMap[item.subject]=value});
+        const rankMap={},scaledRankMap={};(layout.subjectRankCols||[]).forEach(item=>{const value=metricNumber(cleanCell(row[item.index]));if(value===null||value<=0)return;if(item.subject==="总分"){return}if(item.basis==="scaled")scaledRankMap[item.subject]=value;else rankMap[item.subject]=value});
         const meta={},totalRaw=importedValue(row,layout,"total"),averageRaw=importedValue(row,layout,"average"),classRankRaw=importedValue(row,layout,"classRank"),gradeRankRaw=importedValue(row,layout,"gradeRank"),schoolRankRaw=importedValue(row,layout,"schoolRank"),rankChangeRaw=importedValue(row,layout,"rankChange"),levelRaw=importedValue(row,layout,"level"),validScores=scores.filter(Number.isFinite);
         meta.total=metricNumber(totalRaw);meta.average=metricNumber(averageRaw);meta.gradeRank=metricNumber(gradeRankRaw);meta.importedRank=metricNumber(classRankRaw);meta.schoolRank=metricNumber(schoolRankRaw);meta.rankChange=rankChangeValue(rankChangeRaw);meta.level=levelRaw;
         if(meta.total===null&&validScores.length)meta.total=Number(validScores.reduce((sum,value)=>sum+value,0).toFixed(1));
         if(meta.average===null&&validScores.length)meta.average=scoreMean(validScores);
+        if(meta.gradeRank===null){(layout.subjectRankCols||[]).forEach(item=>{if(item.subject!=="总分"||meta.gradeRank!==null)return;const value=metricNumber(cleanCell(row[item.index]));if(value!==null&&value>0)meta.gradeRank=value})}
         if(meta.gradeRank===null&&meta.importedRank!==null)meta.gradeRank=meta.importedRank;
         exam.scores[student.id]=scores;exam.rawScores[student.id]=rawScores;exam.scaledScores[student.id]=scaled;exam.studentMeta[student.id]=meta;
-        if(Object.keys(rankMap).length)exam.gradeSubjectRanks[student.id]=rankMap;exam.extraFields[student.id]=Object.fromEntries(layout.headers.map((header,column)=>[header,cleanCell(row[column])]));
+        if(Object.keys(rankMap).length)exam.gradeSubjectRanks[student.id]=rankMap;
+        if(Object.keys(scaledRankMap).length)exam.gradeScaledSubjectRanks[student.id]=scaledRankMap;exam.extraFields[student.id]=Object.fromEntries(layout.headers.map((header,column)=>[header,cleanCell(row[column])]));
         imported++;
       });
       const importedStudents=state.students.filter(student=>Object.prototype.hasOwnProperty.call(exam.studentMeta,student.id)),ranked=importedStudents.slice().sort((a,b)=>(exam.studentMeta[b.id].total??exam.studentMeta[b.id].average??0)-(exam.studentMeta[a.id].total??exam.studentMeta[a.id].average??0));
@@ -1324,7 +1355,10 @@
     function deleteExam(id){const exam=state.exams.find(item=>item.id===id);if(!exam||!confirm("确定删除“"+exam.name+"”及其全部成绩吗？"))return;state.exams=state.exams.filter(item=>item.id!==id);state.activeExamId=orderedExams().at(-1)?.id||"";applyActiveExamScores();save();closeModal();renderPage();toast("考试已删除")}
     function downloadGradeTemplate(){
       if(typeof XLSX==="undefined")return toast("Excel 组件未加载，请联网刷新后重试");
-      const templateSubjects=activeGradeSubjects(),scaledTemplateSubjects=supportsScaledSubjects()?SCALED_SUBJECTS.filter(subject=>templateSubjects.includes(subject)):[],rows=[["姓名","学号","考试号",...templateSubjects,...scaledTemplateSubjects.map(subject=>subject+"赋分"),...templateSubjects.map(subject=>subject+"年级名次"),"总分","年级排名","成绩等级","进退"],...state.students.map(student=>[student.name,student.studentNo,student.examNo,...templateSubjects.map(()=>""),...scaledTemplateSubjects.map(()=>""),...templateSubjects.map(()=>""),"","","",""])],ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:14},{wch:16},{wch:16},...templateSubjects.map(()=>({wch:10})),...scaledTemplateSubjects.map(()=>({wch:12})),...templateSubjects.map(()=>({wch:12})),{wch:11},{wch:11},{wch:11},{wch:10}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"成绩导入模板");XLSX.writeFile(wb,safeExportName(state.classInfo.name)+"成绩导入模板.xlsx");toast("成绩模板已下载；也可直接使用学校现有成绩表");
+      const templateMode=(currentExam()||{}).scoreImport||"both";
+      let templateSubjects=activeGradeSubjects(),scaledTemplateSubjects=supportsScaledSubjects()?SCALED_SUBJECTS.filter(subject=>templateSubjects.includes(subject)):[];
+      if(templateMode==="raw")scaledTemplateSubjects=[];
+      const rankSubjects=activeGradeSubjects();if(templateMode==="scaled")templateSubjects=templateSubjects.filter(subject=>!scaledTemplateSubjects.includes(subject));rows=[["姓名","学号","考试号",...templateSubjects,...scaledTemplateSubjects.map(subject=>subject+"赋分"),...rankSubjects.map(subject=>subject+"年级名次"),"总分","年级排名","成绩等级","进退"],...state.students.map(student=>[student.name,student.studentNo,student.examNo,...templateSubjects.map(()=>""),...scaledTemplateSubjects.map(()=>""),...rankSubjects.map(()=>""),"","","",""])],ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:14},{wch:16},{wch:16},...templateSubjects.map(()=>({wch:10})),...scaledTemplateSubjects.map(()=>({wch:12})),...rankSubjects.map(()=>({wch:12})),{wch:11},{wch:11},{wch:11},{wch:10}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"成绩导入模板");XLSX.writeFile(wb,safeExportName(state.classInfo.name)+"成绩导入模板.xlsx");toast("成绩模板已下载；也可直接使用学校现有成绩表");
     }
     function openSubjectReport(subject){
       const analysis=analyzeExam(),stat=analysis?.subjectStats.find(item=>item.subject===subject);if(!analysis||!analysis.students.length||!stat)return toast("当前考试还没有可分析的成绩");
@@ -1550,9 +1584,13 @@
       return values.length?Number(values.reduce((sum,value)=>sum+value,0).toFixed(1)):null;
     }
     function gradeSubjectRankInExam(exam,student,subject){
-      const map=exam&&exam.gradeSubjectRanks?exam.gradeSubjectRanks[student&&student.id]:null;
-      const value=map?metricNumber(map[subject]):null;
-      return value!==null&&value>0?value:null;
+      if(!exam||!student)return null;
+      const pick=source=>{const bag=exam[source]||{};const map=bag[student.id];const value=map?metricNumber(map[subject]):null;return value!==null&&value>0?value:null};
+      const mode=exam.scoreImport||"both";
+      const scaled=pick("gradeScaledSubjectRanks"),raw=pick("gradeSubjectRanks");
+      if(mode==="raw")return raw;
+      if(mode==="scaled")return scaled;
+      return scaled!==null?scaled:raw;
     }
     function rankValueList(list,id){
       const usable=list.filter(item=>item.value!==null&&Number.isFinite(item.value)).sort((a,b)=>b.value-a.value);
@@ -1647,7 +1685,7 @@
       if(!exam)return toast("请先创建考试");
       const subjects=examAllSubjects(exam),totalLine=Number(exam?.lines?.total)||"",totalEx=Number(exam?.lines?.totalExcellent)||"";
       const rowHTML=subject=>{const fm=examSubjectFullMark(exam,subject),pass=examPassLine(exam,subject),exc=examExcellentLine(exam,subject),key=encodeURIComponent(subject);return `<div class="exam-setup-row" data-subject="${escapeHtml(subject)}"><strong style="min-width:64px">${escapeHtml(subject)}</strong><label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)">满分<input class="input" type="number" min="1" max="300" style="width:74px" id="es_fm_${key}" value="${fm}"></label><label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)">及格线<input class="input" type="number" min="0" max="300" style="width:74px" id="es_pass_${key}" value="${pass}"></label><label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)">优秀线<input class="input" type="number" min="0" max="300" style="width:74px" id="es_exc_${key}" value="${exc}"></label><button class="btn sm danger" onclick="removeExamSetupSubject(decodeURIComponent('${key}'))">删除</button></div>`};
-      openModal("本次考试设置 · "+exam.name,`<p class="module-field-help">以下配置<b>仅对「${escapeHtml(exam.name)}」生效</b>，留空继承全局/学段默认口径（各科及格线默认满分 60%、优秀线默认 85 分）。</p><div class="form-grid"><div class="form-group"><label>总分及格线</label><input class="input" type="number" min="0" max="1200" id="es_total" value="${totalLine}" placeholder="默认各科及格线合计"></div><div class="form-group"><label>总分优秀线</label><input class="input" type="number" min="0" max="1200" id="es_totalEx" value="${totalEx}" placeholder="默认各科优秀线合计"></div></div><div class="section-label">本次考试科目与分数线</div><div id="examSetupRows">${subjects.map(rowHTML).join("")||'<div class="empty">还没有科目</div>'}</div><div style="display:flex;gap:8px;margin-top:10px;align-items:center"><input class="input" id="es_newSubject" style="width:170px" placeholder="新科目名"><button class="btn sm primary" onclick="addExamSetupSubject()">＋ 添加科目</button><span style="font-size:10px;color:var(--muted)">添加后该科成绩列暂为空，可再导入或录入</span></div>`,"保存设置",()=>{saveExamSetup()});
+      openModal("本次考试设置 · "+exam.name,`<p class="module-field-help">以下配置<b>仅对「${escapeHtml(exam.name)}」生效</b>，留空继承全局/学段默认口径（各科及格线默认满分 60%、优秀线默认 85 分）。</p><div class="form-grid"><div class="form-group"><label>总分及格线</label><input class="input" type="number" min="0" max="1200" id="es_total" value="${totalLine}" placeholder="默认各科及格线合计"></div><div class="form-group"><label>总分优秀线</label><input class="input" type="number" min="0" max="1200" id="es_totalEx" value="${totalEx}" placeholder="默认各科优秀线合计"></div></div><div class="section-label">赋分学科成绩口径</div><div class="form-group full"><select class="select" id="es_scoreImport"><option value="both" ${(exam.scoreImport||"both")==="both"?"selected":""}>原始分与赋分都导入（两列都在，按紧邻列识别名次）</option><option value="raw" ${exam.scoreImport==="raw"?"selected":""}>只导入原始分（表里的“名次”按原始分口径）</option><option value="scaled" ${exam.scoreImport==="scaled"?"selected":""}>只导入赋分（表里的“名次”按赋分口径）</option></select></div><p class="module-field-help">导入时按此口径取舍赋分学科的成绩列；“排名/名次”列一律识别为<b>年级名次</b>（紧跟在某科成绩右侧的那一列，就是该科的年级名次）；列名写明“班名/班排名/班内排名”的<b>不导入</b>，班排名由系统按成绩计算。</p><div class="section-label">本次考试科目与分数线</div><div id="examSetupRows">${subjects.map(rowHTML).join("")||'<div class="empty">还没有科目</div>'}</div><div style="display:flex;gap:8px;margin-top:10px;align-items:center"><input class="input" id="es_newSubject" style="width:170px" placeholder="新科目名"><button class="btn sm primary" onclick="addExamSetupSubject()">＋ 添加科目</button><span style="font-size:10px;color:var(--muted)">添加后该科成绩列暂为空，可再导入或录入</span></div>`,"保存设置",()=>{saveExamSetup()});
     }
     function addExamSetupSubject(){
       const input=el("es_newSubject"),name=cleanCell(input?.value||"");if(!name)return toast("请输入科目名称");
@@ -1669,6 +1707,7 @@
       if(!subjects.length)return toast("本次考试至少保留一个科目");
       examReshapeSubjects(exam,subjects);
       exam.fullMarks=fullMarks;
+      exam.scoreImport=el("es_scoreImport")?.value||"both";
       exam.lines={total:Math.max(0,Number(el("es_total")?.value)||0),totalExcellent:Math.max(0,Number(el("es_totalEx")?.value)||0),subjects:lineSubjects};
       applyActiveExamScores();save();closeModal();renderPage();
       toast("本次考试科目、满分与分数线已更新");
