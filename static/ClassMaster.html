@@ -62,7 +62,11 @@
     .ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pine) 0 86%,#e9e7df 86%);position:relative}.ring::after{content:"";position:absolute;width:78px;height:78px;border-radius:50%;background:var(--card)}.ring strong{z-index:1;font-size:20px}.ring small{z-index:1;position:absolute;top:63%;font-size:9px;color:var(--muted)}
     .ring-wrap{display:flex;align-items:center;gap:18px}.legend{flex:1}.legend div{display:flex;align-items:center;justify-content:space-between;font-size:10px;padding:5px 0}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pine);margin-right:6px}
     .tabs{display:flex;gap:4px;background:#eae7df;border-radius:12px;padding:4px;margin-bottom:14px;width:max-content;max-width:100%;overflow:auto}.tab{border:0;background:transparent;color:#6f7b7d;padding:7px 12px;border-radius:9px;font-size:11px;white-space:nowrap}.tab.active{background:#fff;color:var(--pine);font-weight:700;box-shadow:0 2px 7px rgba(30,48,51,.08)}
-    .history-dock{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.96);border:1px solid #e0e8e2;border-radius:12px;padding:4px;box-shadow:0 8px 22px rgba(30,52,42,.14)}
+    .check-col{width:34px;text-align:center!important;padding-left:8px!important;padding-right:4px!important}
+.check-col input{width:14px;height:14px;accent-color:var(--pine);cursor:pointer;vertical-align:-2px}
+.batch-bar{display:flex;align-items:center;gap:9px;padding:8px 12px;margin:0 0 10px;background:#f1f8f4;border:1px solid #dce9e1;border-radius:10px;font-size:11px;color:#3f554c}
+.batch-bar b{color:var(--pine);font-size:12px}
+.history-dock{position:fixed;right:16px;bottom:16px;z-index:70;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.96);border:1px solid #e0e8e2;border-radius:12px;padding:4px;box-shadow:0 8px 22px rgba(30,52,42,.14)}
 .history-btn{border:0;background:none;color:#5c6f67;font-size:13px;line-height:1;padding:6px 8px;border-radius:8px;cursor:pointer}
 .history-btn:hover:not(:disabled){background:#edf4f0;color:var(--pine)}
 .history-btn:disabled{opacity:.32;cursor:default}
@@ -104,7 +108,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     .kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}.kanban-col{background:#ece9e2;border-radius:13px;padding:10px;min-height:430px}.kanban-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;padding:3px 3px 10px}.todo-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;box-shadow:0 4px 10px rgba(30,48,51,.04)}.todo-card h4{font-size:10px;margin:0 0 7px;line-height:1.5}.todo-card p{font-size:9px;color:var(--muted);margin:5px 0}.todo-actions{display:flex;align-items:center;justify-content:space-between;margin-top:9px}.priority{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--blue);margin-right:5px}.priority.urgent{background:var(--red)}.priority.normal{background:var(--amber)}.check-btn{border:0;background:#edf4f1;color:var(--pine);width:24px;height:24px;border-radius:8px}.todo-card.done{opacity:.6}.todo-card.done h4{text-decoration:line-through}.todo-card{cursor:grab}.todo-card:active{cursor:grabbing}.todo-card.dragging{opacity:.4;transform:rotate(1deg)}.kanban-col.drag-over{outline:2px dashed var(--pine);outline-offset:-2px;background:#f4f2eb}.file-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:9px 11px;background:#f5f3ee;border:1px solid var(--line);border-radius:10px}.file-toolbar .muted{font-size:11px}.file-list{display:flex;flex-direction:column;gap:6px}.file-row{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px}.file-row.disabled{opacity:.55}.file-ico{font-size:14px}.file-meta{flex:1;min-width:0}.file-meta strong{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-meta small{font-size:10px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-size{font-size:10px;color:var(--muted);white-space:nowrap}.growth-box{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.growth-dims{flex:1;min-width:150px;display:flex;flex-direction:column;gap:7px}.growth-dim{display:grid;grid-template-columns:8px 1fr auto;gap:6px;align-items:center;font-size:11px;color:#48555a}.growth-dim i{width:8px;height:8px;border-radius:50%}.growth-dim b{font-size:12px}.growth-dim small{grid-column:2/4;color:var(--muted);font-size:10px}
     .empty{padding:42px 15px;text-align:center;color:var(--muted);font-size:11px}.empty .big{font-size:30px;margin-bottom:8px}
     .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(12,25,28,.54);z-index:100;align-items:center;justify-content:center;padding:20px}.modal-backdrop.show{display:flex}.modal{background:#fff;border-radius:17px;width:min(590px,100%);max-height:88vh;overflow:auto;box-shadow:0 28px 80px rgba(0,0,0,.28)}.modal-head{display:flex;align-items:center;justify-content:space-between;padding:17px 19px;border-bottom:1px solid var(--line)}.modal-head h3{margin:0;font-size:15px}.modal-close{border:0;background:#f1efe9;width:28px;height:28px;border-radius:8px;color:#627173}.modal-body{padding:18px}.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:13px 18px;border-top:1px solid var(--line);background:#faf9f5}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.form-group label{display:block;font-size:10px;color:#667477;margin-bottom:5px}.form-group.full{grid-column:1/-1}.form-group .input,.form-group .select{width:100%}
-    .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,100px);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;font-size:11px;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.24);transition:.25s}.toast.show{transform:translate(-50%,0)}
+    .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,100px);background:#24413a;color:#fff;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 16px;font-size:11px;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.24);transition:.25s}.toast.show{transform:translate(-50%,0)}
     .mobile-menu{display:none}
     /* 可读性增强：常用操作、表格和说明文字整体提升一级字号 */
     body{font-size:14px}
@@ -1030,7 +1034,17 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const reader=new FileReader();
       if(/\.csv$/i.test(file.name)&&!window.XLSX){reader.onload=e=>done(String(e.target.result||"").split(/\r?\n/).filter(Boolean).map(line=>line.split(",")),{sheetName:"CSV"});reader.readAsText(file,"UTF-8");return}
       if(!/\.(xlsx|xls|csv)$/i.test(file.name)||!window.XLSX){toast("请上传 Excel 或 CSV 文件");return}
-      reader.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:"array"}),sheets=wb.SheetNames.map(sheetName=>({sheetName,rows:XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,raw:false})}));let chosen=sheets[0];if(sheets.length>1)chosen=sheets.map(sheet=>({...sheet,quality:adaptiveQualityForContext(state.importContext,sheet.rows)})).sort((a,b)=>b.quality-a.quality)[0];done(chosen?.rows||[],{sheetName:chosen?.sheetName||"",sheetCount:sheets.length})}catch(err){console.error(err);toast("表格解析失败，请检查文件")}};reader.readAsArrayBuffer(file);
+      reader.onload=e=>{try{
+        const wb=XLSX.read(e.target.result,{type:"array"});
+        const sheets=wb.SheetNames.map(sheetName=>({sheetName,rows:XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,raw:false})}));
+        if(sheets.length>1){
+          const ranked=sheets.map((sheet,index)=>({...sheet,index,quality:adaptiveQualityForContext(state.importContext,sheet.rows)})).sort((a,b)=>b.quality-a.quality);
+          window.__pendingImport={sheets,done};
+          openModal("选择要导入的工作表",`<p style="font-size:11px;color:var(--muted);line-height:1.8;margin:0 0 8px">这个 Excel 含 ${sheets.length} 个工作表，已按与当前导入场景的匹配度排序，请选择其中一个。</p><div class="history-list">${ranked.map(item=>`<div class="history-row" onclick="chooseImportSheet(${item.index})"><span class="history-label"><b>${escapeHtml(item.sheetName)}</b><br><small style="color:#8b9a93">${escapeHtml((item.rows[0]||[]).slice(0,5).join(" / ").slice(0,48))||"空工作表"}</small></span><span class="badge">${item.rows.length} 行</span><span class="badge ${item.quality>=60?"green":""}">匹配 ${item.quality}</span></div>`).join("")}</div>`,"关闭",closeModal);
+          return;
+        }
+        const chosen=sheets[0];done(chosen?.rows||[],{sheetName:chosen?.sheetName||"",sheetCount:sheets.length});
+      }catch(err){console.error(err);toast("表格解析失败，请检查文件")}};reader.readAsArrayBuffer(file);
     }
     const GRADE_IDENTITY_ALIASES={
       name:["姓名","学生姓名","名字"],
@@ -1338,6 +1352,11 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function importAdaptiveGlobal(file,rows,info={}){
       const contexts=["students","schedule","dormBeds","dormScores","points","footprints","todos","comments","seats"],scores=contexts.map(context=>({context,score:adaptiveQualityForContext(context,rows)}));if(currentExam())scores.push({context:"grades",score:adaptiveQualityForContext("grades",rows)});scores.push({context:"class",score:adaptiveQualityForContext("class",rows)});const best=scores.sort((a,b)=>b.score-a.score)[0];if(!best||best.score<20)return toast("未能判断这张表属于哪个功能，请进入对应功能后再导入");const handlers={students:importAdaptiveStudents,schedule:importAdaptiveSchedule,dormBeds:importAdaptiveDormBeds,dormScores:importAdaptiveDormScores,points:importAdaptivePoints,footprints:importAdaptiveFootprints,todos:importAdaptiveTodos,comments:importAdaptiveComments,seats:importAdaptiveSeats,class:importAdaptiveClass,grades:(f,r,i)=>importAdaptiveGrades(f,r,currentExam(),i.sheetName||"")};handlers[best.context](file,rows,info)
+    }
+    function chooseImportSheet(index){
+      const pending=window.__pendingImport;if(!pending)return;
+      const sheet=pending.sheets[index];if(!sheet)return;
+      window.__pendingImport=null;closeModal();pending.done(sheet.rows,{sheetName:sheet.sheetName,sheetCount:pending.sheets.length});
     }
     function handleFile(event){
       const file=event.target.files[0];if(!file)return;
@@ -1965,7 +1984,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       }
       return pageHeader("班级管理","从班级文化到组织分工，把共同体建设落到可执行的细节。",`<button class="btn" onclick="triggerImport('class')">⇧ 自适应导入</button><button class="btn primary" onclick="openClassSaveDialog()">保存更新</button>`)+`<div class="tabs">${tabs.map(x=>`<button class="tab ${tab===x[0]?"active":""}" onclick="setTab('class','${x[0]}')">${x[1]}</button>`).join("")}</div>`+body;
     }
-    const MASK_REVEALED_COLS=new Set(),MASK_REVEALED_KEYS=new Set();
+    const MASK_REVEALED_COLS=new Set(),MASK_REVEALED_KEYS=new Set(),STUDENT_SELECTED=new Set();
     function eyeIconSVG(){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`}
     function maskStars(text){const n=String(text??"").trim().length;return "*".repeat(Math.max(4,Math.min(8,n||4)))}
     function maskedHtml(colKey,key,full,cls=""){
@@ -1992,6 +2011,37 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       btn.classList.toggle("show",shown);
     }
     function columnEye(colKey){return `<button type="button" class="eye-btn ${MASK_REVEALED_COLS.has(colKey)?"show":""}" title="显示 / 隐藏整列" aria-label="显示或隐藏整列" onclick="toggleMaskColumn(this,'${colKey}')">${eyeIconSVG()}</button>`}
+    function toggleStudentSelect(id,checked){if(checked)STUDENT_SELECTED.add(id);else STUDENT_SELECTED.delete(id);updateStudentBatchBar()}
+    function toggleStudentSelectAll(checked){document.querySelectorAll(".stu-check").forEach(box=>{box.checked=checked;if(checked)STUDENT_SELECTED.add(box.value);else STUDENT_SELECTED.delete(box.value)});updateStudentBatchBar()}
+    function clearStudentSelection(){STUDENT_SELECTED.clear();document.querySelectorAll(".stu-check").forEach(box=>box.checked=false);const all=el("studentSelectAll");if(all)all.checked=false;updateStudentBatchBar()}
+    function updateStudentBatchBar(){
+      const bar=el("studentBatchBar"),count=el("studentSelCount"),boxes=[...document.querySelectorAll(".stu-check")];
+      if(count)count.textContent=STUDENT_SELECTED.size;
+      if(bar)bar.style.display=STUDENT_SELECTED.size?"flex":"none";
+      const all=el("studentSelectAll");if(all)all.checked=boxes.length>0&&boxes.every(box=>box.checked);
+    }
+    function removeStudentCascade(id){
+      const student=state.students.find(x=>x.id===id);if(!student)return null;
+      state.students=state.students.filter(x=>x.id!==id);
+      state.seatOrder=state.seatOrder.map(x=>x===id?null:x);
+      Object.keys(state.cadres).forEach(role=>{if(state.cadres[role]===id)delete state.cadres[role]});
+      Object.keys(state.representatives).forEach(role=>{const ids=state.representatives[role];if(Array.isArray(ids)){state.representatives[role]=ids.filter(x=>x!==id);if(!state.representatives[role].length)delete state.representatives[role]}else if(ids===id)delete state.representatives[role]});
+      state.comments=state.comments.filter(x=>x.studentId!==id);
+      state.pointsRecords=state.pointsRecords.filter(x=>x.student!==student.name);
+      state.dormRecords=state.dormRecords.filter(x=>x.student!==student.name);
+      (state.exams||[]).forEach(exam=>{delete exam.scores[id];delete exam.rawScores?.[id];delete exam.scaledScores?.[id];delete exam.studentMeta[id];delete exam.extraFields?.[id];delete exam.gradeSubjectRanks?.[id];delete exam.gradeScaledSubjectRanks?.[id]});
+      (state.moduleTools?.[state.page]||[]).forEach(tool=>(tool.entries||[]).forEach(entry=>{Object.keys(entry.values||{}).forEach(key=>{if(entry.values[key]===id)entry.values[key]=""})}));
+      if(state.selectedCommentStudent===id){state.selectedCommentStudent="";state.commentTags=[];state.commentDraft=""}
+      return student;
+    }
+    function batchDeleteStudents(){
+      const ids=[...STUDENT_SELECTED].filter(id=>state.students.some(student=>student.id===id));
+      if(!ids.length)return toast("请先勾选要删除的学生");
+      const names=ids.map(id=>state.students.find(student=>student.id===id).name);
+      openModal(`批量删除 ${ids.length} 名学生`,`<p style="line-height:1.9">将删除：<b>${names.slice(0,12).map(escapeHtml).join("、")}${names.length>12?" 等 "+names.length+" 人":""}</b></p><p style="color:var(--red);font-size:12px;line-height:1.9">删除后，这些学生的座位、班级职务、评语、积分记录与历次成绩会一并移除。删除后可用右下角“撤销”恢复。</p>`,"确认删除",()=>{
+        ids.forEach(id=>removeStudentCascade(id));STUDENT_SELECTED.clear();save();closeModal();renderPage();toast(`已批量删除 ${ids.length} 名学生`);
+      });
+    }
     function renderStudents(){
       const q=window.studentQuery||"";const gender=window.studentGender||"";const special=window.studentSpecial||"";
       const rows=state.students.filter(s=>(!q||s.name.includes(q)||s.studentNo.includes(q)||s.examNo.includes(q))&&(!gender||s.gender===gender)&&(!special||(special==="有特殊情况"?!!s.special:!s.special)));
@@ -2003,7 +2053,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         ${metric("关",state.students.filter(s=>s.special).length,"特殊关注","信息已加密展示","")}
       </div>
       <div class="card" style="margin-top:14px"><div class="filterbar"><input class="input search-in" placeholder="搜索姓名 / 学号 / 考试号" value="${escapeHtml(q)}" oninput="window.studentQuery=this.value" onkeydown="if(event.key==='Enter')renderPage()"><button class="btn sm" onclick="renderPage()">搜索</button><select class="select" onchange="window.studentGender=this.value;renderPage()"><option value="">全部性别</option><option ${gender==="男"?"selected":""}>男</option><option ${gender==="女"?"selected":""}>女</option></select><select class="select" onchange="window.studentSpecial=this.value;renderPage()"><option value="">全部学生</option><option ${special==="有特殊情况"?"selected":""}>有特殊情况</option><option ${special==="无特殊情况"?"selected":""}>无特殊情况</option></select><span class="badge">共 ${rows.length} 条</span></div>
-      <div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>性别</th><th>身份证号${columnEye("idcard")}</th><th>学号</th><th>考试号</th><th>家庭联系人${columnEye("contact")}</th><th>班级职务</th><th>特殊情况${columnEye("special")}</th><th>操作</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${studentCell(s)}</td><td>${s.gender}</td><td>${maskedHtml("idcard",s.id+"-idcard",s.idCard)}</td><td>${s.studentNo}</td><td>${s.examNo}</td><td>${maskedHtml("contact",s.id+"-contact",`${s.guardian||""}${s.guardian&&s.phone?" · ":""}${s.phone||""}`)}</td><td>${roleBadgeHTML(s)}</td><td>${s.special?`<span class="badge amber">${maskedHtml("special",s.id+"-special",s.special)}</span>`:`<span class="badge">无</span>`}</td><td><button class="btn sm" onclick="openStudent('${s.id}')">查看档案</button></td></tr>`).join("")||'<tr><td colspan="9" style="text-align:center;padding:35px">当前班级还没有学生，可新增或导入 Excel。</td></tr>'}</tbody></table></div></div>`;
+      <div class="batch-bar" id="studentBatchBar" style="display:${STUDENT_SELECTED.size?"flex":"none"}"><span>已选 <b id="studentSelCount">${STUDENT_SELECTED.size}</b> 人</span><button class="btn sm" onclick="clearStudentSelection()">取消选择</button><button class="btn sm danger" onclick="batchDeleteStudents()">批量删除</button></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th class="check-col"><input type="checkbox" id="studentSelectAll" aria-label="全选学生" onchange="toggleStudentSelectAll(this.checked)"></th><th>学生</th><th>性别</th><th>身份证号${columnEye("idcard")}</th><th>学号</th><th>考试号</th><th>家庭联系人${columnEye("contact")}</th><th>班级职务</th><th>特殊情况${columnEye("special")}</th><th>操作</th></tr></thead><tbody>${rows.map(s=>`<tr><td class="check-col"><input type="checkbox" class="stu-check" value="${s.id}" ${STUDENT_SELECTED.has(s.id)?"checked":""} onchange="toggleStudentSelect('${s.id}',this.checked)" aria-label="选择 ${escapeHtml(s.name)}"></td><td>${studentCell(s)}</td><td>${s.gender}</td><td>${maskedHtml("idcard",s.id+"-idcard",s.idCard)}</td><td>${s.studentNo}</td><td>${s.examNo}</td><td>${maskedHtml("contact",s.id+"-contact",`${s.guardian||""}${s.guardian&&s.phone?" · ":""}${s.phone||""}`)}</td><td>${roleBadgeHTML(s)}</td><td>${s.special?`<span class="badge amber">${maskedHtml("special",s.id+"-special",s.special)}</span>`:`<span class="badge">无</span>`}</td><td><button class="btn sm" onclick="openStudent('${s.id}')">查看档案</button></td></tr>`).join("")||'<tr><td colspan="10" style="text-align:center;padding:35px">当前班级还没有学生，可新增或导入 Excel。</td></tr>'}</tbody></table></div></div>`;
     }
     function toggleStudentLock(){
       if(!state.studentLock){
@@ -2048,15 +2099,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function deleteStudent(id){
       const s=state.students.find(x=>x.id===id);if(!s)return;
       if(!confirm(`确定删除学生「${s.name}」吗？其座位、班级职务、评语、积分记录与历次成绩将一并移除。`))return;
-      state.students=state.students.filter(x=>x.id!==id);
-      state.seatOrder=state.seatOrder.map(x=>x===id?null:x);
-      Object.keys(state.cadres).forEach(role=>{if(state.cadres[role]===id)delete state.cadres[role]});
-      Object.keys(state.representatives).forEach(role=>{const ids=state.representatives[role];if(Array.isArray(ids)){state.representatives[role]=ids.filter(x=>x!==id);if(!state.representatives[role].length)delete state.representatives[role]}else if(ids===id)delete state.representatives[role]});
-      state.comments=state.comments.filter(x=>x.studentId!==id);
-      state.pointsRecords=state.pointsRecords.filter(x=>x.student!==s.name);
-      state.dormRecords=state.dormRecords.filter(x=>x.student!==s.name);
-      (state.exams||[]).forEach(exam=>{delete exam.scores[id];delete exam.rawScores[id];delete exam.scaledScores[id];delete exam.studentMeta[id];delete exam.extraFields[id]});
-      if(state.selectedCommentStudent===id){state.selectedCommentStudent="";state.commentTags=[];state.commentDraft=""}
+      removeStudentCascade(id);STUDENT_SELECTED.delete(id);
       save();closeModal();renderPage();toast(`已删除学生「${s.name}」及其关联数据`);
     }
     function openAddStudent(){
