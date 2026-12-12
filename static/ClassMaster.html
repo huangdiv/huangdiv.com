@@ -2267,10 +2267,18 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const at=(state.seatOrder||[]).indexOf(id);if(at<0)return "";
       const p=seatZonePos(at,config);return "第"+p.row+"排第"+p.col+"列";
     }
+    function seatZoneBand(value,total){
+      if(total<=1)return 1;
+      if(total===2)return value===0?0:2;
+      const front=Math.max(1,Math.round(total/4));
+      const backStart=Math.min(total-1,Math.round(total*3/4));
+      if(value<front)return 0;
+      if(value>=backStart)return 2;
+      return 1;
+    }
     function seatZoneKey(index,config=state.seatConfig){
       const rows=seatRows(config),cols=seatCols(config),p=seatZonePos(index,config);
-      const band=(v,n)=>n<=1?1:(v<n/3?0:(v<2*n/3?1:2));
-      return "r"+band(p.row-1,rows)+"c"+band(p.col-1,cols);
+      return "r"+seatZoneBand(p.row-1,rows)+"c"+seatZoneBand(p.col-1,cols);
     }
     function seatZoneViolations(order=state.seatOrder){
       const out=[],map=seatZoneMap();
@@ -2473,7 +2481,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(!student)return toast("请先添加学生");
       const zone=seatZoneOf(current);
       const grid=(kind)=>`<div class="seat-zone-grid">${SEAT_ZONE_ORDER.map(key=>{const on=(zone[kind]||[]).indexOf(key)>=0;return `<button class="seat-zone-cell ${on?"on "+kind:""}" onclick="toggleSeatZone('${current}','${kind}','${key}')">${SEAT_ZONE_LABELS[key].replace("排","")}</button>`}).join("")}</div>`;
-      openModal("区域倾向 · "+student.name,`<div class="form-group"><label>选择学生</label><select class="select" onchange="openSeatZones(this.value)">${state.students.map(s=>`<option value="${s.id}" ${s.id===current?"selected":""}>${escapeHtml(s.name)}</option>`).join("")}</select></div><p class="module-field-help">按讲台方向把教室分成九块：前排更适合近视或需要关注的学生，后排适合高个或需要安静的学生。可多选；“倾向”是希望坐到的区域，“避开”是一定不要坐的区域。设置后点「一键修复区域」或重新排座即会生效。</p><div class="section-label">希望坐在（倾向）</div>${grid("prefer")}<div class="section-label">不要坐在（避开）</div>${grid("avoid")}<p class="module-field-help">已设倾向 ${(zone.prefer||[]).length} 块，避开 ${(zone.avoid||[]).length} 块。</p>`,"完成",()=>{save();renderPage()});
+      openModal("区域倾向 · "+student.name,`<div class="form-group"><label>选择学生</label><select class="select" onchange="openSeatZones(this.value)">${state.students.map(s=>`<option value="${s.id}" ${s.id===current?"selected":""}>${escapeHtml(s.name)}</option>`).join("")}</select></div><p class="module-field-help">按讲台方向把教室分成九块：横向与纵向都按座位数约 <b>1:2:1</b> 划分前/中/后、左/中/右，中间区域占一半座位；前排更适合近视或需要关注的学生，后排适合高个或需要安静的学生。可多选；“倾向”是希望坐到的区域，“避开”是一定不要坐的区域。设置后点「一键修复区域」或重新排座即会生效。</p><div class="section-label">希望坐在（倾向）</div>${grid("prefer")}<div class="section-label">不要坐在（避开）</div>${grid("avoid")}<p class="module-field-help">已设倾向 ${(zone.prefer||[]).length} 块，避开 ${(zone.avoid||[]).length} 块。</p>`,"完成",()=>{save();renderPage()});
     }
     function toggleSeatZone(sid,kind,key){
       const zone=seatZoneOf(sid);
