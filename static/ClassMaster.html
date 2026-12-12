@@ -225,6 +225,47 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       .student-pool,.seat-side{display:none}
       @page{size:A4 landscape;margin:10mm}
     }
+    @media(max-width:780px){
+      .content{padding:58px 10px 34px}
+      .page-head h2{font-size:26px}
+      .head-actions{width:100%;gap:6px}
+      .head-actions .btn{flex:1 1 auto;min-width:88px}
+      .tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
+      .seat-layout{grid-template-columns:1fr!important;gap:10px}
+      .student-pool{display:block!important;order:1;padding:10px;min-width:0;max-width:100%;overflow:hidden}
+      .seat-panel{order:2;padding:8px;min-width:0;overflow:hidden}
+      .seat-side{order:3;padding:12px}
+      .student-pool .card-title{margin-bottom:6px}
+      .student-pool .input{margin-bottom:6px}
+      .student-pool .pool-list{flex-direction:row;overflow-x:auto;max-height:none;gap:6px;padding-bottom:4px;width:100%;max-width:100%;min-width:0}
+      .student-pool .pool-student{flex:0 0 auto;min-width:92px;max-width:126px;justify-content:center;padding:6px;white-space:nowrap;overflow:hidden}
+      .student-pool .pool-student .mini-avatar{display:none}
+      .pool-tip{display:none}
+      .seat-mode-bar{gap:6px;padding:7px 8px}
+      .seat-mode-tip{flex:1 0 100%;font-size:10px;line-height:1.45}
+      .seat-mode-count{margin-left:0;font-size:10px;padding:2px 6px}
+      .seat-grid,.seat-group-titles{--seat-min:36px;gap:4px}
+      .seat-grid{overflow-x:auto;justify-content:start;padding-bottom:2px}
+      .seat-group-titles{justify-content:start}
+      .seat{aspect-ratio:auto;min-height:44px;border-radius:7px;padding:4px 1px 9px}
+      .seat .seat-name{font-size:10.5px;line-height:1.05;word-break:break-all}
+      .seat .seat-name.empty{font-size:9px}
+      .seat-num{font-size:6.5px;left:2px;top:1px}
+      .seat .seat-icons{left:2px;bottom:1px;font-size:8px;gap:1px;max-width:calc(100% - 14px)}
+      .student-pool .pool-dot{display:none}
+      .student-pool .pool-used-tag{font-size:9px;padding:0 2px;margin-left:0}
+      .seat .seat-icon.sex{display:none}
+      .seat .seat-rank{right:3px;bottom:1px;font-size:7.5px}
+      .seat .seat-del{display:none;width:14px;height:14px;font-size:10px;top:-4px;right:-4px}
+      .seat.seat-tapped .seat-del{display:flex}
+      .seat-actions{gap:5px}
+      .seat-actions .btn{font-size:10px;padding:7px 3px}
+      .group-banner-groups{display:block;width:100%}
+      .group-banner-groups-label{display:block;white-space:normal;line-height:1.35;margin-bottom:5px;font-size:10px}
+      .group-mode-list{width:100%;gap:4px}
+      .group-mode-group-btn{font-size:10px;padding:3px 6px}
+      .group-mode-group-btn small{font-size:9px}
+    }
 </style>
 </head>
 <body data-page-node-id="OVkGKndGcNsr63IJ6Cdm30">
@@ -429,7 +470,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const gender=i%2===0?"男":"女";
       const special=i===4?"近视":i===13?"单亲家庭":i===21?"心理关注":i===29?"低保家庭":"";
       const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i<10?SUBJECTS[(i-4)%6]+"课代表":"";
-      return {id:"stu-"+(i+1),name,gender,studentNo:"G2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"103"+String(i+1).padStart(3,"0"),birthday:"2010-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i]+"先生/女士",phone:"138****"+String(2100+i).slice(-4),address:"南州市青禾区知行路"+(18+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"学习小组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*7)%32)-12,attendance:96+(i%5),scores:SUBJECTS.map((_,s)=>scoreFor(i,s,2))};
+      return {id:"stu-"+(i+1),name,gender,studentNo:"G2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"103"+String(i+1).padStart(3,"0"),birthday:"2010-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i]+"先生/女士",phone:"138****"+String(2100+i).slice(-4),address:"南州市青禾区知行路"+(18+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*7)%32)-12,attendance:96+(i%5),scores:SUBJECTS.map((_,s)=>scoreFor(i,s,2))};
     });
     const seedExamScores=event=>Object.fromEntries(NAMES.map((_,i)=>["stu-"+(i+1),SUBJECTS.map((__,s)=>scoreFor(i,s,event))]));
     const seedExams=()=>[
@@ -442,7 +483,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const gender=i%2===0?"男":"女";
       const special=i===5?"近视":i===17?"单亲家庭":i===28?"心理关注":i===41?"低保家庭":i===52?"体质偏弱":"";
       const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i===4?"生活委员":i<19?SUBJECTS[i-5]+"课代表":"";
-      return {id:"stu-h2-"+(i+1),name,gender,studentNo:"G2025"+String(i+1).padStart(3,"0"),schoolNo:"202522"+String(i+1).padStart(3,"0"),examNo:"20"+String(i+1).padStart(4,"0"),birthday:"2009-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i]+"先生/女士",phone:"139****"+String(4200+i).slice(-4),address:"南州市青禾区知行路"+(120+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"学习小组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*11)%34)-14,attendance:95+(i%6),scores:SUBJECTS.map((_,s)=>scoreHS(i,s,2))};
+      return {id:"stu-h2-"+(i+1),name,gender,studentNo:"G2025"+String(i+1).padStart(3,"0"),schoolNo:"202522"+String(i+1).padStart(3,"0"),examNo:"20"+String(i+1).padStart(4,"0"),birthday:"2009-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i]+"先生/女士",phone:"139****"+String(4200+i).slice(-4),address:"南州市青禾区知行路"+(120+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*11)%34)-14,attendance:95+(i%6),scores:SUBJECTS.map((_,s)=>scoreHS(i,s,2))};
     });
     function buildHSExam(id,name,date,type,note,event){
       const subjects=SUBJECTS.slice(),scores={},rawScores={},scaledScores={},studentMeta={},ids=HS_NAMES.map((_,i)=>"stu-h2-"+(i+1));
@@ -476,7 +517,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const gender=i%2===0?"男":"女";
       const special=i===3?"近视":i===11?"单亲家庭":i===19?"过敏体质":i===27?"低保家庭":"";
       const clsRole=i===0?"班长":i===1?"副班长":i===2?"学习委员":i===3?"体育委员":i===4?"劳动委员":i<12?PRIMARY_SUBJECTS[(i-5)%5]+"课代表":"";
-      return {id:"stu-p1-"+(i+1),name,gender,studentNo:"P2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"P10"+String(i+1).padStart(3,"0"),birthday:"2015-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i%SURNAMES.length]+"女士",phone:"135****"+String(1600+i).slice(-4),address:"南州市青禾区知行路"+(60+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/6)+1)+"小组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*5)%26)-10,attendance:97+(i%4),scores:PRIMARY_SUBJECTS.slice(0,3).map((_,s2)=>scorePrimary(i,s2,1))};
+      return {id:"stu-p1-"+(i+1),name,gender,studentNo:"P2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"P10"+String(i+1).padStart(3,"0"),birthday:"2015-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i%SURNAMES.length]+"女士",phone:"135****"+String(1600+i).slice(-4),address:"南州市青禾区知行路"+(60+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/6)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*5)%26)-10,attendance:97+(i%4),scores:PRIMARY_SUBJECTS.slice(0,3).map((_,s2)=>scorePrimary(i,s2,1))};
     });
     function buildPrimaryExam(id,name,date,type,note,event){
       const subjects=PRIMARY_SUBJECTS.slice(0,3),scores={},rawScores={},studentMeta={};
@@ -2003,13 +2044,13 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     /* ===== 学习小组：可编辑调整 + 按人数自动重排 ===== */
     function groupSize(){return Math.max(1,Math.min(30,Number(state.groupConfig&&state.groupConfig.size)||5))}
-    function groupNames(){const count=Math.max(1,Math.ceil(state.students.length/groupSize()));return Array.from({length:count},(_,i)=>"第"+(i+1)+"学习小组")}
+    function groupNames(){const count=Math.max(1,Math.ceil(state.students.length/groupSize()));return Array.from({length:count},(_,i)=>"第"+(i+1)+"组")}
     function normalizeStudentGroupNames(){
       let changed=0;
       if(!Array.isArray(state.students))return changed;
       state.students.forEach(s=>{
-        const raw=String(s.group||"").trim(),hit=raw.match(/^(?:第)?(\d+)小?组$/);
-        if(hit){s.group="第"+hit[1]+"学习小组";changed++}
+        const raw=String(s.group||"").trim(),hit=raw.match(/^(?:第)?(\d+)(?:学习)?小?组$/);
+        if(hit&&s.group!=="第"+hit[1]+"组"){s.group="第"+hit[1]+"组";changed++}
       });
       return changed;
     }
@@ -2043,7 +2084,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       state.groupConfig=Object.assign({},state.groupConfig||{},{size:n});
       const total=state.students.length;
       if(!total){save();renderPage();return}
-      const count=Math.max(1,Math.ceil(total/n)),names=Array.from({length:count},(_,i)=>"第"+(i+1)+"学习小组");
+      const count=Math.max(1,Math.ceil(total/n)),names=Array.from({length:count},(_,i)=>"第"+(i+1)+"组");
       const male=state.students.filter(s=>s.gender!=="女").sort((a,b)=>avgScore(b)-avgScore(a));
       const female=state.students.filter(s=>s.gender==="女").sort((a,b)=>avgScore(b)-avgScore(a));
       const pool=[];let mi=0,fi=0;const startWithMale=Math.random()<0.5;
@@ -2281,7 +2322,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const parts=[],lineOf=[];
       let line=1;
       for(let pc=0;pc<cols;pc++){
-        lineOf[pc]=line;parts.push("minmax(58px,100px)");line++;
+        lineOf[pc]=line;parts.push("minmax(var(--seat-min,58px),100px)");line++;
         const hit=list.find(a=>a.afterCol===pc+1);
         if(hit){parts.push(hit.width+"px");line++}
       }
@@ -2463,7 +2504,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function addSeatGroupFromMode(){
       if(!SEAT_GROUP_SELECTED.size)return toast("先在座位表点选学生，再新建分组");
-      const raw=prompt("新小组名称", "第"+(groupNames().length+1)+"学习小组");
+      const raw=prompt("新小组名称", "第"+(groupNames().length+1)+"组");
       if(raw===null)return;
       const name=String(raw).trim();if(!name)return;
       let moved=0;state.students.forEach(s=>{if(SEAT_GROUP_SELECTED.has(s.id)){s.group=name;moved++}});
@@ -2494,7 +2535,6 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         <div class="seat-actions"><button class="btn" onclick="openSeatZones()">⚙ 设置区域倾向/避开</button><button class="btn" onclick="fixSeatZones()">◎ 一键修复区域</button></div>
         <div class="section-label">分组</div>
         <p class="seat-zone-bad-hint" style="margin:0 0 6px">座位底色相同 = 同一学习小组（姓名下方可核对小组）；聚座时未分组学生排到剩余座位。</p>
-        <button class="btn primary span2" onclick="setSeatMode('group')">👥 分组模式（座位点选调组）</button>
         <div class="seat-actions"><button class="btn" onclick="arrangeGroupCompact()">按学习小组聚座</button><button class="btn" onclick="balanceGroupsByRank()">按成绩均衡分组</button><button class="btn" onclick="rotateGroupSeats()">组间轮换一组</button><button class="btn" onclick="rotateGroupSeats(-1)">组间回退一组</button></div>
         <div class="section-label">标签</div>
         <div class="seat-actions"><button class="btn" onclick="openSeatTags()">⚙ 学生角标设置</button></div>
@@ -2896,7 +2936,7 @@ function seatIndexOf(index, cols) {
       if(raw===null)return;
       const count=Math.max(1,Math.min(total,Math.floor(Number(raw))||suggested));
       state.groupConfig=Object.assign({},state.groupConfig||{},{size:Math.max(1,Math.ceil(total/count))});
-      const names=Array.from({length:count},(_,i)=>"第"+(i+1)+"学习小组");
+      const names=Array.from({length:count},(_,i)=>"第"+(i+1)+"组");
       pushSeatUndo();
       const list=state.students.slice().sort((a,b)=>seatRankTotal(b)-seatRankTotal(a));
       const buckets=Array.from({length:count},()=>[]);
@@ -2906,7 +2946,7 @@ function seatIndexOf(index, cols) {
         buckets[target].push(student);
       });
       buckets.forEach((bucket,index)=>{
-        const label=names[index]||("第"+(index+1)+"学习小组");
+        const label=names[index]||("第"+(index+1)+"组");
         bucket.forEach(student=>{student.group=label});
       });
       const layout=applyGroupSeatLayout();
@@ -3068,7 +3108,7 @@ function seatIndexOf(index, cols) {
     function seatRows(config=state.seatConfig){return config.mode==="single"?Number(config.singleRows):Number(config.rows)}
     function seatCapacity(config=state.seatConfig){return seatCols(config)*seatRows(config)}
     function seatVisualIndex(pr,pc,config=state.seatConfig){const cols=seatCols(config),rows=seatRows(config),lr=config.podium==="bottom"?rows-1-pr:pr,lc=config.flipH?cols-1-pc:pc;return lr*cols+lc}
-    function seatGroupTrack(config=state.seatConfig,cols=seatCols(config)){if(config.mode==="single")return `repeat(${cols},minmax(58px,100px))`;const per=Math.max(1,Number(config.colsPerGroup)||1),group=Array(per).fill("minmax(58px,100px)").join(" ")+" 7px";return Array.from({length:Math.max(1,Number(config.groups)||1)},()=>group).join(" ").replace(/ 7px$/,"")}
+    function seatGroupTrack(config=state.seatConfig,cols=seatCols(config)){if(config.mode==="single")return `repeat(${cols},minmax(var(--seat-min,58px),100px))`;const per=Math.max(1,Number(config.colsPerGroup)||1),group=Array(per).fill("minmax(var(--seat-min,58px),100px)").join(" ")+" 7px";return Array.from({length:Math.max(1,Number(config.groups)||1)},()=>group).join(" ").replace(/ 7px$/,"")}
     function seatColLine(pc,config=state.seatConfig){const per=Math.max(1,Number(config.colsPerGroup)||1);return config.mode==="single"?pc+1:pc+Math.floor(pc/per)+1}
     function normalizeSeatOrder(config=state.seatConfig){const cap=seatCapacity(config),ids=state.seatOrder.filter(Boolean);if(ids.length>cap)return false;state.seatOrder=[...ids,...Array(cap-ids.length).fill(null)];return true}
     function seatDragStart(e,i){dragSeatIndex=i;e.dataTransfer.setData("text/plain","seat:"+i)}
