@@ -784,8 +784,14 @@
     }
     function currentModuleTools(){return state.moduleTools[state.page]||(state.moduleTools[state.page]=[])}
     function findModuleTool(id){return currentModuleTools().find(x=>x.id===id)}
+    function isStudentModuleField(field){return ["学生","关联学生","责任学生"].includes(cleanCell(field?.label||""))}
+    function moduleValueDisplay(field,value){
+      if(value===undefined||value===null||value==="")return "";
+      if(isStudentModuleField(field)){const hit=state.students.find(x=>x.id===value||x.name===value);return hit?hit.name:String(value)}
+      return String(value);
+    }
     function moduleEntryText(tool,entry,limit=3){
-      return tool.fields.map(field=>{const value=entry.values?.[field.id];return value!==undefined&&value!==""?field.label+"："+value:""}).filter(Boolean).slice(0,limit).join(" · ")||"空记录";
+      return tool.fields.map(field=>{const value=moduleValueDisplay(field,entry.values?.[field.id]);return value!==""?field.label+"："+value:""}).filter(Boolean).slice(0,limit).join(" · ")||"空记录";
     }
     function moduleToolSummary(tool){
       const entries=tool.entries||[];
@@ -877,7 +883,7 @@
     }
     function buildModuleFields(labels,type,base=[]){return labels.map((label,i)=>{const old=base[i];return {id:old?.id||"field-"+Date.now()+"-"+i,label,type:old?.type||inferModuleFieldType(label,type,i),options:old?.options||[]}})}
     function renderModuleInput(field,i,current){
-      const id="moduleEntry"+i,studentField=["学生","关联学生","责任学生"].includes(field.label)&&state.students.length,dormField=field.label==="宿舍",subjectField=field.label==="学科";
+      const id="moduleEntry"+i,studentField=isStudentModuleField(field)&&state.students.length,dormField=field.label==="宿舍",subjectField=field.label==="学科";
       const cur=current==null?"":String(current);
       if(field.type==="select")return `<select class="select" id="${id}">${(field.options||[]).map(x=>`<option ${String(x)===cur?"selected":""}>${escapeHtml(x)}</option>`).join("")}</select>`;
       if(studentField)return studentSearchBox(id,{selectedId:cur});
@@ -910,7 +916,7 @@
       openModal("数据管理 · "+tool.title,`<div class="filterbar"><span class="badge green">${MODULE_TYPE_LABELS[tool.type]}</span><span class="badge">${tool.entries.length} 条数据</span><button class="btn sm" style="margin-left:auto" onclick="exportModuleTool('${tool.id}')">导出 Excel</button></div>${moduleTrackerStatsHtml(tool)}<div class="module-manage-list">${tool.entries.map(entry=>`<div class="module-manage-row ${entry.done?"done":""}"><div class="module-manage-row-head"><div><strong>${tool.type==="checklist"?(entry.done?"✓ 已完成":"○ 待完成"):"记录"}</strong> <small style="color:var(--muted)">${escapeHtml(entry.createdAt||"")}</small></div><div>${tool.type==="checklist"?`<button class="btn sm" onclick="toggleModuleEntry('${tool.id}','${entry.id}',true)">${entry.done?"恢复":"完成"}</button> `:""}<button class="btn sm" onclick="editModuleEntry('${tool.id}','${entry.id}')">编辑</button> <button class="btn sm danger" onclick="deleteModuleEntry('${tool.id}','${entry.id}')">删除</button></div></div><p>${escapeHtml(moduleEntryText(tool,entry,tool.fields.length))}</p></div>`).join("")||'<div class="empty">还没有数据，请先使用这个功能录入内容。</div>'}</div>`,"关闭",closeModal);
     }
     function exportModuleTool(id){
-      const tool=findModuleTool(id);if(!tool)return;const rows=[[...(tool.type==="checklist"?["状态"]:[]),"录入时间",...tool.fields.map(x=>x.label)],...tool.entries.map(entry=>[...(tool.type==="checklist"?[entry.done?"已完成":"待完成"]:[]),entry.createdAt||"",...tool.fields.map(field=>entry.values?.[field.id]??"")])];
+      const tool=findModuleTool(id);if(!tool)return;const rows=[[...(tool.type==="checklist"?["状态"]:[]),"录入时间",...tool.fields.map(x=>x.label)],...tool.entries.map(entry=>[...(tool.type==="checklist"?[entry.done?"已完成":"待完成"]:[]),entry.createdAt||"",...tool.fields.map(field=>moduleValueDisplay(field,entry.values?.[field.id]))])];
       if(typeof XLSX!=="undefined"){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=rows[0].map(()=>({wch:18}));XLSX.utils.book_append_sheet(wb,ws,"自定义功能");XLSX.writeFile(wb,safeExportName(state.classInfo.name+"-"+tool.title)+".xlsx");toast("自定义功能数据已导出");return}
       downloadBlob(`<html><body>${tableHTML(rows[0],rows.slice(1))}</body></html>`,"application/vnd.ms-excel",safeExportName(tool.title)+".xls");
     }
