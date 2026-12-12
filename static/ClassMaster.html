@@ -217,13 +217,24 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     .seat-zone-cell.on.prefer{background:#e5f1ed;border-color:#2f6f5e;color:#1f5245;font-weight:600}
     .seat-zone-cell.on.avoid{background:#fdecec;border-color:#c25b5b;color:#8f2f2f;font-weight:600}
     @media print{
+      html,body{margin:0!important;padding:0!important;background:#fff!important}
       body *{visibility:hidden}
       .seat-panel,.seat-panel *{visibility:visible}
-      .seat-panel{position:absolute;left:0;top:0;width:100%;padding:0}
+      .seat-panel{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-height:194mm;overflow:hidden;padding:0!important;background:#fff!important}
       .seat-layout{display:block}
-      .seat-del{display:none!important}
-      .student-pool,.seat-side{display:none}
-      @page{size:A4 landscape;margin:10mm}
+      .seat-mode-bar,.seat-mode-banner,.seat-mode-note,.seat-del,.student-pool,.seat-side{display:none!important}
+      .seat-panel .card-title,.seat-panel h3,.seat-panel .page-head{display:none!important}
+      .podium{padding:1.2mm 0!important;font-size:12pt!important;margin:0 0 1.5mm!important;border-radius:2mm!important}
+      .seat-group-titles{gap:1mm!important;margin-bottom:1mm!important}
+      .seat-group-title{font-size:9pt!important;padding:.8mm 0!important;border-radius:1.5mm!important}
+      .seat-grid{--seat-min:0!important;gap:1mm!important;grid-auto-rows:19mm!important;justify-content:center!important;overflow:visible!important}
+      .seat{aspect-ratio:auto!important;height:19mm!important;min-height:0!important;padding:1mm .5mm 3mm!important;border-radius:1.5mm!important;break-inside:avoid!important}
+      .seat .seat-name{font-size:11pt!important;line-height:1.02!important}
+      .seat .seat-name.empty{font-size:9pt!important}
+      .seat-num{font-size:5.5pt!important;left:1mm!important;top:.5mm!important}
+      .seat .seat-icons{font-size:7pt!important;left:1mm!important;bottom:.5mm!important;max-width:calc(100% - 8mm)!important}
+      .seat .seat-rank{font-size:7pt!important;right:1mm!important;bottom:.5mm!important}
+      @page{size:A4 landscape;margin:8mm}
     }
     @media(max-width:780px){
       .content{padding:58px 10px 34px}
@@ -2322,7 +2333,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const parts=[],lineOf=[];
       let line=1;
       for(let pc=0;pc<cols;pc++){
-        lineOf[pc]=line;parts.push("minmax(var(--seat-min,58px),100px)");line++;
+        lineOf[pc]=line;parts.push("minmax(var(--seat-min,58px),var(--seat-max,100px))");line++;
         const hit=list.find(a=>a.afterCol===pc+1);
         if(hit){parts.push(hit.width+"px");line++}
       }
@@ -2463,17 +2474,18 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function seatBoardHtml(){
       const cfg=state.seatConfig,cols=seatCols(),rows=seatRows(),L=seatGridLayout(cfg);
+      const seatMax=Math.max(16,Math.floor((279-(cols-1))/cols));
       const sg=cfg.mode==="small"?seatSmallGroups(cfg):null,parts=sg?sg.parts:0;
       const ranks=seatRankMap();
       const per=Math.max(1,Number(cfg.colsPerGroup)||1);
-      const titles=cfg.mode==="single"?"":`<div class="seat-group-titles" style="grid-template-columns:${L.template}">${Array.from({length:Math.max(1,Number(cfg.groups)||1)},(_,g)=>{const start=g*per,end=Math.min(cols-1,g*per+per-1);const sizes=cfg.mode==="small"?(()=>{const sgs=seatSmallGroups(cfg);return " · "+sgs.sizes.map((n,i)=>["A","B","C"][i]+n+"人").join("/")+"小组"})():"";return `<div class="seat-group-title" style="grid-column:${L.lineOf[start]} / span ${L.spanOf(start,end)}">第${cfg.flipH?cfg.groups-g:g+1}大组${sizes}</div>`}).join("")}</div>`;
+      const titles=cfg.mode==="single"?"":`<div class="seat-group-titles" style="grid-template-columns:${L.template};--seat-max:${seatMax}mm">${Array.from({length:Math.max(1,Number(cfg.groups)||1)},(_,g)=>{const start=g*per,end=Math.min(cols-1,g*per+per-1);const sizes=cfg.mode==="small"?(()=>{const sgs=seatSmallGroups(cfg);return " · "+sgs.sizes.map((n,i)=>["A","B","C"][i]+n+"人").join("/")+"小组"})():"";return `<div class="seat-group-title" style="grid-column:${L.lineOf[start]} / span ${L.spanOf(start,end)}">第${cfg.flipH?cfg.groups-g:g+1}大组${sizes}</div>`}).join("")}</div>`;
       const cells=Array.from({length:rows},(_,pr)=>Array.from({length:cols},(_,pc)=>{
         const idx=seatVisualIndex(pr,pc),id=state.seatOrder[idx],s=state.students.find(x=>x.id===id);
         const lr=Math.floor(idx/cols),lc=idx%cols,g=Math.floor(lc/(cfg.colsPerGroup||1));
         const sub=sg&&sg.map.has(idx)?sg.map.get(idx):-1,subName=sub>=0?["A","B","C"][sub]:"";
         const rank=s?ranks[id]:0;
         const modeClass=seatMode==="group"?(SEAT_GROUP_SELECTED.has(id)?"group-selected":(SEAT_GROUP_FOCUS&&s&&s.group===SEAT_GROUP_FOCUS?"group-highlight":"")):seatMode==="checkin"&&s?(s.seatChecked?"checked-in":"not-checked-in"):"";return `<div class="seat ${s?"occupied group-tone-"+seatGroupTone(s):""} ${modeClass} ${sub>=0?"small-"+subName.toLowerCase():""} ${tapSeatIndex===idx?"seat-tapped":""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${s&&seatMode==="normal"}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondragenter="seatDragEnter(event)" ondragleave="seatDragLeave(event)" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})" title="${s?escapeHtml(seatSeatTip(s)):"空座"}"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<span class="seat-name">${escapeHtml(s.name)}</span>${seatIconsHtml(s)}${rank?`<span class="seat-rank" title="本次考试班级第 ${rank} 名">${rank}</span>`:""}<button class="seat-del" title="移出座位（回到未排座）" onclick="event.stopPropagation();seatUnassign(${idx})">×</button>`:`<span class="seat-name empty">${poolTapId?"点此安排":"空"}</span>`}</div>`}).join("")).join("");
-      return `${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""} mode-${seatMode}" style="grid-template-columns:${L.template}">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中学生，点击任意座位完成安排</div>':tapSeatIndex!==null?'<div class="seat-mode-note">已选中一个座位，再点另一个座位即可对调</div>':'<div class="seat-mode-note">拖座位可换位 · 拖到左侧名单或点 hover 出现的 × 可移出座位</div>'}`;
+      return `${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""} mode-${seatMode}" style="grid-template-columns:${L.template};--seat-max:${seatMax}mm">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中学生，点击任意座位完成安排</div>':tapSeatIndex!==null?'<div class="seat-mode-note">已选中一个座位，再点另一个座位即可对调</div>':'<div class="seat-mode-note">拖座位可换位 · 拖到左侧名单或点 hover 出现的 × 可移出座位</div>'}`;
     }
     function setSeatMode(mode){
       if(["normal","checkin","group"].indexOf(mode)<0)mode="normal";
@@ -3108,7 +3120,7 @@ function seatIndexOf(index, cols) {
     function seatRows(config=state.seatConfig){return config.mode==="single"?Number(config.singleRows):Number(config.rows)}
     function seatCapacity(config=state.seatConfig){return seatCols(config)*seatRows(config)}
     function seatVisualIndex(pr,pc,config=state.seatConfig){const cols=seatCols(config),rows=seatRows(config),lr=config.podium==="bottom"?rows-1-pr:pr,lc=config.flipH?cols-1-pc:pc;return lr*cols+lc}
-    function seatGroupTrack(config=state.seatConfig,cols=seatCols(config)){if(config.mode==="single")return `repeat(${cols},minmax(var(--seat-min,58px),100px))`;const per=Math.max(1,Number(config.colsPerGroup)||1),group=Array(per).fill("minmax(var(--seat-min,58px),100px)").join(" ")+" 7px";return Array.from({length:Math.max(1,Number(config.groups)||1)},()=>group).join(" ").replace(/ 7px$/,"")}
+    function seatGroupTrack(config=state.seatConfig,cols=seatCols(config)){if(config.mode==="single")return `repeat(${cols},minmax(var(--seat-min,58px),var(--seat-max,100px)))`;const per=Math.max(1,Number(config.colsPerGroup)||1),group=Array(per).fill("minmax(var(--seat-min,58px),var(--seat-max,100px))").join(" ")+" 7px";return Array.from({length:Math.max(1,Number(config.groups)||1)},()=>group).join(" ").replace(/ 7px$/,"")}
     function seatColLine(pc,config=state.seatConfig){const per=Math.max(1,Number(config.colsPerGroup)||1);return config.mode==="single"?pc+1:pc+Math.floor(pc/per)+1}
     function normalizeSeatOrder(config=state.seatConfig){const cap=seatCapacity(config),ids=state.seatOrder.filter(Boolean);if(ids.length>cap)return false;state.seatOrder=[...ids,...Array(cap-ids.length).fill(null)];return true}
     function seatDragStart(e,i){dragSeatIndex=i;e.dataTransfer.setData("text/plain","seat:"+i)}
@@ -3798,104 +3810,141 @@ function aiModel() {
 /* ---------- 脱敏：姓名 → S01，回填只在本机 ---------- */
 
 function aiMaskSession() {
-
-  const forward = new Map(), back = new Map();
-
+  const forward = new Map(), back = new Map(), entries = [], deleted = {}, used = new Set();
+  const add = (raw, code, type, owner) => {
+    const value = String(raw || "").trim();
+    if (!value || forward.has(value) || back.has(code)) return false;
+    forward.set(value, code); back.set(code, value);
+    entries.push({ type, code, value, owner: owner || "" });
+    return true;
+  };
   (state.students || []).forEach((student, index) => {
-
-    const code = "S" + String(index + 1).padStart(2, "0");
-
-    if (student.name && String(student.name).trim().length >= 2) {
-
-      forward.set(String(student.name).trim(), code);
-
-      back.set(code, String(student.name).trim());
-
-    }
-
+    const no = String(index + 1).padStart(2, "0");
+    const owner = student.name ? String(student.name).trim() : "";
+    add(owner, "S" + no, "姓名", owner);
+    add(student.studentNo, "N" + no, "学号", owner);
+    add(student.examNo, "E" + no, "考号", owner);
+    add(student.idCard, "I" + no, "身份证号", owner);
+    add(student.phone, "P" + no, "手机号", owner);
+    add(student.guardian, "G" + no, "家长姓名", owner);
+    add(student.address, "A" + no, "家庭住址", owner);
   });
+  return { forward, back, entries, deleted, used, classId: state.activeClassId || "" };
+}
 
-  return { forward, back };
+function aiEnsureMask() {
+  if (!aiMask || (aiMask.classId && aiMask.classId !== (state.activeClassId || ""))) aiMask = aiMaskSession();
+  return aiMask;
+}
 
+function aiMaskEnsure(raw, type, prefix) {
+  const mask = aiEnsureMask();
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  if (mask.back.has(value)) return value;
+  if (mask.forward.has(value)) return mask.forward.get(value);
+  let n = 1, code = "";
+  do { code = prefix + String(n++).padStart(2, "0"); } while (mask.back.has(code));
+  mask.forward.set(value, code); mask.back.set(code, value);
+  mask.entries.push({ type, code, value, owner: "" });
+  return code;
+}
+
+function aiNoteDeleted(type) {
+  const mask = aiEnsureMask();
+  mask.deleted[type] = (mask.deleted[type] || 0) + 1;
 }
 
 function aiMaskText(text) {
-
   if (text === null || text === undefined) return text;
-
-  if (!aiMask) aiMask = aiMaskSession();
-
+  const mask = aiEnsureMask();
   let out = String(text);
+  const hasName = mask.entries.some(entry => entry.type === "姓名" && entry.value && out.includes(entry.value));
+  const useEntry = entry => {
+    out = out.split(entry.value).join(entry.code);
+    mask.used.add(entry.code);
+  };
+  const dropEntry = entry => {
+    out = out.split(entry.value).join("[" + entry.type + "已删除]");
+    aiNoteDeleted(entry.type);
+  };
 
-  [...aiMask.forward.entries()].sort((a, b) => b[0].length - a[0].length).forEach(([name, code]) => {
+  mask.entries.filter(entry => entry.type === "姓名" && entry.value && out.includes(entry.value))
+    .sort((a, b) => b.value.length - a.value.length).forEach(useEntry);
 
-    if (name.length >= 2) out = out.split(name).join(code);
-
+  ["学号", "考号", "身份证号", "手机号", "家长姓名", "家庭住址"].forEach(type => {
+    mask.entries.filter(entry => entry.type === type && entry.value && out.includes(entry.value))
+      .sort((a, b) => b.value.length - a.value.length)
+      .forEach(entry => hasName ? dropEntry(entry) : useEntry(entry));
   });
 
-  (state.students || []).forEach(student => {
-
-    const no = String(student.studentNo || "").trim();
-
-    if (no.length >= 4) out = out.split(no).join("<学号>");
-
+  out = out.replace(/\b\d{17}[\dXx]\b/g, value => {
+    if (hasName) { aiNoteDeleted("身份证号"); return "[身份证号已删除]"; }
+    const code = aiMaskEnsure(value, "身份证号", "I"); mask.used.add(code); return code;
   });
-
-  out = out.replace(/1[3-9]\d{9}/g, "<手机号>")
-
-    .replace(/\b\d{17}[\dXx]\b/g, "<身份证>")
-
-    .replace(/(家庭住址|住址|现住址)\s*[:：]?\s*[^\s，。,;；]{2,40}/g, "$1：<已隐去>");
-
+  out = out.replace(/\b1[3-9]\d{9}\b/g, value => {
+    if (hasName) { aiNoteDeleted("手机号"); return "[手机号已删除]"; }
+    const code = aiMaskEnsure(value, "手机号", "P"); mask.used.add(code); return code;
+  });
+  out = out.replace(/((?:家庭住址|现住址|住址)\s*(?:[:：]\s*|\s+))([^\s，。,;；"'“”\\]{2,40})/g, (all, label, value) => {
+    if (!value || value.charAt(0) === "[") return all;
+    if (hasName) { aiNoteDeleted("家庭住址"); return label + "[家庭住址已删除]"; }
+    const code = aiMaskEnsure(value, "家庭住址", "A"); mask.used.add(code); return label + code;
+  });
   return out;
-
 }
 
 function aiUnmaskText(text) {
-
-  if (!aiMask) aiMask = aiMaskSession();
-
+  if (!aiMask) return String(text === null || text === undefined ? "" : text);
   let out = String(text || "");
-
-  [...aiMask.back.entries()].sort((a, b) => b[0].length - a[0].length).forEach(([code, name]) => {
-
-    out = out.split(code).join(name);
-
-  });
-
+  [...aiMask.back.entries()].sort((a, b) => b[0].length - a[0].length)
+    .forEach(([code, value]) => { out = out.split(code).join(value); });
   return out;
-
 }
 
+function aiUnmaskDeep(value) {
+  if (typeof value === "string") return aiUnmaskText(value);
+  if (Array.isArray(value)) return value.map(aiUnmaskDeep);
+  if (value && typeof value === "object") {
+    const out = {};
+    Object.keys(value).forEach(key => { out[key] = aiUnmaskDeep(value[key]); });
+    return out;
+  }
+  return value;
+}
 
+function aiMaskPreviewValue(entry) {
+  const value = String(entry.value || "");
+  if (entry.type === "身份证号") return value.slice(0, 3) + "****" + value.slice(-4);
+  if (entry.type === "手机号") return value.slice(0, 3) + "****" + value.slice(-4);
+  if (entry.type === "家长姓名") return value.slice(0, 1) + "*";
+  if (entry.type === "家庭住址") return value.slice(0, 6) + "…";
+  return value;
+}
 
 /* ---------- 敏感信息扫描（发送前最后一道闸） ---------- */
-
 function aiScanSensitive(text) {
-
-  const hits = [], value = String(text || "");
-
-  const note = (type, sample) => hits.push({ type, sample: String(sample).slice(0, 18) });
-
-  let rest = value;
-
-  (value.match(/\b\d{17}[\dXx]\b/g) || []).forEach(v => { note("身份证号", v); rest = rest.split(v).join(" "); });
-
-  (rest.match(/1[3-9]\d{9}/g) || []).forEach(v => note("手机号", v));
-
-  (state.students || []).forEach(student => {
-
-    const name = String(student.name || "").trim();
-
-    if (name.length >= 2 && value.includes(name)) note("学生真实姓名", name);
-
+  const hits = [], value = String(text || ""), seen = new Set();
+  const note = (type, sample) => {
+    const key = type + "|" + String(sample).slice(0, 30);
+    if (seen.has(key)) return;
+    seen.add(key); hits.push({ type, sample: String(sample).slice(0, 18) });
+  };
+  (value.match(/\b\d{17}[\dXx]\b/g) || []).forEach(v => note("身份证号", v));
+  (value.match(/\b1[3-9]\d{9}\b/g) || []).forEach(v => note("手机号", v));
+  value.replace(/((?:家庭住址|现住址|住址)\s*(?:[:：]\s*|\s+))([^\s，。,;；"'“”\\]{2,40})/g, (all, label, addr) => {
+    if (addr && addr.charAt(0) !== "[") note("家庭住址", addr);
+    return all;
   });
-
+  (state.students || []).forEach(student => {
+    const checks = [["学生真实姓名", student.name], ["学号", student.studentNo], ["考号", student.examNo], ["身份证号", student.idCard], ["手机号", student.phone], ["家长姓名", student.guardian], ["家庭住址", student.address]];
+    checks.forEach(([type, raw]) => {
+      const val = String(raw || "").trim();
+      if (val.length >= (type === "学生真实姓名" ? 2 : 4) && value.includes(val)) note(type, val);
+    });
+  });
   return hits;
-
 }
-
-
 
 /* ---------- 工具（P1 只读） ---------- */
 
@@ -3908,20 +3957,19 @@ function aiFindStudent(keyword) {
   if (!key) return null;
 
   const list = aiToolStudents();
+  const rawKey = aiUnmaskText(key).trim();
 
   for (let i = 0; i < list.length; i++) {
 
     const student = list[i];
 
-    if (String(student.name) === key || String(student.id) === key) return student;
-
     const code = "S" + String(i + 1).padStart(2, "0");
-
-    if (code === key) return student;
+    const fields = [student.name, student.id, code, student.studentNo, student.examNo, student.phone, student.guardian, student.address];
+    if (fields.some(value => String(value || "").trim() === key)) return student;
 
   }
 
-  return list.find(student => String(student.name || "").includes(key)) || null;
+  return list.find(student => [student.name, student.studentNo, student.examNo, student.phone].some(value => String(value || "").includes(rawKey))) || null;
 
 }
 
@@ -3995,9 +4043,9 @@ const AI_TOOLS = [
 
         }
 
-        return { code, gender: student.gender, group: student.group || "", total, rank, name: student.name };
+        return { code, gender: student.gender, group: student.group || "", total, rank, name: student.name, studentNo: student.studentNo || "", examNo: student.examNo || "", phone: student.phone || "", guardian: student.guardian || "", address: student.address || "" };
 
-      }).filter(item => !keyword || item.code === keyword || String(item.name).includes(keyword));
+      }).filter(item => { const raw = aiUnmaskText(keyword).trim(); return !keyword || item.code === keyword || [item.name, item.studentNo, item.examNo, item.phone, item.guardian, item.address].some(value => String(value || "").includes(raw)); });
 
       return { count: list.length, students: list.slice(0, 20) };
 
@@ -4135,7 +4183,9 @@ function aiRunTool(name, args) {
 
   try {
 
-    const raw = tool.run(args || {});
+    const realArgs = aiUnmaskDeep(args || {});
+    if (tool.write && !confirm("AI 请求写入数据（已把编码换回真实值）：\n\n" + JSON.stringify(realArgs, null, 2) + "\n\n确认写入？")) return { cancelled: true, message: "用户取消了写入" };
+    const raw = tool.run(realArgs);
 
     if (aiSettings.level === "minimal") {
 
@@ -4259,7 +4309,7 @@ function aiSystemPrompt() {
 
     "你是「班主任工作台」内的 AI 助手，服务对象是一位高中班主任。",
 
-    "规则：1) 学生只用编码表示（S01、S02…），不要追问真实姓名；2) 任何数字都必须调用工具获得，禁止自行计算或推测，拿不到就直说；",
+    "规则：1) 学生只用编码表示（S01、S02…；N/E/I/P/A/G 开头的是学号/考号/身份证/手机号/住址/家长代号），不要追问真实值；2) 任何数字都必须调用工具获得，禁止自行计算或推测，拿不到就直说；",
 
     "3) 回答简洁、可直接用于班级管理，避免空话；4) 不要输出与班主任工作无关的内容。",
 
@@ -4306,51 +4356,42 @@ function aiBuildPayload() {
 /* ---------- 发送前预览（强制） ---------- */
 
 function aiPreview(payload, onSend) {
-
-  const maskedNote = aiMask ? aiMask.forward.size : 0;
-
+  const mask = aiEnsureMask();
+  const entries = mask.entries || [];
+  const used = entries.filter(entry => mask.used && mask.used.has(entry.code));
+  const deleted = Object.entries(mask.deleted || {}).filter(([, count]) => count > 0);
+  const rows = used.slice(0, 24).map(entry => `<tr><td style="padding:3px 6px;border-bottom:1px solid #eee"><b>${escapeHtml(entry.code)}</b></td><td style="padding:3px 6px;border-bottom:1px solid #eee">${escapeHtml(entry.type)}</td><td style="padding:3px 6px;border-bottom:1px solid #eee">${escapeHtml(aiMaskPreviewValue(entry))}</td></tr>`).join("");
+  const deletedText = deleted.length ? `<p class="module-field-help" style="color:#8a5a1f">已删除：${deleted.map(([type, count]) => escapeHtml(type) + " × " + count).join("、")}</p>` : "";
+  const mapBox = rows ? `<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-size:12px;color:var(--pine)">查看本次映射（${used.length} 条，原值只在本机显示）</summary><div style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#f5f7f5"><th style="text-align:left;padding:4px 6px">编码</th><th style="text-align:left;padding:4px 6px">类型</th><th style="text-align:left;padding:4px 6px">本机原值</th></tr></thead><tbody>${rows}</tbody></table>${used.length > 24 ? `<div style="padding:4px 6px;font-size:10px;color:var(--muted)">仅显示前 24 条，其余映射保存在本机内存中。</div>` : ""}</div></details>` : "";
   const json = JSON.stringify(payload, null, 2);
-
-  openModal("发送前预览 · 数据已脱敏", `
-
-    <p class="module-field-help">以下内容即将发往 <b>${escapeHtml(aiModel().name)}</b>。姓名已替换为编码（本次共 ${maskedNote} 人），手机号、身份证、住址已移除。请确认后再发送。</p>
-
-    <div class="form-group full"><label>请求体（可编辑，发送前会重新扫描）</label>
-
-    <textarea class="input" id="aiPreviewBody" style="min-height:280px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.6">${escapeHtml(json)}</textarea></div>
-
+  openModal("发送前预览 · 已自动脱敏", `
+    <p class="module-field-help">以下是即将发往 <b>${escapeHtml(aiModel().name)}</b> 的内容。系统已自动处理：能删除的身份证号、手机号、住址、家长姓名直接删除；姓名、学号、考号等需要指代学生的内容换成编码。已生成映射 ${entries.length} 条，本次用到 ${used.length} 条，映射只保存在本机内存，不随请求发送。</p>
+    ${deletedText}
+    ${mapBox}
+    <div class="form-group full"><label>请求体（可编辑；发送时会再次自动脱敏并复查）</label>
+    <textarea class="input" id="aiPreviewBody" style="min-height:260px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.6">${escapeHtml(json)}</textarea></div>
     <p class="module-field-help" id="aiPreviewWarn"></p>
-
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
-
       <button class="btn sm" onclick="aiCancelPreview()">取消本次发送</button>
-
       <button class="btn sm" onclick="aiCopyPreview()">复制自查</button>
-
     </div>`, "发送", () => {
-
-    const body = el("aiPreviewBody").value;
-
-    let parsed;
-
-    try { parsed = JSON.parse(body); } catch (e) { return toast("JSON 格式有误，请检查后再发送"); }
-
-    if (!parsed.model || !Array.isArray(parsed.messages)) return toast("请求体缺少 model 或 messages");
-
-    const hits = aiScanSensitive(body);
-
-    if (hits.length) {
-
-      el("aiPreviewWarn").innerHTML = '<b style="color:#b45309">已拦截：</b>检测到 ' + hits.map(h => h.type + "（" + escapeHtml(h.sample) + "）").join("、") + "，请改为编码或删除后再发送。";
-
+    let body = el("aiPreviewBody").value;
+    const remasked = aiMaskText(body);
+    if (remasked !== body) {
+      el("aiPreviewBody").value = remasked;
+      el("aiPreviewWarn").innerHTML = '<b style="color:#b45309">已自动补脱敏：</b>请求体里又出现了可识别的敏感值，已按映射替换或删除。请再次核对后点击发送。';
       return;
-
     }
-
+    let parsed;
+    try { parsed = JSON.parse(body); } catch (e) { return toast("JSON 格式有误，请检查后再发送"); }
+    if (!parsed.model || !Array.isArray(parsed.messages)) return toast("请求体缺少 model 或 messages");
+    const hits = aiScanSensitive(body);
+    if (hits.length) {
+      el("aiPreviewWarn").innerHTML = '<b style="color:#b45309">已拦截：</b>仍检测到 ' + hits.map(h => escapeHtml(h.type) + "（" + escapeHtml(h.sample) + "）").join("、") + "，请检查对应字段。";
+      return;
+    }
     closeModal(); if (aiPreviewReject) aiPreviewReject = null; onSend(parsed);
-
   });
-
 }
 
 function aiCancelPreview() {
@@ -4501,17 +4542,11 @@ async function aiSend(text) {
 
   const input = String(text || "").trim(); if (!input) return;
 
-  if (!aiMask) aiMask = aiMaskSession();
+  aiEnsureMask();
 
-  const hits = aiScanSensitive(input);
+  const maskedInput = aiMaskText(input);
 
-  if (hits.length) {
-
-    return toast("检测到敏感信息（" + hits[0].type + "），请先脱敏或改用编码 " + [...aiMask.back.keys()].slice(0, 3).join("/"));
-
-  }
-
-  aiPushMessage({ role: "user", content: aiMaskText(input) });
+  aiPushMessage({ role: "user", content: maskedInput });
 
   aiBusy = true; renderPage();
 
@@ -4609,7 +4644,7 @@ function renderAiPage() {
 
   const levelText = { standard: "标准档：去身份、留数值", strict: "严格档：只发聚合统计", minimal: "最小必要档：逐项勾选字段" }[level];
 
-  const maskedCount = aiMask ? aiMask.forward.size : 0;
+  const maskedCount = aiMask ? (aiMask.entries || []).length : 0;
 
   const keyState = aiKeyMemory ? '<span class="badge green">已载入（仅本次会话）</span>' : '<span class="badge amber">未载入</span>';
 
@@ -4729,6 +4764,8 @@ function renderAiPage() {
 
 function aiChatHtml() {
 
+  if (!aiMask) aiEnsureMask();
+
   if (!aiChat.length) return '<div class="empty" style="padding:18px">还没有对话。建议先点“测试连接”，再问一句“本次考试班级概况”。</div>';
 
   return aiChat.filter(item => item.role !== "tool").map(item => {
@@ -4827,7 +4864,7 @@ function aiShowHelp() {
 
   openModal("AI 助手 · 使用说明", `<div style="font-size:12.5px;line-height:1.9">
 
-    <p><b>1. 数据怎么保护的</b><br>发出前，全部学生姓名会换成 S01、S02…，手机号、身份证、住址直接移除；模型看不到真名，回答里的编码会在你本机换回姓名。每次发送都会弹预览，你可以逐字检查、编辑，再发送。</p>
+    <p><b>1. 数据怎么保护的</b><br>发出前系统自动处理：能删除的身份证号、手机号、住址、家长姓名直接删除；姓名、学号、考号等需要指代学生的内容自动换成 S01、N01、E01…。映射由系统维护，只存在本机内存；预览里可核对原值与编码，确认后才发送。AI 返回的编码会在本机换回真实值，写回数据前还会反向映射并再次请你确认。</p>
 
     <p><b>2. 三档级别</b><br>标准档：去身份、留数值，适合日常；严格档：只发人数、均分这类聚合值；最小必要档：逐项勾选要发的字段，默认全不勾。</p>
 
