@@ -71,7 +71,7 @@
     .teacher-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.teacher{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:.16s}.teacher:hover{border-color:#83b8aa;background:var(--mint-2);transform:translateY(-1px)}.teacher strong{display:block;font-size:11px}.teacher small{font-size:9px;color:var(--muted)}
     .schedule-manager{display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#f4f3ed;border:1px solid var(--line);border-radius:9px;padding:5px 7px;margin-bottom:7px}.schedule-manager>span{font-size:10px;font-weight:700;color:#5a6c69}.schedule-manager .select{min-width:170px;padding:6px 8px}.schedule-manager .schedule-mini-select{min-width:92px;width:auto}.schedule-divider{width:1px;height:22px;background:var(--line);margin:0 2px}.schedule{display:grid;border:1px solid var(--line);border-radius:10px;overflow:auto;background:#fff;font-size:9px}.schedule>div{padding:3px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;min-width:72px}.schedule>div.last-col{border-right:0}.schedule .sh{background:#eeeae2;color:#59686a;font-weight:700}.schedule-slot{min-width:92px!important;padding:4px 3px!important}.schedule-slot strong{display:block;font-size:10px;line-height:1.2}.schedule-slot small{display:block;color:var(--muted);font-weight:400;font-size:8px;line-height:1.2;margin-top:2px}.course{border:0;width:100%;border-radius:5px;padding:4px 2px;background:#e8f3ef;color:#176b5b;min-height:24px;font-size:9px;line-height:1.1}.course.alt{background:#eeeaf7;color:#6b5c91}.course.reading{background:#fff0d9;color:#8a611f}.course.break{background:#e8edf6;color:#4d668e}
     .score-line{display:flex;align-items:center;gap:8px;font-size:10px;margin:9px 0}.score-line span:first-child{width:34px}.track{height:8px;flex:1;background:#ece9e2;border-radius:8px;overflow:hidden}.fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#51a48f,#1e7462)}
-    .seat-layout{display:grid;grid-template-columns:180px minmax(550px,1fr) 235px;gap:12px;align-items:start}.student-pool,.seat-panel,.seat-side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px}.pool-list{display:flex;flex-direction:column;gap:5px;max-height:530px;overflow:auto}.pool-student{padding:7px 8px;border-radius:8px;background:#f5f3ed;border:1px solid var(--line);font-size:10px;display:flex;align-items:center;gap:6px;cursor:grab}.pool-student.used{opacity:.42}.podium{text-align:center;background:var(--ink-2);color:#fff;border-radius:8px;padding:9px;font-size:12px;letter-spacing:5px;margin:5px 0 13px}.podium.bottom{margin:13px 0 5px}.seat-mode-note{text-align:center;font-size:11px;color:var(--muted);margin:4px 0 9px}.seat-group-titles{display:grid;gap:7px;margin:0 0 7px;justify-content:center}.seat-group-title{background:#edf4f1;border:1px solid #d3e6df;color:var(--pine);border-radius:8px;padding:5px;text-align:center;font-size:11px;font-weight:700}.seat-grid{display:grid;gap:7px;justify-content:center}.seat-grid.single-mode{column-gap:19px}.seat{aspect-ratio:4/3;border:1px dashed #bec8c6;border-radius:10px;background:#faf9f5;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;position:relative;padding:3px 2px;transition:.14s}.seat.occupied{border:1px solid #72ad9e;background:#eaf5f1;cursor:grab}.seat.small-a{background:#edf6f2;border-color:#9bcabd}.seat.small-b{background:#f3f0fa;border-color:#b9add8}.seat.small-c{background:#fdf3ec;border-color:#e2bfa0}.seat:hover{border-color:var(--pine);transform:translateY(-1px)}.seat-num{position:absolute;left:4px;top:3px;font-size:8px;color:#9aa5a5}.seat em{display:block;font-style:normal;font-size:8px;color:#718084;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.mode-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}.seat-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:4px 0 10px}.seat-actions .btn{width:100%;padding:7px 2px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seat-actions .btn.span2{grid-column:span 2}.mode-pill{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 2px;font-size:9.5px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:.14s}.mode-pill:hover{border-color:var(--pine);color:var(--pine)}.mode-pill.active{background:var(--pine);border-color:var(--pine);color:#fff}.rule-item{font-size:9px;padding:8px;border-radius:8px;background:#f6f4ee;margin:6px 0}.rule-item.good{color:#176b5b;background:#eaf5f1}.rule-item.warn{color:#9e691e;background:#fbf1dd}
+    .seat-layout{display:grid;grid-template-columns:180px minmax(550px,1fr) 235px;gap:12px;align-items:start}.student-pool,.seat-panel,.seat-side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px}.pool-list{display:flex;flex-direction:column;gap:5px;max-height:530px;overflow:auto}.pool-student{padding:7px 8px;border-radius:8px;background:#f5f3ed;border:1px solid var(--line);font-size:10px;display:flex;align-items:center;gap:6px;cursor:grab}.pool-student.used{opacity:1;background:#f0f7f4;border-color:#cfe3da;cursor:pointer}.pool-dot{width:6px;height:6px;border-radius:50%;background:#2f6f5e;display:inline-block;flex:none}.podium{text-align:center;background:var(--ink-2);color:#fff;border-radius:8px;padding:9px;font-size:12px;letter-spacing:5px;margin:5px 0 13px}.podium.bottom{margin:13px 0 5px}.seat-mode-note{text-align:center;font-size:11px;color:var(--muted);margin:4px 0 9px}.seat-group-titles{display:grid;gap:7px;margin:0 0 7px;justify-content:center}.seat-group-title{background:#edf4f1;border:1px solid #d3e6df;color:var(--pine);border-radius:8px;padding:5px;text-align:center;font-size:11px;font-weight:700}.seat-grid{display:grid;gap:7px;justify-content:center}.seat-grid.single-mode{column-gap:19px}.seat{aspect-ratio:4/3;border:1px dashed #bec8c6;border-radius:10px;background:#faf9f5;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;position:relative;padding:3px 2px;transition:.14s}.seat.occupied{border:1px solid #72ad9e;background:#eaf5f1;cursor:grab}.seat.small-a{background:#edf6f2;border-color:#9bcabd}.seat.small-b{background:#f3f0fa;border-color:#b9add8}.seat.small-c{background:#fdf3ec;border-color:#e2bfa0}.seat:hover{border-color:var(--pine);transform:translateY(-1px)}.seat-num{position:absolute;left:4px;top:3px;font-size:8px;color:#9aa5a5}.seat em{display:block;font-style:normal;font-size:8px;color:#718084;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.mode-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}.seat-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:4px 0 10px}.seat-actions .btn{width:100%;padding:7px 2px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seat-actions .btn.span2{grid-column:span 2}.mode-pill{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 2px;font-size:9.5px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:.14s}.mode-pill:hover{border-color:var(--pine);color:var(--pine)}.mode-pill.active{background:var(--pine);border-color:var(--pine);color:#fff}.rule-item{font-size:9px;padding:8px;border-radius:8px;background:#f6f4ee;margin:6px 0}.rule-item.good{color:#176b5b;background:#eaf5f1}.rule-item.warn{color:#9e691e;background:#fbf1dd}
     .history-item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;margin:7px 0}.history-item .grow{flex:1}.history-item strong{font-size:11px}.history-item small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
     .dorm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.dorm{border:1px solid var(--line);background:#fff;border-radius:13px;padding:13px}.dorm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}.dorm-head strong{font-size:12px}.beds{display:grid;grid-template-columns:1fr 1fr;gap:5px}.bed{border:1px dashed #cad0cd;border-radius:8px;min-height:46px;padding:7px;background:#faf9f5;font-size:9px}.bed b{display:block;font-size:10px;margin-bottom:3px}.bed small{color:var(--muted)}
     .points-big{font-size:34px;font-weight:800;color:var(--pine)}.points-big.negative{color:var(--red)}
@@ -105,6 +105,18 @@
     @media(max-width:780px){.app{display:block}.sidebar{position:fixed;left:-260px;width:246px;transition:.2s}.sidebar.open{left:0}.mobile-float{display:grid;place-items:center}.content{padding:62px 13px 40px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{justify-content:flex-start}.grid.four,.grid.three,.grid.two,.split,.comment-layout,.module-tools{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}.teacher-grid,.dorm-grid,.kanban{grid-template-columns:1fr}.seat-grid{overflow:auto;justify-content:start}.seat-panel{overflow:auto}.seat-group-titles{justify-content:start}.seat{padding:2px 2px;font-size:9px}.seat em{font-size:8px;margin-top:1px}.seat-num{font-size:7px;left:3px;top:2px}.form-grid,.profile-grid{grid-template-columns:1fr}.culture-seal{display:none}}
     @media print{.sidebar,.topbar,.page-head .head-actions,.module-tools,.tabs,.btn,.filterbar{display:none!important}.app{display:block}.content{padding:0}.card{box-shadow:none;break-inside:avoid}.main{background:#fff}}
   .ss-box{position:relative}.ss-input{width:100%}.ss-drop{position:absolute;top:calc(100% + 2px);left:0;right:0;z-index:70;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.10);max-height:240px;overflow:auto}.ss-item{padding:7px 10px;font-size:12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}.ss-item:hover{background:var(--mint-2)}.ss-item.sel{background:var(--mint-2);color:var(--pine);font-weight:600}.ss-item small{color:var(--muted);font-size:10px}.ss-empty{padding:10px;font-size:12px;color:var(--muted)}
+    .seat .seat-name{font-size:17px;font-weight:700;color:#1b2422;line-height:1.15;padding:0 2px;max-width:100%;overflow:hidden;word-break:break-all}
+    .seat .seat-name.empty{font-size:12px;font-weight:500;color:#a9b4b4}
+    .seat .seat-icons{position:absolute;left:3px;bottom:2px;display:flex;gap:2px;font-size:9px;line-height:1;max-width:calc(100% - 24px);overflow:hidden}
+    .seat .seat-icon{opacity:.9}
+    .seat .seat-icon.sex{color:#4a6a63}
+    .seat .seat-rank{position:absolute;right:4px;bottom:2px;font-size:9px;color:#7c8b8b;line-height:1}
+    .seat .seat-del{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#c25b5b;color:#fff;border:none;font-size:11px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:4;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+    .seat:hover .seat-del{display:flex}
+    .seat.occupied:hover{border-color:#2f6f5e;box-shadow:0 2px 8px rgba(47,111,94,.18)}
+    .seat.drop-hover{outline:2px dashed #2f6f5e;outline-offset:2px;background:#e6f4ee}
+    .pool-tip{font-size:10px;color:#9aa5a5;margin-top:6px;text-align:center}
+    .pool-list.drop-hover{outline:2px dashed #2f6f5e;outline-offset:2px;background:#f2faf6;border-radius:8px}
     .seat.seat-tapped{outline:3px solid #2f6f5e;outline-offset:-3px;box-shadow:0 0 0 3px rgba(47,111,94,.18)}
     .pool-student.pool-tapped{background:#e5f1ed;border-color:#2f6f5e;color:#1f5245;font-weight:600}
     .seat-tag{font-size:10px;margin-left:3px;line-height:1}
@@ -118,6 +130,8 @@
       .seat-panel,.seat-panel *{visibility:visible}
       .seat-panel{position:absolute;left:0;top:0;width:100%;padding:0}
       .seat-layout{display:block}
+      .seat-del{display:none!important}
+      .student-pool,.seat-side{display:none}
       @page{size:A4 landscape;margin:10mm}
     }
 </style>
@@ -1819,21 +1833,65 @@
       if(!tags.length)return "";
       return tags.map(tag=>`<span class="seat-tag" title="${escapeHtml(tag.label||"")}">${tag.emoji}</span>`).join("");
     }
+    function seatIconsHtml(student){
+      const icons=[`<span class="seat-icon sex" title="${student.gender==="女"?"女生":"男生"}">${student.gender==="女"?"♀":"♂"}</span>`];
+      seatTagList(student).forEach(tag=>{icons.push(`<span class="seat-icon" title="${escapeHtml(tag.label||"标签")}">${tag.emoji}</span>`)});
+      return `<span class="seat-icons">${icons.join("")}</span>`;
+    }
+    function seatRankMap(){
+      const map={};
+      if(typeof currentStage==="function"&&currentStage()==="kindergarten")return map;
+      const exam=typeof currentExam==="function"?currentExam():null;
+      if(!exam)return map;
+      const list=state.students.map(student=>({id:student.id,total:Number(typeof studentExamTotal==="function"?studentExamTotal(exam,student):0)||0})).filter(item=>item.total>0);
+      if(list.length<3)return map;
+      list.sort((a,b)=>b.total-a.total);
+      list.forEach((item,index)=>{map[item.id]=index+1});
+      return map;
+    }
+    function seatDragEnter(e){if(e&&e.currentTarget)e.currentTarget.classList.add("drop-hover")}
+    function seatDragLeave(e){if(e&&e.currentTarget)e.currentTarget.classList.remove("drop-hover")}
+    function seatUnassign(index){
+      const id=state.seatOrder[index];
+      if(!id)return;
+      pushSeatUndo();
+      state.seatOrder[index]=null;
+      tapSeatIndex=null;poolTapId=null;
+      save();renderPage();
+      toast(seatRuleName(id)+" 已移出座位，回到未排座名单");
+    }
+    function poolDragEnter(e){e.preventDefault();if(e.currentTarget&&e.currentTarget.classList)e.currentTarget.classList.add("drop-hover")}
+    function poolDragLeave(e){if(e.currentTarget&&e.currentTarget.classList)e.currentTarget.classList.remove("drop-hover")}
+    function poolDrop(e){
+      e.preventDefault();
+      if(e.currentTarget&&e.currentTarget.classList)e.currentTarget.classList.remove("drop-hover");
+      const data=e.dataTransfer?e.dataTransfer.getData("text/plain"):"";
+      if(data.indexOf("seat:")===0){seatUnassign(Number(data.split(":")[1]));return}
+      if(data.indexOf("student:")===0){
+        const id=data.split(":")[1];
+        const at=state.seatOrder.indexOf(id);
+        if(at>=0)seatUnassign(at);
+        return;
+      }
+    }
     function seatPoolHtml(){
       const used=new Set((state.seatOrder||[]).filter(Boolean));
-      return `<div class="student-pool"><div class="card-title"><h3>学生名单</h3><small>${used.size}/${state.students.length}</small></div><input class="input" style="width:100%;margin-bottom:8px" placeholder="搜索学生"><div class="pool-list">${state.students.map(s=>`<div class="pool-student ${used.has(s.id)?"used":""} ${poolTapId===s.id?"pool-tapped":""}" draggable="${!used.has(s.id)}" ondragstart="poolDragStart(event,'${s.id}')" onclick="poolTap('${s.id}')"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span>${escapeHtml(s.name)}<span style="margin-left:auto">${s.gender}</span></div>`).join("")}</div></div>`;
+      const unseated=state.students.filter(s=>!used.has(s.id)).length;
+      return `<div class="student-pool"><div class="card-title"><h3>学生名单</h3><small>已排 ${used.size} · 未排 ${unseated}</small></div><input class="input" style="width:100%;margin-bottom:8px" placeholder="搜索学生"><div class="pool-list" ondragover="poolDragEnter(event)" ondragleave="poolDragLeave(event)" ondrop="poolDrop(event)">${state.students.map(s=>`<div class="pool-student ${used.has(s.id)?"used":""} ${poolTapId===s.id?"pool-tapped":""}" draggable="true" ondragstart="poolDragStart(event,'${s.id}')" onclick="poolTap('${s.id}')" title="${used.has(s.id)?"点击移除座位，回到未排座":"点击选中，再点座位安排"}"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span>${escapeHtml(s.name)}<span style="margin-left:auto;display:flex;align-items:center;gap:5px">${used.has(s.id)?'<span class="pool-dot" title="已排座"></span>':""}${s.gender==="女"?"♀":"♂"}</span></div>`).join("")}</div><div class="pool-tip">把座位上的学生拖到这里，即可移出座位</div></div>`;
     }
     function seatBoardHtml(){
       const cfg=state.seatConfig,cols=seatCols(),rows=seatRows(),L=seatGridLayout(cfg);
       const sg=cfg.mode==="small"?seatSmallGroups(cfg):null,parts=sg?sg.parts:0;
+      const ranks=seatRankMap();
       const per=Math.max(1,Number(cfg.colsPerGroup)||1);
       const titles=cfg.mode==="single"?"":`<div class="seat-group-titles" style="grid-template-columns:${L.template}">${Array.from({length:Math.max(1,Number(cfg.groups)||1)},(_,g)=>{const start=g*per,end=Math.min(cols-1,g*per+per-1);const sizes=cfg.mode==="small"?(()=>{const sgs=seatSmallGroups(cfg);return " · "+sgs.sizes.map((n,i)=>["A","B","C"][i]+n+"人").join("/")+"小组"})():"";return `<div class="seat-group-title" style="grid-column:${L.lineOf[start]} / span ${L.spanOf(start,end)}">第${cfg.flipH?cfg.groups-g:g+1}大组${sizes}</div>`}).join("")}</div>`;
       const cells=Array.from({length:rows},(_,pr)=>Array.from({length:cols},(_,pc)=>{
         const idx=seatVisualIndex(pr,pc),id=state.seatOrder[idx],s=state.students.find(x=>x.id===id);
         const lr=Math.floor(idx/cols),lc=idx%cols,g=Math.floor(lc/(cfg.colsPerGroup||1));
         const sub=sg&&sg.map.has(idx)?sg.map.get(idx):-1,subName=sub>=0?["A","B","C"][sub]:"";
-        return `<div class="seat ${s?"occupied":""} ${sub>=0?"small-"+subName.toLowerCase():""} ${tapSeatIndex===idx?"seat-tapped":""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${!!s}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<div><b>${escapeHtml(s.name)}</b>${seatTagHtml(s)}<em>${sub>=0?`第${g*parts+sub+1}小组 · `:""}${s.gender}${cfg.showLabels&&s.special?" · "+escapeHtml(s.special):""}</em></div>`:(poolTapId?"点此安排":"空座")}</div>`}).join("")).join("");
-      return `${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""}" style="grid-template-columns:${L.template}">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中学生，点击任意座位完成安排</div>':tapSeatIndex!==null?'<div class="seat-mode-note">已选中一个座位，再点另一个座位即可对调</div>':""}`;
+        const rank=s?ranks[id]:0;
+        return `<div class="seat ${s?"occupied":""} ${sub>=0?"small-"+subName.toLowerCase():""} ${tapSeatIndex===idx?"seat-tapped":""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${!!s}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondragenter="seatDragEnter(event)" ondragleave="seatDragLeave(event)" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})" title="${s?escapeHtml(s.name)+" · "+(s.group||"未分组")+(s.special?" · "+s.special:""):"空座"}"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<span class="seat-name">${escapeHtml(s.name)}</span>${seatIconsHtml(s)}${rank?`<span class="seat-rank" title="本次考试班级第 ${rank} 名">${rank}</span>`:""}<button class="seat-del" title="移出座位（回到未排座）" onclick="event.stopPropagation();seatUnassign(${idx})">×</button>`:`<span class="seat-name empty">${poolTapId?"点此安排":"空"}</span>`}</div>`}).join("")).join("");
+      return `${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""}" style="grid-template-columns:${L.template}">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中学生，点击任意座位完成安排</div>':tapSeatIndex!==null?'<div class="seat-mode-note">已选中一个座位，再点另一个座位即可对调</div>':'<div class="seat-mode-note">拖座位可换位 · 拖到左侧名单或点 hover 出现的 × 可移出座位</div>'}`;
     }
     function seatSideHtml(){
       const cfg=state.seatConfig,cols=seatCols(),rows=seatRows(),capacity=seatCapacity(),modeName=seatModeLabel(cfg.mode);
@@ -1867,6 +1925,8 @@
       </div>`;
     }
     function poolTap(id){
+      const seatedAt=state.seatOrder.indexOf(id);
+      if(seatedAt>=0){seatUnassign(seatedAt);return}
       poolTapId=poolTapId===id?null:id;tapSeatIndex=null;renderPage();
       if(poolTapId)toast("已选中 "+seatRuleName(id)+"，点击座位完成安排");
     }
@@ -2469,23 +2529,7 @@
     function deleteCustomCard(id,i){if(!confirm("确定删除这张卡片吗？"))return;state.customCards[id].splice(i,1);save();renderPage()}
     function openQuickRecord(){openFootprint()}
     function downloadBlob(content,type,name){const blob=new Blob(["\ufeff",content],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-    function downloadWord(title,body,name){downloadBlob(`<html><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:宋体;line-height:1.8;padding:30px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #555;padding:6px;text-align:center}h1{text-align:center}
-    .seat.seat-tapped{outline:3px solid #2f6f5e;outline-offset:-3px;box-shadow:0 0 0 3px rgba(47,111,94,.18)}
-    .pool-student.pool-tapped{background:#e5f1ed;border-color:#2f6f5e;color:#1f5245;font-weight:600}
-    .seat-tag{font-size:10px;margin-left:3px;line-height:1}
-    .seat-zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}
-    .seat-zone-cell{padding:10px 4px;border:1px solid #e2e8e4;background:#fff;border-radius:8px;font-size:12px;cursor:pointer}
-    .seat-zone-cell:hover{border-color:#2f6f5e}
-    .seat-zone-cell.on.prefer{background:#e5f1ed;border-color:#2f6f5e;color:#1f5245;font-weight:600}
-    .seat-zone-cell.on.avoid{background:#fdecec;border-color:#c25b5b;color:#8f2f2f;font-weight:600}
-    @media print{
-      body *{visibility:hidden}
-      .seat-panel,.seat-panel *{visibility:visible}
-      .seat-panel{position:absolute;left:0;top:0;width:100%;padding:0}
-      .seat-layout{display:block}
-      @page{size:A4 landscape;margin:10mm}
-    }
-</style></head><body>${body}</body></html>`,"application/msword",name)}
+    function downloadWord(title,body,name){downloadBlob(`<html><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:宋体;line-height:1.8;padding:30px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #555;padding:6px;text-align:center}h1{text-align:center}</style></head><body>${body}</body></html>`,"application/msword",name)}
     function tableHTML(headers,rows,textCols){const force=index=>textCols&&textCols.has(index)?` style="mso-number-format:'\\@'"`:"";return `<table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td${force(i)}>${escapeHtml(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
     function exportStudentsExcel(){const baseHeaders=["姓名","性别","学籍号","学号","考试号","身份证号","监护人","联系电话","家庭住址","班级职务","学习小组","宿舍","床位","德育分","出勤率","特殊情况"],extraHeaders=[...new Set(state.students.flatMap(student=>Object.keys(student.extraInfo||{})))].filter(header=>{const role=adaptiveRole(header,IMPORT_SCHEMAS.students);return !role||role==="fatherName"||role==="fatherPhone"||role==="motherName"||role==="motherPhone"}),rows=state.students.map(s=>[s.name,s.gender,s.schoolNo,s.studentNo,s.examNo,s.idCard||"",s.guardian,s.phone,s.address,studentRoles(s).join("、"),s.group,s.dorm,s.bed,s.points,s.attendance,s.special,...extraHeaders.map(header=>s.extraInfo?.[header]??"")]);downloadBlob(`<html><head><meta charset="utf-8"></head><body>${tableHTML([...baseHeaders,...extraHeaders],rows,new Set([baseHeaders.indexOf("身份证号")]))}</body></html>`,"application/vnd.ms-excel",safeExportName(state.classInfo.name)+"学生信息.xls");toast(`学生信息已导出${extraHeaders.length?"，含 "+extraHeaders.length+" 个原表附加字段":""}`)}
     function exportBackup(){downloadBlob(JSON.stringify(state,null,2),"application/json","班主任工作台完整备份.json")}
