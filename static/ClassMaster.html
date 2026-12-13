@@ -358,6 +358,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       {id:"ks-area",label:"区域活动",kind:"lesson",duration:60,start:"15:00",end:"16:00",courses:["建构区","美工区","阅读区","角色区","科学区","",""]},
       {id:"ks-leave",label:"离园",kind:"custom",duration:30,start:"16:40",end:"17:10",courses:["整理","整理","整理","整理","整理","",""]}
     ];
+    const HS_SUBJECTS=["语文","数学","英语","物理","化学","生物","历史","政治","地理"];
+    const HS_ROLE_SUBJECTS=HS_SUBJECTS.concat(["体育","微机","音乐","美术","心理"]);
     const HS_NAMES=["陈屿森","林听晚","周砚清","许星野","沈知白","苏以然","顾南舟","宋清和","江逾白","叶舒窈","陆行舟","温故辰","唐斯年","夏予安","程嘉树","乔语澜","韩牧之","方见微","罗云谏","魏南乔","谢归远","梁浅予","钟晚舟","邱静姝","杜若飞","彭晏清","范星然","姚知许","袁清渠","董砚书","潘景行","蔡宛之","蒋亦辰","何清野","余书亭","郑云舒","曹望津","冯知夏","曾子骞","章雪吟","汪砚舟","尹长安","施明轩","严清越","华予瞳","金思远","陶知微","姜屿川","戚若谷","邹清宁","喻星洲","柏文澜","窦明诚","云清让","葛修远","奚若水","郎清桐","鲁知非","韦星桥","马吟秋","苗以安","花向晚","柳青梧","雷听澜"];
     const HS_SURNAMES=HS_NAMES.map(name=>name.slice(0,1));
     const HS_SCHEDULE=[
@@ -476,28 +478,37 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         {title:"自定义数据追踪",type:"tracker",description:"持续记录数值和备注，观察变化。",fields:[f("日期","date"),f("数值","number"),f("备注","textarea")]}
       ]
     };
+    const DEMO_SUBJECTS=["语文","数学","英语","道法","历史","地理","生物"];
     const scoreFor=(i,s,e=0)=>Math.min(100,Math.max(45,68+((i*13+s*11+e*7)%31)-(i%7===0?8:0)));
     const seedStudents=()=>NAMES.map((name,i)=>{
       const gender=i%2===0?"男":"女";
       const special=i===4?"近视":i===13?"单亲家庭":i===21?"心理关注":i===29?"低保家庭":"";
-      const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i<10?SUBJECTS[(i-4)%6]+"课代表":"";
-      return {id:"stu-"+(i+1),name,gender,studentNo:"G2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"103"+String(i+1).padStart(3,"0"),birthday:"2010-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i]+"先生/女士",phone:"138****"+String(2100+i).slice(-4),address:"南州市青禾区知行路"+(18+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*7)%32)-12,attendance:96+(i%5),scores:SUBJECTS.map((_,s)=>scoreFor(i,s,2))};
+      const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i<10?DEMO_SUBJECTS[(i-4)%7]+"课代表":"";
+      return {id:"stu-"+(i+1),name,gender,studentNo:"G2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"103"+String(i+1).padStart(3,"0"),birthday:"2010-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i]+"先生/女士",phone:"138****"+String(2100+i).slice(-4),address:"南州市青禾区知行路"+(18+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*7)%32)-12,attendance:96+(i%5),scores:DEMO_SUBJECTS.map((_,s)=>scoreFor(i,s,2))};
     });
-    const seedExamScores=event=>Object.fromEntries(NAMES.map((_,i)=>["stu-"+(i+1),SUBJECTS.map((__,s)=>scoreFor(i,s,event))]));
+    const seedExamScores=event=>Object.fromEntries(NAMES.map((_,i)=>["stu-"+(i+1),DEMO_SUBJECTS.map((__,s)=>scoreFor(i,s,event))]));
+    function buildDemoExam(id,name,date,type,note,event){
+      const subjects=DEMO_SUBJECTS.slice(),scores=seedExamScores(event),rawScores={},scaledScores={},studentMeta={};
+      Object.keys(scores).forEach(sid=>{rawScores[sid]=scores[sid].map(value=>String(value))});
+      Object.keys(scores).map(sid=>({sid,total:scores[sid].reduce((sum,value)=>sum+value,0)})).sort((a,b)=>b.total-a.total).forEach((item,index)=>{
+        studentMeta[item.sid]={total:item.total,average:Number((item.total/subjects.length).toFixed(1)),classRank:index+1,gradeRank:index*3+6,schoolRank:null,rankChange:index%4===0?null:(index%3===0?2:-1),level:index<10?"A":index<26?"B":"C"};
+      });
+      return {id,name,date,type,note,subjects,scores,rawScores,scaledScores,studentMeta,extraFields:{},importHeaders:[],scoreMode:"数值"};
+    }
     const seedExams=()=>[
-      {id:"exam-demo-1",name:"第一次月考",date:"2026-03-20",type:"月考",note:"学期第一次阶段检测",subjects:SUBJECTS.slice(),scores:seedExamScores(0),rawScores:{},scaledScores:{},studentMeta:{},extraFields:{},importHeaders:[]},
-      {id:"exam-demo-2",name:"期中考试",date:"2026-05-12",type:"期中",note:"半学期综合检测",subjects:SUBJECTS.slice(),scores:seedExamScores(1),rawScores:{},scaledScores:{},studentMeta:{},extraFields:{},importHeaders:[]},
-      {id:"exam-demo-3",name:"期末考试",date:"2026-07-08",type:"期末",note:"学期末综合检测",subjects:SUBJECTS.slice(),scores:seedExamScores(2),rawScores:{},scaledScores:{},studentMeta:{},extraFields:{},importHeaders:[]}
+      buildDemoExam("exam-demo-1","第一次月考","2026-10-15","月考","开学后第一次阶段检测",0),
+      buildDemoExam("exam-demo-2","期中考试","2026-11-19","期中","半学期综合检测",1),
+      buildDemoExam("exam-demo-3","期末考试","2027-01-15","期末","学期末综合检测",2)
     ];
     const scoreHS=(i,s,e=0)=>Math.round((s<=2?1.5:1)*Math.min(100,Math.max(38,66+((i*17+s*13+e*11)%33)-(i%9===0?9:0)-(s>8?6:0))));
     const seedHSStudents=()=>HS_NAMES.map((name,i)=>{
       const gender=i%2===0?"男":"女";
       const special=i===5?"近视":i===17?"单亲家庭":i===28?"心理关注":i===41?"低保家庭":i===52?"体质偏弱":"";
-      const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i===4?"生活委员":i<19?SUBJECTS[i-5]+"课代表":"";
+      const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i===4?"生活委员":i<19?HS_ROLE_SUBJECTS[i-5]+"课代表":"";
       return {id:"stu-h2-"+(i+1),name,gender,studentNo:"G2025"+String(i+1).padStart(3,"0"),schoolNo:"202522"+String(i+1).padStart(3,"0"),examNo:"20"+String(i+1).padStart(4,"0"),birthday:"2009-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i]+"先生/女士",phone:"139****"+String(4200+i).slice(-4),address:"南州市青禾区知行路"+(120+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*11)%34)-14,attendance:95+(i%6),scores:SUBJECTS.map((_,s)=>scoreHS(i,s,2))};
     });
     function buildHSExam(id,name,date,type,note,event){
-      const subjects=SUBJECTS.slice(),scores={},rawScores={},scaledScores={},studentMeta={},ids=HS_NAMES.map((_,i)=>"stu-h2-"+(i+1));
+      const subjects=HS_SUBJECTS.slice(),scores={},rawScores={},scaledScores={},studentMeta={},ids=HS_NAMES.map((_,i)=>"stu-h2-"+(i+1));
       ids.forEach((sid,i)=>{
         const values=subjects.map((_,s)=>scoreHS(i,s,event));scores[sid]=values;rawScores[sid]=values.map(value=>String(value));
         const scaled={};SCALED_SUBJECTS.forEach(subject=>{const index=subjects.indexOf(subject);if(index>=0)scaled[subject]=String(Math.min(100,Math.max(30,Math.round(values[index]*0.72+29))))});
@@ -522,21 +533,29 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     const PRIMARY_NAMES=NAMES.concat(HS_NAMES.slice(0,2));
     const KG_NAMES=HS_NAMES.slice(0,30);
     const PRIMARY_SUBJECTS=["语文","数学","英语","科学","道法","体育","音乐","美术"];
+    const PRIMARY_EXAM_SUBJECTS=["语文","数学","英语","科学","道法"];
     const KG_AREAS=["语言","健康","社会","科学","艺术"];
     const scorePrimary=(i,s2,e=0)=>Math.min(100,Math.max(52,78+((i*7+s2*13+e*5)%23)-(i%8===0?6:0)));
     const seedPrimaryStudents=()=>PRIMARY_NAMES.map((name,i)=>{
       const gender=i%2===0?"男":"女";
       const special=i===3?"近视":i===11?"单亲家庭":i===19?"过敏体质":i===27?"低保家庭":"";
       const clsRole=i===0?"班长":i===1?"副班长":i===2?"学习委员":i===3?"体育委员":i===4?"劳动委员":i<12?PRIMARY_SUBJECTS[(i-5)%5]+"课代表":"";
-      return {id:"stu-p1-"+(i+1),name,gender,studentNo:"P2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"P10"+String(i+1).padStart(3,"0"),birthday:"2015-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i%SURNAMES.length]+"女士",phone:"135****"+String(1600+i).slice(-4),address:"南州市青禾区知行路"+(60+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/6)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*5)%26)-10,attendance:97+(i%4),scores:PRIMARY_SUBJECTS.slice(0,3).map((_,s2)=>scorePrimary(i,s2,1))};
+      return {id:"stu-p1-"+(i+1),name,gender,studentNo:"P2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"P10"+String(i+1).padStart(3,"0"),birthday:"2015-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i%SURNAMES.length]+"女士",phone:"135****"+String(1600+i).slice(-4),address:"南州市青禾区知行路"+(60+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/6)+1)+"组",dorm:"走读",bed:0,points:100+((i*5)%26)-10,attendance:97+(i%4),scores:PRIMARY_EXAM_SUBJECTS.map((_,s2)=>scorePrimary(i,s2,1))};
     });
     function buildPrimaryExam(id,name,date,type,note,event){
-      const subjects=PRIMARY_SUBJECTS.slice(0,3),scores={},rawScores={},studentMeta={};
+      const subjects=PRIMARY_EXAM_SUBJECTS.slice(),scores={},rawScores={},studentMeta={};
       PRIMARY_NAMES.forEach((_,i)=>{const sid="stu-p1-"+(i+1);const values=subjects.map((_,s2)=>scorePrimary(i,s2,event));scores[sid]=values;rawScores[sid]=values.map(v=>String(v))});
       Object.keys(scores).map(sid=>({sid,total:scores[sid].reduce((a,b)=>a+b,0)})).sort((a,b)=>b.total-a.total).forEach((it,idx)=>{studentMeta[it.sid]={total:it.total,average:Number((it.total/subjects.length).toFixed(1)),classRank:idx+1,gradeRank:idx*5+2,schoolRank:null,rankChange:null,level:idx<12?"A":idx<30?"B":"C"}});
       return {id,name,date,type,note,subjects,scores,rawScores,scaledScores:{},studentMeta,extraFields:{},importHeaders:[],scoreMode:"数值"}
     }
     const scoreKg=(i,s2,e=0)=>Math.min(100,Math.max(70,84+((i*5+s2*9+e*7)%17)-(i%9===0?5:0)));
+    const seedFields=(key,specs)=>specs.map((spec,i)=>({id:"mf-"+key+"-"+(i+1),label:spec[0],type:spec[1]||inferModuleFieldType(spec[0],null,i),options:[]}));
+    function seedTool(key,title,type,description,fieldSpecs,rows){
+      const fields=seedFields(key,fieldSpecs);
+      const entries=(rows||[]).map((row,index)=>({id:"me-"+key+"-"+(index+1),createdAt:(row[0]||"2027-01-01")+"T08:30:00.000Z",done:!!row[1],values:Object.fromEntries(fields.map((field,fieldIndex)=>[field.id,(row[2]||[])[fieldIndex]??""]))}));
+      return {id:"tool-"+key,title,type,description,fields,entries,createdAt:(entries[entries.length-1]?.createdAt)||"2027-01-01T08:30:00.000Z"};
+    }
+    const customSeed=pages=>({customPages:pages.map(page=>({id:page.id,label:page.label,icon:page.icon||"✦",desc:page.desc||"自定义班级管理功能"})),customCards:Object.fromEntries(pages.map(page=>[page.id,(page.cards||[]).map((card,index)=>({title:card[0],content:card[1]||"",date:card[2]||"2027/1/10"}))]))});
     function buildKgExam(id,name,date,type,note,event){
       const subjects=KG_AREAS.slice(),scores={},rawScores={},studentMeta={};
       KG_NAMES.forEach((_,i)=>{const sid="stu-k1-"+(i+1);const values=subjects.map((_,s2)=>scoreKg(i,s2,event));scores[sid]=values;rawScores[sid]=values.map(v=>String(v))});
@@ -552,23 +571,44 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function primaryClassProfile(){
       const students=seedPrimaryStudents();
       return {
-        students,seatOrder:students.map(x=>x.id),seatHistory:[],seatRules:[{id:"srule-p1",type:"apart",a:"stu-p1-6",b:"stu-p1-9"}],
+        students,seatOrder:students.map(x=>x.id).concat(Array(Math.max(0,48-students.length)).fill(null)),seatHistory:[],seatRules:[{id:"srule-p1",type:"apart",a:"stu-p1-6",b:"stu-p1-9"}],
         seatConfig:{name:"五年级（2）班座位表",mode:"group",groups:6,colsPerGroup:2,rows:4,singleCols:7,singleRows:6,smallGroupSize:6,smallGroupParts:3,podium:"top",flipH:false,showLabels:true},
         classInfo:{name:"五年级（2）班",teacher:"周恬",subject:"语文",classroom:"明德楼 302",grade:"五年级",year:"2026—2027 学年",studentTarget:42},
         classCulture:{slogan:"一笔一画写字 · 一言一行做人",description:"把每件小事做完整：书包自己理，作业当天清，同学有困难先伸手。",motto:"认真、友善、坚持、好奇",agreements:["上课铃响前回到座位","作业写完自己先检查一遍","借东西先说一声，用完放回原处","每天至少帮同学做一件小事"],month:"九月",theme:"习惯 · 专注 · 互助",themeDesc:"开学第一个月抓三件事：书包整理、书写姿势、课堂发言。",sealText:"五二",watermark:"明 德",logo:null},
-        teachers:[{id:"pt1",name:"周恬",subject:"语文",role:"班主任",phone:"135****1601"},{id:"pt2",name:"吴岚",subject:"数学",role:"科任老师",phone:"135****1602"},{id:"pt3",name:"许晴",subject:"英语",role:"科任老师",phone:"135****1603"},{id:"pt4",name:"陆一帆",subject:"科学",role:"科任老师",phone:"135****1604"},{id:"pt5",name:"钱乐",subject:"体育",role:"科任老师",phone:"135****1605"},{id:"pt6",name:"苏和",subject:"音乐",role:"科任老师",phone:"135****1606"},{id:"pt7",name:"林知",subject:"美术",role:"科任老师",phone:"135****1607"}],
+        teachers:[{id:"pt1",name:"周恬",subject:"语文",role:"班主任",phone:"135****1601"},{id:"pt2",name:"吴岚",subject:"数学",role:"科任老师",phone:"135****1602"},{id:"pt3",name:"许晴",subject:"英语",role:"科任老师",phone:"135****1603"},{id:"pt4",name:"陆一帆",subject:"科学",role:"科任老师",phone:"135****1604"},{id:"pt5",name:"钱乐",subject:"体育",role:"科任老师",phone:"135****1605"},{id:"pt6",name:"苏和",subject:"音乐",role:"科任老师",phone:"135****1606"},{id:"pt7",name:"林知",subject:"美术",role:"科任老师",phone:"135****1607"},{id:"pt8",name:"程立新",subject:"道法",role:"科任老师",phone:"135****1608"}],
         cadres:{"班长":"stu-p1-1","副班长":"stu-p1-2","学习委员":"stu-p1-3","体育委员":"stu-p1-4","劳动委员":"stu-p1-5"},
         representatives:{"语文":["stu-p1-6"],"数学":["stu-p1-7"],"英语":["stu-p1-8"],"科学":["stu-p1-9"],"道法":["stu-p1-10"],"体育":["stu-p1-11"],"音乐":["stu-p1-12"],"美术":["stu-p1-13"]},
         scheduleDays:SCHEDULE_DAYS.slice(0,5),schedule:JSON.parse(JSON.stringify(PRIMARY_SCHEDULE)),
         exams:[buildPrimaryExam("exam-p1-1","第一次月考","2026-10-15","月考","开学后第一次阶段检测",0),buildPrimaryExam("exam-p1-2","期中考试","2026-11-18","期中","半学期综合检测",1),buildPrimaryExam("exam-p1-3","期末考试","2027-01-20","期末","学期末综合检测",2)],
         activeExamId:"exam-p1-3",gradeLines:{total:0,subjects:{}},
-        gradeConfig:{subjects:PRIMARY_SUBJECTS.slice(),scaledMode:false},groupConfig:{size:6},
+        gradeConfig:{subjects:PRIMARY_EXAM_SUBJECTS.slice(),scaledMode:false},groupConfig:{size:6},
         dormScores:[],dormRecords:[],
         pointsRecords:[{id:7001,date:"2027-01-16",student:"陈昱辰",type:"加分",item:"主动帮同学捡起文具",score:2,operator:"周老师"},{id:7002,date:"2027-01-15",student:"林若溪",type:"加分",item:"作业书写工整",score:1,operator:"语文老师"},{id:7003,date:"2027-01-15",student:"周子墨",type:"扣分",item:"课间在走廊追跑",score:-1,operator:"周老师"}],
-        comments:[],
+        comments:[
+          {studentId:"stu-p1-1",level:"优秀",activeLevel:"优秀",tags:["尊敬师长","书写工整"],text:"陈昱辰同学，你待人热情、做事有始有终，是老师得力的小帮手。本学期你的书写进步明显，朗读也更自信了。希望下学期在数学审题上再细心一些，把会的题都做对。",date:"2027/1/16"},
+          {studentId:"stu-p1-5",level:"良好",activeLevel:"良好",tags:["按时作业","待人友善"],text:"沈亦航同学，你性格温和，和同学相处融洽，作业基本能按时完成。老师希望你上课时更主动地举手表达想法，遇到不懂的地方及时问，这样进步会更快。",date:"2027/1/15"}
+        ],
         footprints:[{id:7001,type:"谈话记录",date:"2027-01-14",student:"许嘉宁",title:"书写速度跟不上",detail:"课上写字总落在后面，排查后发现握笔姿势偏紧、字体偏大。约定每天留五分钟专项练字，两周后复盘。",files:[]},{id:7002,type:"家访记录",date:"2027-01-10",student:"沈亦航",title:"期末前家校沟通",detail:"反馈一学期进步点与寒假阅读安排，家长同意每天固定半小时阅读并拍照打卡。",files:[]}],
         todos:[{id:7001,title:"完成本学期学生评语初稿",due:"2027-01-24 18:00",priority:"urgent",status:"today",remind:true},{id:7002,title:"统计寒假阅读打卡名单",due:"2027-01-26 12:00",priority:"normal",status:"week",remind:true},{id:7003,title:"整理期末成长档案照片",due:"2027-01-22 17:00",priority:"normal",status:"week",remind:false}],
-        moduleTools:{},selectedCommentStudent:"stu-p1-1",commentLevel:"优秀",commentTags:[],commentDraft:""
+        moduleTools:{
+          students:[seedTool("p1-read","阅读打卡","checklist","记录每日课外阅读完成情况，用于统计寒假阅读参与度。",[["学生","text"],["日期","date"],["书名","text"]],[
+            ["2027-01-16",true,["stu-p1-1","2027-01-16","《夏洛的网》第 3 章"]],
+            ["2027-01-16",true,["stu-p1-2","2027-01-16","《安徒生童话》选读"]],
+            ["2027-01-16",false,["stu-p1-7","2027-01-16","《十万个为什么》"]],
+            ["2027-01-15",true,["stu-p1-5","2027-01-15","《小猪唏哩呼噜》"]]
+          ])],
+          points:[seedTool("p1-duty","班级小岗位","records","记录值日、午餐管理员等小岗位的完成情况。",[["学生","text"],["日期","date"],["岗位","text"],["完成情况","textarea"]],[
+            ["2027-01-15",false,["stu-p1-3","2027-01-15","午餐管理员","餐后桌面清洁到位，提醒同学排队倒餐盘。"]],
+            ["2027-01-14",false,["stu-p1-9","2027-01-14","图书角管理员","整理图书并按编号归位，缺 2 本已登记。"]]
+          ])]
+        },
+        ...customSeed([
+          {id:"custom-p1-read",label:"亲子阅读",icon:"✎",desc:"共读活动安排、打卡统计与家长反馈",cards:[
+            ["寒假共读计划","每天 20 分钟亲子共读，读完在班级群打卡；推荐书目：《夏洛的网》《安徒生童话》《十万个为什么》。","2027/1/16"],
+            ["家长共读提示","共读时不打断孩子朗读，遇到不认识的字先猜再查；读完后请孩子用自己的话讲一遍故事。","2027/1/12"]
+          ]}
+        ]),
+        selectedCommentStudent:"stu-p1-1",commentLevel:"优秀",commentTags:[],commentDraft:""
       };
     }
     function kgClassProfile(){
@@ -582,13 +622,34 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         cadres:{},representatives:{},
         scheduleDays:SCHEDULE_DAYS.slice(0,5),schedule:JSON.parse(JSON.stringify(KG_SCHEDULE)),
         exams:[buildKgExam("exam-k1-1","秋季评估","2026-11-06","评估","五大领域阶段性观察评估",0),buildKgExam("exam-k1-2","春季评估","2027-01-15","评估","学期末五大领域发展评估",1)],activeExamId:"exam-k1-2",gradeLines:{total:0,subjects:{}},
-        gradeConfig:{subjects:KG_AREAS.slice(),scaledMode:false},groupConfig:{size:5},
+        gradeConfig:{subjects:KG_AREAS.slice(),scaledMode:false},groupConfig:{size:6},
         dormScores:[],dormRecords:[],
         pointsRecords:[{id:7101,date:"2027-01-16",student:"陈屿森",type:"加分",item:"主动和老师问好",score:1,operator:"李老师"},{id:7102,date:"2027-01-16",student:"林听晚",type:"加分",item:"自己穿好外套",score:2,operator:"李老师"},{id:7103,date:"2027-01-15",student:"周砚清",type:"加分",item:"游戏后主动收玩具",score:1,operator:"张老师"}],
-        comments:[],
+        comments:[
+          {studentId:"stu-k1-1",level:"优秀",activeLevel:"优秀",tags:["乐于助人","尊敬师长"],text:"屿森小朋友，你每天都能开心地和老师打招呼，游戏后主动把玩具送回家。这个学期你愿意在集体活动中举手表达自己的想法，进步很大。希望你继续照顾好自己，也带着小伙伴一起玩。",date:"2027/1/16"},
+          {studentId:"stu-k1-2",level:"良好",activeLevel:"良好",tags:["遵守规则","同伴关系融洽"],text:"听晚小朋友，你进餐时能自己吃完一份饭菜，午睡也能安静躺好。你很喜欢阅读区，讲故事时声音越来越好听。下学期我们试着在户外活动里跑得更远一点，把身体练得更结实。",date:"2027/1/15"}
+        ],
         footprints:[{id:7101,type:"观察记录",date:"2027-01-15",student:"许星野",title:"入园情绪观察",detail:"开学第一周晨间分离时哭闹约五分钟，教师抱持安抚后能进入区域活动；第三周起可自主入园。已与家长同步，家中减少迟到式告别。",files:[]},{id:7102,type:"家长约谈",date:"2027-01-12",student:"沈知白",title:"进餐与挑食沟通",detail:"近一个月午餐只吃白饭，蔬菜基本不动。与家长核对家庭饮食结构，商定一周内先尝试一种蔬菜，教师在园同步鼓励并记录。",files:[]}],
         todos:[{id:7101,title:"完成本学期幼儿成长档案",due:"2027-01-23 17:00",priority:"urgent",status:"today",remind:true},{id:7102,title:"补充美工区材料",due:"2027-01-20 12:00",priority:"normal",status:"week",remind:true},{id:7103,title:"预约三位家长期末面谈",due:"2027-01-19 18:00",priority:"urgent",status:"week",remind:true}],
-        moduleTools:{},selectedCommentStudent:"stu-k1-1",commentLevel:"优秀",commentTags:[],commentDraft:""
+        moduleTools:{
+          students:[seedTool("k1-observe","幼儿观察记录","records","按五大领域记录关键行为表现，作为成长档案素材。",[["学生","text"],["日期","date"],["观察领域","text"],["行为表现","textarea"]],[
+            ["2027-01-15",false,["stu-k1-1","2027-01-15","社会","晨间主动邀请两位同伴一起搭建积木，能商量分工。"]],
+            ["2027-01-13",false,["stu-k1-17","2027-01-13","语言","在阅读区完整复述《好饿的小蛇》，句式基本连贯。"]],
+            ["2027-01-12",false,["stu-k1-23","2027-01-12","艺术","美工区用废旧纸盒制作小汽车，能说明自己的设计想法。"]]
+          ])],
+          points:[seedTool("k1-life","进餐与午睡追踪","tracker","记录进餐得分与午睡时长，观察生活自理与情绪状态变化。",[["日期","date"],["学生","text"],["进餐得分","number"],["午睡时长","number"],["备注","textarea"]],[
+            ["2027-01-16",false,["2027-01-16","stu-k1-16","92","95","蔬菜全部吃完，午睡入睡较快。"]],
+            ["2027-01-13",false,["2027-01-13","stu-k1-16","78","60","只吃白饭，午睡中途醒来一次。"]],
+            ["2027-01-09",false,["2027-01-09","stu-k1-16","85","85","尝试了两种蔬菜，需老师提醒。"]]
+          ])]
+        },
+        ...customSeed([
+          {id:"custom-k1-home",label:"家园联系",icon:"◇",desc:"家园沟通记录、共育建议与活动通知",cards:[
+            ["寒假亲子任务","建议每天完成一件自理小事（穿脱外套、整理玩具），并用照片记录；开学带回一件假期作品分享。","2027/1/16"],
+            ["家园共育提示","冬季注意室内通风与手部清洁；如孩子出现持续咳嗽或发热，请及时告知班级教师。","2027/1/10"]
+          ]}
+        ]),
+        selectedCommentStudent:"stu-k1-1",commentLevel:"优秀",commentTags:[],commentDraft:""
       };
     }
     function hsClassProfile(){
@@ -598,7 +659,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         seatOrder:students.map(student=>student.id),
         seatHistory:[],seatRules:[{id:"srule-hs-1",type:"together",a:"stu-h2-7",b:"stu-h2-8"},{id:"srule-hs-2",type:"apart",a:"stu-h2-13",b:"stu-h2-16"}],
         seatConfig:{name:"高一（2）班座位表",mode:"group",groups:4,colsPerGroup:2,rows:8,singleCols:8,singleRows:8,smallGroupSize:6,smallGroupParts:3,podium:"top",flipH:false,showLabels:true},
-        classInfo:{name:"高一（2）班",teacher:"沈亦舟",subject:"物理",classroom:"知行楼 502",grade:"高一年级",year:"2025—2026 学年",studentTarget:64},
+        classInfo:{name:"高一（2）班",teacher:"沈亦舟",subject:"物理",classroom:"知行楼 502",grade:"高一年级",year:"2026—2027 学年",studentTarget:64},
         classCulture:{slogan:"格物致知 · 行稳致远",description:"以物理之眼观世界，以笃实之心做学问；允许慢一点，但不允许停下来。",motto:"勤学、善问、笃行、共进",agreements:["课前两分钟安静候课","错题当天清，疑问不过夜","尊重差异，彼此成就","手机入袋，专注课堂"],month:"八月",theme:"衔接 · 定位 · 起跑",themeDesc:"完成初高衔接复盘，明确选科方向，建立个人学习目标与周计划。",sealText:"一三",watermark:"知 行",logo:null},
         teachers:[
           {id:"ht1",name:"沈亦舟",subject:"语文",role:"班主任",phone:"138****5011"},{id:"ht2",name:"赵明远",subject:"数学",role:"备课组长",phone:"138****5012"},
@@ -610,7 +671,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
           {id:"ht13",name:"孟宛之",subject:"美术",role:"科任老师",phone:"138****5023"},{id:"ht14",name:"苏静澜",subject:"心理",role:"心理辅导",phone:"138****5024"}
         ],
         cadres:{"班长":"stu-h2-1","团支书":"stu-h2-2","学习委员":"stu-h2-3","体育委员":"stu-h2-4","生活委员":"stu-h2-5"},
-        representatives:Object.fromEntries(SUBJECTS.map((subject,index)=>[subject,["stu-h2-"+(index+6)]])),
+        representatives:Object.fromEntries(HS_ROLE_SUBJECTS.map((subject,index)=>[subject,["stu-h2-"+(index+6)]])),
         scheduleDays:SCHEDULE_DAYS.slice(0,5),
         schedule:JSON.parse(JSON.stringify(HS_SCHEDULE)),
         exams:[
@@ -632,7 +693,10 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
           {id:9002,date:"2027-01-17",student:"周砚清",type:"扣分",item:"晚自习讲话",score:-2,operator:"沈老师"},
           {id:9003,date:"2027-01-16",student:"林听晚",type:"加分",item:"物理竞赛选拔入选",score:4,operator:"物理老师"}
         ],
-        comments:[],
+        comments:[
+          {studentId:"stu-h2-1",level:"优秀",activeLevel:"优秀",tags:["责任心强","目标清晰"],text:"陈屿森同学，你担任班长期间细致负责，能把班级事务安排得井井有条。学习上你目标明确，物理与数学的解题思路清楚，期中后总分稳居年级前列。希望你继续保持对问题的追问，也带动更多同学一起讨论。",date:"2027/1/18"},
+          {studentId:"stu-h2-7",level:"良好",activeLevel:"良好",tags:["学习主动","潜力较大"],text:"顾南舟同学，你待人真诚，课堂发言有自己的见解。这个学期你在化学赋分科目上进步明显，但语文作文结构还需要打磨。老师建议每周整理一篇素材，坚持批注式阅读，把想法写得更完整。",date:"2027/1/17"}
+        ],
         footprints:[
           {id:9001,type:"谈话记录",date:"2027-01-18",student:"许星野",title:"选科方向与学习状态谈话",detail:"围绕物化生组合的适配度、数学难度提升带来的压力和目标分解进行了沟通。",files:[]},
           {id:9002,type:"家访记录",date:"2027-01-12",student:"夏予安",title:"期末前线上家访",detail:"与家长沟通期末复习节奏、手机使用边界与假期安排。",files:[]}
@@ -642,8 +706,29 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
           {id:9002,title:"核对选科意向并汇总",due:"2027-02-20 12:00",priority:"urgent",status:"week",remind:true},
           {id:9003,title:"整理物理临界生名单",due:"2027-01-24 17:00",priority:"normal",status:"week",remind:false}
         ],
-        moduleTools:{},
-        gradeConfig:{subjects:["语文","数学","英语","物理","化学","生物","历史","政治","地理"],scaledMode:false},
+        moduleTools:{
+          grades:[seedTool("hs-line","临界生跟踪","tracker","记录本科线/特控线临界生的总分与薄弱学科赋分，用于面批和补偿练习。",[["日期","date"],["学生","text"],["考试名称","text"],["总分","number"],["薄弱学科得分","number"],["跟进措施","textarea"]],[
+            ["2027-01-22",false,["2027-01-22","stu-h2-31","高一上期末考试","638.5","72","物理临界，安排每日 2 道力学基础题并当面批改。"]],
+            ["2026-11-20",false,["2026-11-20","stu-h2-31","高一上期中考试","621.0","65","物理受力分析仍不稳，先补基础模型再练综合题。"]],
+            ["2027-01-22",false,["2027-01-22","stu-h2-45","高一上期末考试","596.0","68","化学赋分接近本科线，重点练方程式与实验探究。"]]
+          ])],
+          students:[seedTool("hs-subject","选科意向登记","records","记录选科摸底结果、家长确认时间与后续调整意见。",[["学生","text"],["意向组合","text"],["确认日期","date"],["家长意见","textarea"]],[
+            ["2027-01-16",false,["stu-h2-3","物化生","2027-01-16","家长支持，关注化学赋分竞争压力，希望加强实验题训练。"]],
+            ["2027-01-14",false,["stu-h2-18","物化地","2027-01-14","学生地理稳定性更好，家长同意按物化地方向准备。"]],
+            ["2027-01-10",false,["stu-h2-52","史政地","2027-01-10","文科倾向明确，家长希望补充历史阅读材料。"]]
+          ])],
+          seats:[seedTool("hs-seat","座位调整记录","records","记录调整原因、涉及学生与调整后的观察结果。",[["学生","text"],["日期","date"],["调整原因","textarea"]],[
+            ["2027-01-08",false,["stu-h2-13","2027-01-08","与同桌课堂交流过多，调整到前排单人座，一周后课堂专注度明显提升。"]],
+            ["2026-12-20",false,["stu-h2-28","2026-12-20","视力下降申请前移两排，已与家长确认配镜时间。"]]
+          ])]
+        },
+        ...customSeed([
+          {id:"custom-hs-plan",label:"生涯规划",icon:"◇",desc:"选科方向、目标院校与阶段任务跟进",cards:[
+            ["选科摸底结论","全班 64 人中，明确物化生方向 38 人、物化地 12 人、史政地 9 人、待定 5 人；待定学生于开学第二周完成一对一沟通。","2027/1/16"],
+            ["阶段目标清单","本学期重点：物理力学模型过关、化学方程式书写规范、英语读后续写每周一篇；寒假完成生涯访谈 1 次。","2027/1/12"]
+          ]}
+        ]),
+        gradeConfig:{subjects:HS_SUBJECTS.slice(),scaledMode:false},
         groupConfig:{size:5},
         selectedCommentStudent:"stu-h2-1",commentLevel:"优秀",commentTags:[],commentDraft:""
       };
@@ -651,60 +736,83 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     const initialState=()=>({
       page:"dashboard",scheduleSchemaVersion:3,gradeSchemaVersion:2,juniorConfigVersion:1,subtabs:{class:"basic",grades:"overview",seats:"current",dorms:"男",dormView:"rooms",comments:"generate",footprints:"all"},
       classes:[{id:"class-demo",name:"初一（3）班",stage:"junior"}],activeClassId:"class-demo",classProfiles:{},deletedBuiltinClasses:[],
-      students:seedStudents(),customPages:[],moduleTools:{},seatOrder:seedStudents().map(s=>s.id),seatHistory:[],seatRules:[],dormCapacity:8,
+      students:seedStudents(),customPages:[],moduleTools:{},seatOrder:seedStudents().map(s=>s.id),seatHistory:[],seatRules:[{id:"srule-demo-1",type:"together",a:"stu-5",b:"stu-6"},{id:"srule-demo-2",type:"apart",a:"stu-13",b:"stu-14"}],dormCapacity:8,
       exams:seedExams(),activeExamId:"exam-demo-3",
       seatConfig:{name:"初一（3）班座位表",mode:"group",groups:4,colsPerGroup:2,rows:5,singleCols:7,singleRows:6,smallGroupSize:4,smallGroupParts:3,podium:"top",flipH:false,showLabels:true},
       gradeLines:{total:0,subjects:{}},
-      gradeConfig:{subjects:["语文","数学","英语","道法","历史","地理","生物","物理","化学"],scaledMode:false},
+      gradeConfig:{subjects:DEMO_SUBJECTS.slice(),scaledMode:false},
       groupConfig:{size:5},
-      classInfo:{name:"初一（3）班",teacher:"林静",subject:"语文",classroom:"知行楼 403",grade:"初一年级",year:"2025—2026 学年",studentTarget:40},
-      classCulture:{slogan:"知行合一 · 向光生长",description:"让每一位同学在诚实、勤奋、友爱与担当中发现自己的力量；既仰望星空，也认真完成今天的每一件小事。",motto:"明德、求真、笃行、致远",agreements:["提前两分钟安静候课","问题当天清，承诺认真做","尊重差异，彼此成就"],month:"七月",theme:"整理 · 告别 · 出发",themeDesc:"做好学期复盘，整理成长档案，带着清晰目标进入暑期。",sealText:"一三",watermark:"知 行",logo:null},
+      classInfo:{name:"初一（3）班",teacher:"林静",subject:"语文",classroom:"知行楼 403",grade:"初一年级",year:"2026—2027 学年",studentTarget:40},
+      classCulture:{slogan:"知行合一 · 向光生长",description:"让每一位同学在诚实、勤奋、友爱与担当中发现自己的力量；既仰望星空，也认真完成今天的每一件小事。",motto:"明德、求真、笃行、致远",agreements:["提前两分钟安静候课","问题当天清，承诺认真做","尊重差异，彼此成就"],month:"一月",theme:"复盘 · 收束 · 出发",themeDesc:"做好期末复盘，整理成长档案，带着清晰目标进入寒假。",sealText:"一三",watermark:"知 行",logo:null},
       teachers:[
         {id:"t1",name:"林静",subject:"语文",role:"班主任",phone:"138****3011"},{id:"t2",name:"赵明远",subject:"数学",role:"备课组长",phone:"138****3012"},
         {id:"t3",name:"沈知微",subject:"英语",role:"科任老师",phone:"138****3013"},{id:"t4",name:"韩思齐",subject:"道法",role:"科任老师",phone:"138****3016"},
         {id:"t5",name:"徐一凡",subject:"历史",role:"科任老师",phone:"138****3017"},{id:"t6",name:"周成蹊",subject:"地理",role:"科任老师",phone:"138****3014"},
-        {id:"t7",name:"许文博",subject:"生物",role:"科任老师",phone:"138****3015"},{id:"t8",name:"钱振宇",subject:"物理",role:"科任老师",phone:"138****3021"},
-        {id:"t9",name:"姚清和",subject:"化学",role:"科任老师",phone:"138****3022"},{id:"t10",name:"罗嘉言",subject:"体育",role:"科任老师",phone:"138****3023"},
+        {id:"t7",name:"许文博",subject:"生物",role:"科任老师",phone:"138****3015"},{id:"t10",name:"罗嘉言",subject:"体育",role:"科任老师",phone:"138****3023"},
         {id:"t11",name:"毕思远",subject:"微机",role:"科任老师",phone:"138****3024"},{id:"t12",name:"孟宛之",subject:"音乐",role:"科任老师",phone:"138****3025"},
-        {id:"t13",name:"苏静澜",subject:"美术",role:"科任老师",phone:"138****3026"},{id:"t14",name:"唐书雅",subject:"心理",role:"心理辅导",phone:"138****3018"}
+        {id:"t13",name:"温书白",subject:"美术",role:"科任老师",phone:"138****3026"},{id:"t14",name:"苏静澜",subject:"心理",role:"心理辅导",phone:"138****3018"}
       ],
       cadres:{"班长":"stu-1","团支书":"stu-2","学习委员":"stu-3","体育委员":"stu-4"},
-      representatives:Object.fromEntries(["语文","数学","英语","地理","生物","道法","历史","物理","化学","体育","微机","音乐","美术","心理"].map(subject=>[subject,[subject==="语文"?"stu-5":subject==="数学"?"stu-6":subject==="英语"?"stu-7":subject==="地理"?"stu-8":subject==="生物"?"stu-9":subject==="道法"?"stu-10":subject==="历史"?"stu-11":subject==="物理"?"stu-12":subject==="化学"?"stu-13":subject==="体育"?"stu-14":subject==="微机"?"stu-15":subject==="音乐"?"stu-16":subject==="美术"?"stu-17":"stu-18"]])),
+      representatives:{"语文":["stu-5"],"数学":["stu-6"],"英语":["stu-7"],"地理":["stu-8"],"生物":["stu-9"],"道法":["stu-10"],"历史":["stu-11"],"体育":["stu-12"],"微机":["stu-13"],"音乐":["stu-14"],"美术":["stu-15"],"心理":["stu-16"]},
       scheduleDays:SCHEDULE_DAYS.slice(0,5),
       schedule:JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
       dormScores:[
-        {id:"ds-1",date:"2026-07-28",room:"A301",score:96,note:"卫生整洁"},
-        {id:"ds-2",date:"2026-07-28",room:"B301",score:95,note:"物品摆放规范"},
-        {id:"ds-3",date:"2026-07-27",room:"A302",score:92,note:"地面清洁需加强"}
+        {id:"ds-1",date:"2027-01-17",room:"A301",score:96,note:"卫生整洁"},
+        {id:"ds-2",date:"2027-01-17",room:"B301",score:95,note:"物品摆放规范"},
+        {id:"ds-3",date:"2027-01-16",room:"A302",score:92,note:"地面清洁需加强"}
       ],
       dormRecords:[
-        {id:"dr-1",date:"2026-07-27",room:"A302",student:"唐浩然",item:"熄灯后讲话",score:-2},
-        {id:"dr-2",date:"2026-07-26",room:"B303",student:"姚念慈",item:"床铺整理不规范",score:-1}
+        {id:"dr-1",date:"2027-01-16",room:"A302",student:"唐浩然",item:"熄灯后讲话",score:-2},
+        {id:"dr-2",date:"2027-01-15",room:"B303",student:"姚念慈",item:"床铺整理不规范",score:-1}
       ],
       reminderSettings:{advance:"30",dailySummary:true,overdueRepeat:true,sound:false},
       pointsRecords:[
-        {id:1,date:"2026-07-28",student:"陈昱辰",type:"加分",item:"主动维护班级卫生",score:3,operator:"林老师"},
-        {id:2,date:"2026-07-28",student:"唐浩然",type:"扣分",item:"晚自习讲话",score:-2,operator:"林老师"},
-        {id:3,date:"2026-07-27",student:"林若溪",type:"加分",item:"语文课堂展示优秀",score:2,operator:"语文老师"},
-        {id:4,date:"2026-07-26",student:"江明远",type:"扣分",item:"作业未按时完成",score:-1,operator:"数学老师"},
-        {id:5,date:"2026-07-25",student:"周子墨",type:"加分",item:"运动会报名积极",score:2,operator:"体育老师"}
+        {id:1,date:"2027-01-17",student:"陈昱辰",type:"加分",item:"主动维护班级卫生",score:3,operator:"林老师"},
+        {id:2,date:"2027-01-17",student:"唐浩然",type:"扣分",item:"晚自习讲话",score:-2,operator:"林老师"},
+        {id:3,date:"2027-01-16",student:"林若溪",type:"加分",item:"语文课堂展示优秀",score:2,operator:"语文老师"},
+        {id:4,date:"2027-01-15",student:"江明远",type:"扣分",item:"作业未按时完成",score:-1,operator:"数学老师"},
+        {id:5,date:"2027-01-13",student:"周子墨",type:"加分",item:"冬季长跑坚持全勤",score:2,operator:"体育老师"}
       ],
-      comments:[],
+      comments:[
+        {studentId:"stu-1",level:"优秀",activeLevel:"优秀",tags:["责任心强","目标清晰"],text:"陈昱辰同学，你作为班长处事公正、执行力强，是老师最放心的助手。学习上你目标清晰，数学与英语的稳定性突出，期末考试总分进入年级前列。希望你在语文阅读表达上再多下一点功夫，让思路和文字一样清楚。",date:"2027/1/17"},
+        {studentId:"stu-5",level:"良好",activeLevel:"良好",tags:["学习主动","潜力较大"],text:"沈亦航同学，你待人真诚，课堂讨论时常常能提出自己的疑问。这学期你的数学计算准确率明显提高，但地理图表判读还需要多练。老师建议每天整理一道错题并写出错因，坚持到下学期开学。",date:"2027/1/16"},
+        {studentId:"stu-14",level:"一般",activeLevel:"一般",tags:["情绪易波动","方法需改进"],text:"夏安然同学，你有自己的想法，也愿意为班级做事。本学期的波动主要来自时间安排，作业常在晚间赶工，影响第二天状态。下学期我们从每天一张任务清单开始，先完成再完善，老师会每周和你复盘一次。",date:"2027/1/15"}
+      ],
       footprints:[
-        {id:1,type:"谈话记录",date:"2026-07-28",student:"沈亦航",title:"阶段学习状态谈话",detail:"围绕近期数学成绩波动、作息和目标分解进行了沟通，学生愿意尝试周计划。",files:[]},
-        {id:2,type:"家访记录",date:"2026-07-25",student:"夏安然",title:"暑期线上家访",detail:"与家长沟通暑期阅读安排及手机使用边界，形成家校一致方案。",files:["家访反馈表.docx"]},
-        {id:3,type:"违纪处理",date:"2026-07-22",student:"唐浩然",title:"晚自习纪律处理",detail:"核实情况后完成学生说明、同伴影响沟通和家长告知，观察期一周。",files:["情况说明.pdf"]}
+        {id:1,type:"谈话记录",date:"2027-01-16",student:"沈亦航",title:"期末复习状态谈话",detail:"围绕数学周测波动、作息和复习计划进行了沟通，学生愿意尝试每日错题订正与周计划复盘。",files:[]},
+        {id:2,type:"家访记录",date:"2027-01-12",student:"夏安然",title:"期末线上家访",detail:"与家长沟通期末复习安排、寒假阅读计划及手机使用边界，形成家校一致方案。",files:["家访反馈表.docx"]},
+        {id:3,type:"违纪处理",date:"2027-01-08",student:"唐浩然",title:"晚自习纪律处理",detail:"核实情况后完成学生说明、同伴影响沟通和家长告知，观察期一周。",files:["情况说明.pdf"]}
       ],
       todos:[
-        {id:1,title:"完成期末学生评语初稿",due:"2026-07-31 18:00",priority:"urgent",status:"today",remind:true},
-        {id:2,title:"核对下学期住宿生名单",due:"2026-08-02 12:00",priority:"normal",status:"week",remind:true},
-        {id:3,title:"联系沈亦航家长反馈学习计划",due:"2026-07-30 20:00",priority:"urgent",status:"today",remind:true},
-        {id:4,title:"整理运动会报名意向",due:"2026-08-05 17:00",priority:"low",status:"week",remind:false},
-        {id:5,title:"更新班干部职责分工",due:"2026-08-10 12:00",priority:"normal",status:"week",remind:false},
-        {id:6,title:"归档本学期家访材料",due:"2026-07-29 18:00",priority:"normal",status:"overdue",remind:true},
-        {id:7,title:"提交班级文化建设方案",due:"2026-07-26 18:00",priority:"low",status:"done",remind:false}
+        {id:1,title:"完成期末学生评语初稿",due:"2027-01-20 18:00",priority:"urgent",status:"today",remind:true},
+        {id:2,title:"核对寒假住宿生物品清单",due:"2027-01-22 12:00",priority:"normal",status:"week",remind:true},
+        {id:3,title:"联系沈亦航家长反馈复习计划",due:"2027-01-19 20:00",priority:"urgent",status:"today",remind:true},
+        {id:4,title:"汇总寒假阅读书目",due:"2027-01-24 17:00",priority:"low",status:"week",remind:false},
+        {id:5,title:"更新班干部职责分工",due:"2027-02-08 12:00",priority:"normal",status:"week",remind:false},
+        {id:6,title:"归档本学期家访材料",due:"2027-01-18 18:00",priority:"normal",status:"overdue",remind:true},
+        {id:7,title:"提交班级文化建设总结",due:"2027-01-15 18:00",priority:"low",status:"done",remind:false}
       ],
-      customCards:{},selectedCommentStudent:"stu-1",commentLevel:"优秀",commentTags:[],commentDraft:"",importContext:"global",studentLock:false
+      moduleTools:{
+        students:[seedTool("demo-talk","家访与谈心台账","records","记录与家长、学生的沟通要点及后续约定，便于复盘跟进。",[["学生","text"],["日期","date"],["沟通方式","text"],["沟通内容","textarea"]],[
+          ["2027-01-16",false,["stu-5","2027-01-16","面谈","复盘数学周测失分点，约定每天完成 3 道计算题并当天订正。"]],
+          ["2027-01-12",false,["stu-14","2027-01-12","电话","了解寒假作息与手机使用安排，家长同意设置固定学习时段。"]]
+        ])],
+        grades:[seedTool("demo-score","成绩波动追踪","tracker","按月记录重点关注学生的总分与班内名次，观察变化趋势。",[["日期","date"],["学生","text"],["考试名称","text"],["总分","number"],["班级名次","number"]],[
+          ["2027-01-15",false,["2027-01-15","stu-5","期末考试","512.0","9"]],
+          ["2026-11-19",false,["2026-11-19","stu-5","期中考试","498.0","13"]],
+          ["2027-01-15",false,["2027-01-15","stu-22","期末考试","463.0","26"]]
+        ])],
+        points:[seedTool("demo-points","整改跟进","records","跟踪扣分学生的整改情况与复查结果。",[["学生","text"],["日期","date"],["事项","text"],["整改结果","textarea"]],[
+          ["2027-01-12",false,["stu-13","2027-01-12","晚自习讲话","连续三次晚自习纪律良好，观察期结束并撤销记录。"]]
+        ])]
+      },
+      ...customSeed([
+        {id:"custom-demo-log",label:"班级日志",icon:"✎",desc:"按周记录班级大事、亮点与整改事项",cards:[
+          ["第 19 周班级纪要","本周完成期末考试与考场布置；班级卫生连续三天满分；唐浩然晚自习纪律整改进入观察期。","2027/1/16"],
+          ["寒假安排提醒","1 月 20 日前完成评语初稿；寒假阅读书目已发群，每周日前在班级群打卡一次阅读进度。","2027/1/14"]
+        ]}
+      ]),
+      selectedCommentStudent:"stu-1",commentLevel:"优秀",commentTags:[],commentDraft:"",importContext:"global",studentLock:false
     });
     const defaults=initialState();
     let state,storedState={},needsScheduleUpgrade=false,needsGradeUpgrade=false;
@@ -729,7 +837,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     state.classProfiles=state.classProfiles&&typeof state.classProfiles==="object"?state.classProfiles:{};
     state.moduleTools=normalizeModuleTools(state.moduleTools);
     state.studentLock=!!state.studentLock;
-    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","moduleTools","selectedCommentStudent","commentLevel","commentTags","commentDraft","studentLock"];
+    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","moduleTools","customPages","customCards","selectedCommentStudent","commentLevel","commentTags","commentDraft","studentLock"];
     const cloneData=value=>JSON.parse(JSON.stringify(value));
     const clampScore=value=>Math.max(0,Math.min(100,Number(value)||0));
     const GRADE_LEVEL_VALUES={"A+":95,"A":90,"A-":87,"B+":85,"B":80,"B-":77,"C+":75,"C":70,"C-":67,"D+":65,"D":60,"D-":57,"E":50,"优秀":90,"优":90,"良好":80,"良":80,"中等":70,"中":70,"合格":60,"及格":60,"达标":60,"不合格":50,"不及格":50,"待合格":50,"未达标":50};
@@ -863,13 +971,101 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       normalizeGradeData(state,false,id==="class-demo");
       return true;
     }
+    /* ---------- 内置试用班级：示例数据只读，改动自动另存为新班级 ---------- */
+    const BUILTIN_CLASS_IDS=["class-demo","class-hs2","class-p1","class-k1"];
+    const BUILTIN_SEED_VERSION=4;
+    let BUILTIN_BASE=null,BUILTIN_FORKING=false;
+    function demoClassProfile(){const d=initialState(),out={};CLASS_KEYS.forEach(k=>out[k]=cloneData(d[k]));return out}
+    function builtinSeedProfile(id){
+      let profile=null;
+      if(id==="class-demo")profile=demoClassProfile();
+      else if(id==="class-hs2")profile=hsClassProfile();
+      else if(id==="class-p1")profile=primaryClassProfile();
+      else if(id==="class-k1")profile=kgClassProfile();
+      if(profile)profile.seedStamp=BUILTIN_SEED_VERSION;
+      return profile;
+    }
+    function demoStringHash(text){let x=5381;const value=String(text||"");for(let i=0;i<value.length;i++)x=((x*33)^value.charCodeAt(i))>>>0;return x.toString(16)}
+    function classDataSignature(){
+      try{
+        const parts=CLASS_KEYS.filter(k=>k!=="selectedCommentStudent"&&k!=="activeExamId").map(k=>{
+          if(k==="moduleTools"){
+            const tools=state.moduleTools&&typeof state.moduleTools==="object"?state.moduleTools:{},compact={};
+            Object.keys(tools).forEach(page=>{if((tools[page]||[]).length)compact[page]=tools[page]});
+            return JSON.stringify(compact);
+          }
+          return JSON.stringify(state[k]===undefined?null:state[k]);
+        });
+        return demoStringHash(parts.join("|"));
+      }catch(e){return ""}
+    }
+    function maybeForkBuiltin(){
+      const id=state.activeClassId;
+      if(!BUILTIN_CLASS_IDS.includes(id)){BUILTIN_BASE=null;return}
+      const sig=classDataSignature();
+      if(!BUILTIN_BASE||BUILTIN_BASE.id!==id){BUILTIN_BASE={id,sig};return}
+      if(BUILTIN_BASE.sig===sig)return;
+      forkBuiltinClass(id);
+    }
+    function forkBuiltinClass(oldId){
+      if(BUILTIN_FORKING)return;
+      BUILTIN_FORKING=true;
+      try{
+        const item=state.classes.find(x=>x.id===oldId)||{};
+        const oldName=state.classInfo.name||item.name||"试用班级";
+        const stage=item.stage||detectStage({name:oldName});
+        const seed=builtinSeedProfile(oldId);
+        if(seed)state.classProfiles[oldId]=seed;
+        const baseName=String(oldName).replace(/（我的班级[^）]*）/g,"");
+        let name=baseName+"（我的班级）",n=2;
+        while(state.classes.some(x=>x.name===name))name=baseName+"（我的班级"+(n++)+"）";
+        const newId="class-mine-"+Date.now();
+        state.classes.push({id:newId,name,stage});
+        state.activeClassId=newId;
+        state.classInfo.name=name;
+        if(state.seatConfig&&state.seatConfig.name)state.seatConfig.name=String(state.seatConfig.name).split(oldName).join(name);
+        state.classProfiles[newId]=captureClassData();
+        const tag=document.getElementById("classSwitchName");if(tag)tag.textContent=name;
+        BUILTIN_BASE=null;
+        setTimeout(()=>openForkNameModal(newId,name),0);
+      }finally{BUILTIN_FORKING=false}
+    }
+    function openForkNameModal(newId,currentName){
+      const item=state.classes.find(x=>x.id===newId);if(!item)return;
+      openModal("已另存为新班级",`<p style="font-size:12px;line-height:1.9;color:var(--muted);margin:0 0 12px">内置试用班级属于只读示例，你刚才的修改已复制到一个新班级。<b>原来的示例数据保持原样</b>，之后的修改都会保存在新班级里。请确认新班级名称，建议改成你真实的班级名称。</p><div class="form-group"><label>新班级名称</label><input class="input" id="forkClassName" style="width:100%" value="${escapeHtml(currentName)}"></div><p class="module-field-help">确认后可在左侧班级列表随时切换；名称重复时会提示更换。</p>`,"确认名称",()=>{
+        const input=el("forkClassName"),raw=String(input&&input.value||"").trim();
+        if(!raw)return toast("请填写班级名称");
+        if(state.classes.some(x=>x.id!==newId&&x.name===raw))return toast("已存在同名班级，请换一个名称");
+        const target=state.classes.find(x=>x.id===newId);if(target)target.name=raw;
+        if(state.activeClassId===newId){
+          state.classInfo.name=raw;
+          if(state.seatConfig&&state.seatConfig.name)state.seatConfig.name=String(state.seatConfig.name).split(currentName).join(raw);
+        }
+        save();closeModal();renderNav();renderPage();toast("已保存为新班级「"+raw+"」");
+      },true);
+    }
+    function resetDemoClass(id){
+      if(!BUILTIN_CLASS_IDS.includes(id))return toast("只有内置试用班级可以恢复示例数据");
+      const item=state.classes.find(x=>x.id===id)||{name:id};
+      if(!confirm("将把「"+item.name+"」恢复为最新的内置示例数据，这个班级里的自定义内容会被覆盖（其他班级不受影响）。确定继续吗？"))return;
+      const seed=builtinSeedProfile(id);
+      if(!seed)return toast("示例数据生成失败");
+      state.classProfiles[id]=seed;
+      if(state.activeClassId===id){
+        applyClassData(id);
+        BUILTIN_BASE={id,sig:classDataSignature()};
+        state.page="dashboard";
+        renderNav();renderPage();
+      }
+      save();toast("「"+item.name+"」已恢复为示例数据");
+    }
     function emptyClassData(name){
       const cfg=Object.assign({},defaults.seatConfig,{name:name+"座位表",mode:"group",groups:4,colsPerGroup:2,rows:8,singleCols:8,singleRows:8,smallGroupSize:6,smallGroupParts:3,smallGroupSizes:[6,6,4]});
       return {
         students:[],seatOrder:Array(seatCapacity(cfg)).fill(null),seatHistory:[],seatRules:[],seatConfig:cfg,
         classInfo:{name,teacher:state.classInfo.teacher||"林静",subject:state.classInfo.subject||"语文",classroom:"待设置",grade:"待设置",year:state.classInfo.year||defaults.classInfo.year,studentTarget:0},
         classCulture:{slogan:"创建属于这个班级的共同愿景",description:"请编辑班级文化说明。",motto:"待设置",agreements:[],month:"本月",theme:"待设置",themeDesc:"请补充本月班级建设主题。",sealText:"一三",watermark:"知 行",logo:null},
-        teachers:[],cadres:{},representatives:{},scheduleDays:SCHEDULE_DAYS.slice(0,5),schedule:cloneData(defaults.schedule),exams:[],activeExamId:"",dormScores:[],dormRecords:[],pointsRecords:[],comments:[],footprints:[],todos:[],moduleTools:{},
+        teachers:[],cadres:{},representatives:{},scheduleDays:SCHEDULE_DAYS.slice(0,5),schedule:cloneData(defaults.schedule),exams:[],activeExamId:"",dormScores:[],dormRecords:[],pointsRecords:[],comments:[],footprints:[],todos:[],moduleTools:{},customPages:[],customCards:{},
         gradeConfig:JSON.parse(JSON.stringify(defaults.gradeConfig)),groupConfig:JSON.parse(JSON.stringify(defaults.groupConfig)),
         selectedCommentStudent:"",commentLevel:"优秀",commentTags:[],commentDraft:""
       };
@@ -882,7 +1078,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         teachers:cloneData(d.teachers),cadres:cloneData(d.cadres),representatives:cloneData(d.representatives),
         scheduleDays:d.scheduleDays.slice(),schedule:cloneData(d.schedule),
         exams:[],activeExamId:"",gradeLines:{total:0,subjects:{}},gradeConfig:cloneData(d.gradeConfig),groupConfig:cloneData(d.groupConfig),
-        dormScores:[],dormRecords:[],pointsRecords:[],comments:[],footprints:[],todos:[],moduleTools:{},
+        dormScores:[],dormRecords:[],pointsRecords:[],comments:[],footprints:[],todos:[],moduleTools:{},customPages:[],customCards:{},
         selectedCommentStudent:"",commentLevel:"优秀",commentTags:[],commentDraft:""
       };
     }
@@ -893,6 +1089,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       profile.students=[];profile.seatOrder=Array(seatCapacity(profile.seatConfig)).fill(null);
       profile.seatHistory=[];profile.seatRules=[];profile.cadres={};profile.representatives={};
       profile.exams=[];profile.activeExamId="";profile.dormScores=[];profile.dormRecords=[];profile.pointsRecords=[];profile.comments=[];profile.footprints=[];profile.todos=[];profile.moduleTools={};profile.gradeLines={total:0,subjects:{}};
+      profile.customPages=[];profile.customCards={};
       profile.selectedCommentStudent="";profile.commentTags=[];profile.commentDraft="";
       return profile;
     }
@@ -901,7 +1098,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(id===state.activeClassId){closeModal();return}
       syncActiveClass();state.activeClassId=id;seatUndoStack=[];seatRedoStack=[];tapSeatIndex=null;poolTapId=null;
       if(!applyClassData(id))return toast("班级数据读取失败");
-      state.page="dashboard";HIST_LAST_LABEL="切换班级："+state.classInfo.name;save();closeModal();renderNav();renderPage();toast("已切换到 "+state.classInfo.name);
+      BUILTIN_BASE=BUILTIN_CLASS_IDS.includes(id)?{id,sig:classDataSignature()}:null;
+      state.page="dashboard";HIST_LAST_LABEL="切换班级："+state.classInfo.name;save();closeModal();renderNav();renderPage();toast("已切换到 "+state.classInfo.name+(BUILTIN_CLASS_IDS.includes(id)?"（内置试用班级，修改会另存为新班级并让你确认名称）":""));
     }
     function askDeleteClass(id){
       const item=state.classes.find(item=>item.id===id);if(!item)return;
@@ -915,9 +1113,20 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         save();closeModal();renderNav();renderPage();toast("已删除班级「"+item.name+"」");
       });
     }
-    if(!state.classes.some(item=>item.id==="class-hs2")&&!state.deletedBuiltinClasses.includes("class-hs2")){state.classes.push({id:"class-hs2",name:"高一（2）班",stage:"senior"});state.classProfiles["class-hs2"]=hsClassProfile()}
-    if(!state.classes.some(item=>item.id==="class-p1")&&!state.deletedBuiltinClasses.includes("class-p1")){state.classes.push({id:"class-p1",name:"五年级（2）班",stage:"primary"});state.classProfiles["class-p1"]=primaryClassProfile()}
-    if(!state.classes.some(item=>item.id==="class-k1")&&!state.deletedBuiltinClasses.includes("class-k1")){state.classes.push({id:"class-k1",name:"大班（1）班",stage:"kindergarten"});state.classProfiles["class-k1"]=kgClassProfile()}
+    if(!state.classes.some(item=>item.id==="class-hs2")&&!state.deletedBuiltinClasses.includes("class-hs2")){state.classes.push({id:"class-hs2",name:"高一（2）班",stage:"senior"});state.classProfiles["class-hs2"]=builtinSeedProfile("class-hs2")}
+    if(!state.classes.some(item=>item.id==="class-p1")&&!state.deletedBuiltinClasses.includes("class-p1")){state.classes.push({id:"class-p1",name:"五年级（2）班",stage:"primary"});state.classProfiles["class-p1"]=builtinSeedProfile("class-p1")}
+    if(!state.classes.some(item=>item.id==="class-k1")&&!state.deletedBuiltinClasses.includes("class-k1")){state.classes.push({id:"class-k1",name:"大班（1）班",stage:"kindergarten"});state.classProfiles["class-k1"]=builtinSeedProfile("class-k1")}
+    BUILTIN_CLASS_IDS.forEach(id=>{
+      const profile=state.classProfiles[id];if(!profile)return;
+      if(Number(profile.seedStamp||0)>=BUILTIN_SEED_VERSION)return;
+      const pages=Array.isArray(profile.customPages)?profile.customPages:[];
+      const tools=profile.moduleTools&&typeof profile.moduleTools==="object"?profile.moduleTools:{};
+      const untouched=pages.length===0&&Object.keys(tools).every(key=>!(tools[key]||[]).length);
+      if(!untouched)return;
+      const seed=builtinSeedProfile(id);if(!seed)return;
+      state.classProfiles[id]=seed;
+      if(state.activeClassId===id)applyClassData(id);
+    });
     normalizeAcademicData(state,state.activeClassId==="class-demo",needsScheduleUpgrade);
     Object.entries(state.classProfiles).forEach(([id,profile])=>normalizeAcademicData(profile,id==="class-demo",needsScheduleUpgrade));
     state.scheduleSchemaVersion=3;
@@ -984,7 +1193,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(key==="z"&&!e.shiftKey){e.preventDefault();undoAction()}
       else if((key==="z"&&e.shiftKey)||key==="y"){e.preventDefault();redoAction()}
     });
-    const save=()=>{try{syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
+    const save=()=>{try{maybeForkBuiltin();syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
     function toast(msg){const t=el("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),2200)}
     function openModal(title,body,confirm="保存",action=null,wide=false){el("modalTitle").textContent=title;el("modalBody").innerHTML=body;el("modalConfirm").textContent=confirm;modalAction=action;el("modalConfirm").onclick=()=>{if(modalAction)modalAction();else closeModal()};const box=document.querySelector(".modal");if(box)box.style.width=wide?"min(1060px,96vw)":"";el("modalBackdrop").classList.add("show")}
     function closeModal(){el("modalBackdrop").classList.remove("show");modalAction=null}
@@ -1566,7 +1775,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function studentOptions(selected=""){return `<option value="">待定 / 暂不安排</option>`+state.students.map(s=>`<option value="${s.id}" ${s.id===selected?"selected":""}>${s.name} · ${s.studentNo}</option>`).join("")}
     function openClassSwitch(){
-      openModal("切换或创建班级",`<div class="form-group"><label>已有班级（点击切换）</label><div class="list">${state.classes.map(item=>`<div class="list-row" style="cursor:pointer" onclick="switchToClass('${item.id}')"><span class="bullet ${item.id===state.activeClassId?"":"amber"}"></span><div class="grow"><strong>${escapeHtml(item.name)}</strong><small>${stageLabel(item.stage)}学段${(["class-demo","class-hs2","class-p1","class-k1"].includes(item.id))?" · 内置试用班级":""}${item.id===state.activeClassId?" · 当前":""}</small></div><button class="btn sm danger" onclick="event.stopPropagation();askDeleteClass('${item.id}')">删除</button></div>`).join("")}</div></div><div class="form-group" style="margin-top:12px"><label>创建新班级</label><input class="input" id="newClassName" style="width:100%" placeholder="如：高二（1）班"><div style="display:flex;gap:16px;margin-top:9px"><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="junior" checked> 初中</label><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="senior"> 高中</label><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="primary"> 小学</label><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="kindergarten"> 幼儿园</label></div><p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:8px">创建的新班级默认没有学生，可直接导入 Excel。新班级将继承所选学段内置默认配置（学科种类、课程表时段、成绩口径等），各学段配置相互独立。</p></div>`,"创建班级",()=>{
+      openModal("切换或创建班级",`<div class="form-group"><label>已有班级（点击切换）</label><div class="list">${state.classes.map(item=>`<div class="list-row" style="cursor:pointer" onclick="switchToClass('${item.id}')"><span class="bullet ${item.id===state.activeClassId?"":"amber"}"></span><div class="grow"><strong>${escapeHtml(item.name)}</strong><small>${stageLabel(item.stage)}学段${(["class-demo","class-hs2","class-p1","class-k1"].includes(item.id))?" · 内置试用班级":""}${item.id===state.activeClassId?" · 当前":""}</small></div><button class="btn sm" onclick="event.stopPropagation();resetDemoClass('${item.id}')">重置示例</button> <button class="btn sm danger" onclick="event.stopPropagation();askDeleteClass('${item.id}')">删除</button></div>`).join("")}</div></div><div class="form-group" style="margin-top:12px"><label>创建新班级</label><input class="input" id="newClassName" style="width:100%" placeholder="如：高二（1）班"><div style="display:flex;gap:16px;margin-top:9px"><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="junior" checked> 初中</label><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="senior"> 高中</label><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="primary"> 小学</label><label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);cursor:pointer"><input type="radio" name="newClassStage" value="kindergarten"> 幼儿园</label></div><p style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:8px">创建的新班级默认没有学生，可直接导入 Excel。新班级将继承所选学段内置默认配置（学科种类、课程表时段、成绩口径等），各学段配置相互独立。内置试用班级用于体验示例数据：在里面做的任何修改都会自动另存为一个新班级，不会改动内置示例；需要恢复示例时可点「重置示例」。</p></div>`,"创建班级",()=>{
         const newName=el("newClassName").value.trim();
         if(!newName)return toast("请填写班级名称");
         const stage=(()=>{const v=document.querySelector('input[name="newClassStage"]:checked')?.value;return ["senior","primary","kindergarten"].includes(v)?v:"junior"})();
@@ -1850,6 +2059,17 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function studentExamTotal(exam,student){const scores=numericScores(examScores(exam,student));if(scores.length)return Number(scores.reduce((sum,value)=>sum+value,0).toFixed(1));const total=metricNumber(examStudentMeta(exam,student).total);return total===null?0:total}
     function studentExamAverage(exam,student){const scores=numericScores(examScores(exam,student));if(scores.length)return scoreMean(scores,1);const average=metricNumber(examStudentMeta(exam,student).average);return average===null?0:average}
     function computedRankInExam(exam,studentId){const ranked=examParticipants(exam).slice().sort((a,b)=>studentExamTotal(exam,b)-studentExamTotal(exam,a)||studentExamAverage(exam,b)-studentExamAverage(exam,a));const index=ranked.findIndex(student=>student.id===studentId);return index<0?null:index+1}
+    function rawExamTotal(exam,student){
+      if(!exam||!student)return null;
+      const values=examSubjects(exam).map(subject=>rawSubjectValue(exam,student,subject)),usable=numericScores(values);
+      if(usable.length)return Number(usable.reduce((sum,value)=>sum+value,0).toFixed(1));
+      const total=metricNumber(examStudentMeta(exam,student).total);return total===null?null:total;
+    }
+    function rawRankInExam(exam,studentId){
+      if(!exam||!studentId)return null;
+      const list=examParticipants(exam).map(item=>({id:item.id,value:rawExamTotal(exam,item)}));
+      return rankValueList(list,studentId);
+    }
     function rankInExam(exam,studentId){const student=state.students.find(item=>item.id===studentId),computed=computedRankInExam(exam,studentId);if(computed!==null)return computed;const imported=metricNumber(examStudentMeta(exam,student).classRank);return imported!==null&&imported>0?imported:"—"}
     function gradeRankInExam(exam,student){const meta=examStudentMeta(exam,student),rank=metricNumber(meta.gradeRank),legacy=metricNumber(meta.schoolRank),value=rank!==null&&rank>0?rank:(legacy!==null&&legacy>0?legacy:null);return value??"—"}
     function studentExamLevel(exam,student){return cleanCell(examStudentMeta(exam,student).level)||"—"}
@@ -1933,7 +2153,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         });
         const gradeRankNum=gradeRankInExam(exam,student),gradePriorNum=previous?gradeRankInExam(previous,student):"—";
         const gradeRankValue=gradeRankNum==="—"?null:Number(gradeRankNum),gradePriorValue=gradePriorNum==="—"?null:Number(gradePriorNum);
-        return {student,change,totalRank:change.rank,totalPriorRank:change.priorRank,totalRankDelta:rankDeltaValue(change.rank,change.priorRank),gradeRank:gradeRankValue,gradePriorRank:gradePriorValue,gradeDelta:(gradeRankValue!==null&&gradePriorValue!==null)?rankDeltaValue(gradeRankValue,gradePriorValue):importedRankChange(exam,student),subjects:subjectRows};
+        const rawRank=rawRankInExam(exam,student.id),rawPriorRank=previous?rawRankInExam(previous,student.id):null;
+        return {student,change,totalRank:change.rank,totalPriorRank:change.priorRank,totalRankDelta:rankDeltaValue(change.rank,change.priorRank),gradeRank:gradeRankValue,gradePriorRank:gradePriorValue,gradeDelta:(gradeRankValue!==null&&gradePriorValue!==null)?rankDeltaValue(gradeRankValue,gradePriorValue):importedRankChange(exam,student),rawTotal:rawExamTotal(exam,student),rawRank,rawPriorRank,rawRankDelta:rankDeltaValue(rawRank,rawPriorRank),subjects:subjectRows};
       });
       const subjectStats=subjects.map(subject=>{
         const items=rows.map(row=>({row,item:row.subjects.find(entry=>entry.subject===subject)})).filter(entry=>entry.item&&entry.item.rankDelta!==null);
@@ -2484,7 +2705,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         const lr=Math.floor(idx/cols),lc=idx%cols,g=Math.floor(lc/(cfg.colsPerGroup||1));
         const sub=sg&&sg.map.has(idx)?sg.map.get(idx):-1,subName=sub>=0?["A","B","C"][sub]:"";
         const rank=s?ranks[id]:0;
-        const modeClass=seatMode==="group"?(SEAT_GROUP_SELECTED.has(id)?"group-selected":(SEAT_GROUP_FOCUS&&s&&s.group===SEAT_GROUP_FOCUS?"group-highlight":"")):seatMode==="checkin"&&s?(s.seatChecked?"checked-in":"not-checked-in"):"";return `<div class="seat ${s?"occupied group-tone-"+seatGroupTone(s):""} ${modeClass} ${sub>=0?"small-"+subName.toLowerCase():""} ${tapSeatIndex===idx?"seat-tapped":""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${s&&seatMode==="normal"}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondragenter="seatDragEnter(event)" ondragleave="seatDragLeave(event)" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})" title="${s?escapeHtml(seatSeatTip(s)):"空座"}"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<span class="seat-name">${escapeHtml(s.name)}</span>${seatIconsHtml(s)}${rank?`<span class="seat-rank" title="本次考试班级第 ${rank} 名">${rank}</span>`:""}<button class="seat-del" title="移出座位（回到未排座）" onclick="event.stopPropagation();seatUnassign(${idx})">×</button>`:`<span class="seat-name empty">${poolTapId?"点此安排":"空"}</span>`}</div>`}).join("")).join("");
+        const modeClass=seatMode==="group"?(SEAT_GROUP_SELECTED.has(id)?"group-selected":(SEAT_GROUP_FOCUS&&s&&s.group===SEAT_GROUP_FOCUS?"group-highlight":"")):seatMode==="checkin"&&s?(s.seatChecked?"checked-in":"not-checked-in"):"";return `<div class="seat ${s?"occupied group-tone-"+seatGroupTone(s):""} ${modeClass} ${sub>=0?"small-"+subName.toLowerCase():""} ${tapSeatIndex===idx?"seat-tapped":""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${!!(s&&seatMode==="normal")}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondragenter="seatDragEnter(event)" ondragleave="seatDragLeave(event)" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})" title="${s?escapeHtml(seatSeatTip(s)):"空座"}"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<span class="seat-name">${escapeHtml(s.name)}</span>${seatIconsHtml(s)}${rank?`<span class="seat-rank" title="本次考试班级第 ${rank} 名">${rank}</span>`:""}<button class="seat-del" title="移出座位（回到未排座）" onclick="event.stopPropagation();seatUnassign(${idx})">×</button>`:`<span class="seat-name empty">${poolTapId?"点此安排":"空"}</span>`}</div>`}).join("")).join("");
       return `${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""} mode-${seatMode}" style="grid-template-columns:${L.template};--seat-max:${seatMax}mm">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中学生，点击任意座位完成安排</div>':tapSeatIndex!==null?'<div class="seat-mode-note">已选中一个座位，再点另一个座位即可对调</div>':'<div class="seat-mode-note">拖座位可换位 · 拖到左侧名单或点 hover 出现的 × 可移出座位</div>'}`;
     }
     function setSeatMode(mode){
@@ -3307,14 +3528,14 @@ function seatIndexOf(index, cols) {
       save();renderPage();toast("已按每间 "+dormCap()+" 人重新分配宿舍与床位");
     }
     function renderDorms(){
-      const gender=state.subtabs.dorms,view=state.subtabs.dormView||"rooms",students=state.students.filter(s=>s.gender===gender),prefix=gender==="男"?"A":"B",rooms=dormRoomsFor(gender),scores=state.dormScores.filter(x=>String(x.room).startsWith(prefix)),records=state.dormRecords.filter(x=>String(x.room).startsWith(prefix)),avg=scores.length?Math.round(scores.reduce((a,b)=>a+Number(b.score||0),0)/scores.length):0;
+      const gender=state.subtabs.dorms,view=state.subtabs.dormView||"rooms",students=state.students.filter(s=>s.gender===gender),boarders=students.filter(s=>String(s.dorm||"").trim()!=="走读"),prefix=gender==="男"?"A":"B",rooms=dormRoomsFor(gender),scores=state.dormScores.filter(x=>String(x.room).startsWith(prefix)),records=state.dormRecords.filter(x=>String(x.room).startsWith(prefix)),avg=scores.length?Math.round(scores.reduce((a,b)=>a+Number(b.score||0),0)/scores.length):0;
       let body="";
-      if(view==="rooms")body=`<div class="dorm-grid">${rooms.map(room=>{const members=students.filter(s=>s.dorm===room),latest=latestDormScore(room);return `<div class="dorm"><div class="dorm-head"><strong>${room} 宿舍</strong><span class="badge ${latest>=95?"green":latest>=90?"amber":"red"}">${latest||"暂无"}${latest?" 分":""}</span></div><div class="beds">${Array.from({length:Math.max(dormCap(),...members.map(m=>Number(m.bed)||0))},(_,bi)=>{const s=members.find(x=>Number(x.bed||0)===bi+1)||members.filter(x=>!x.bed)[bi];return `<div class="bed"><small>${bi+1} 号床</small>${s?`<b>${s.name}</b><span>${s.studentNo}</span>`:"<b>空床</b>"}</div>`}).join("")}</div><div style="display:flex;justify-content:space-between;margin-top:9px"><small style="color:var(--muted)">舍长：${members.sort((a,b)=>(a.bed||9)-(b.bed||9))[0]?.name||"待定"}</small><button class="btn sm" onclick="openDormDetail('${room}')">详情</button></div></div>`}).join("")}</div>`;
+      if(view==="rooms")body=rooms.length?`<div class="dorm-grid">${rooms.map(room=>{const members=students.filter(s=>s.dorm===room),latest=latestDormScore(room);return `<div class="dorm"><div class="dorm-head"><strong>${room} 宿舍</strong><span class="badge ${latest>=95?"green":latest>=90?"amber":"red"}">${latest||"暂无"}${latest?" 分":""}</span></div><div class="beds">${Array.from({length:Math.max(dormCap(),...members.map(m=>Number(m.bed)||0))},(_,bi)=>{const s=members.find(x=>Number(x.bed||0)===bi+1)||members.filter(x=>!x.bed)[bi];return `<div class="bed"><small>${bi+1} 号床</small>${s?`<b>${s.name}</b><span>${s.studentNo}</span>`:"<b>空床</b>"}</div>`}).join("")}</div><div style="display:flex;justify-content:space-between;margin-top:9px"><small style="color:var(--muted)">舍长：${members.sort((a,b)=>(a.bed||9)-(b.bed||9))[0]?.name||"待定"}</small><button class="btn sm" onclick="openDormDetail('${room}')">详情</button></div></div>`}).join("")}</div>`:`<div class="card empty"><div class="big">⌂</div>该班${escapeHtml(gender)}生均为走读，暂未安排宿舍。可在学生档案中填写宿舍，或使用上方「按 ${dormCap()} 人/间重排」。</div>`;
       if(view==="scores")body=`<div class="card"><div class="card-title"><h3>${gender}生宿舍分数</h3><small>${scores.length} 条</small></div><div class="table-wrap"><table class="table"><thead><tr><th>日期</th><th>宿舍</th><th>得分</th><th>检查说明</th></tr></thead><tbody>${scores.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${x.room}</td><td><span class="badge ${x.score>=95?"green":x.score>=90?"amber":"red"}">${x.score}</span></td><td>${escapeHtml(x.note||"—")}</td></tr>`).join("")||'<tr><td colspan="4">暂无宿舍分数，请导入 Excel。</td></tr>'}</tbody></table></div></div>`;
       if(view==="records")body=`<div class="card"><div class="card-title"><h3>${gender}生宿舍扣分记录</h3><button class="btn primary sm" onclick="openDormDeduction()">＋ 录入扣分</button></div><div class="table-wrap"><table class="table"><thead><tr><th>日期</th><th>宿舍</th><th>学生</th><th>扣分事项</th><th>分值</th><th>操作</th></tr></thead><tbody>${records.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${x.room}</td><td>${escapeHtml(x.student||"全寝室")}</td><td>${escapeHtml(x.item)}</td><td><b style="color:var(--red)">${x.score}</b></td><td><button class="btn sm" onclick="openNoticeGenerator('dorm','${x.id}')">生成通知书</button> <button class="btn sm danger" onclick="deleteDormRecord('${x.id}')">删除</button></td></tr>`).join("")||'<tr><td colspan="6">暂无扣分记录。</td></tr>'}</tbody></table></div></div>`;
       return pageHeader("宿舍管理","男女分区安排床位，可自适应导入床位表和宿舍评分表，查看扣分记录并生成通知书。",`<button class="btn" onclick="triggerImport('dormBeds')">⇧ 自适应导入床位</button><button class="btn" onclick="downloadDormTemplate()">下载 Excel 模板</button><button class="btn" onclick="triggerImport('dormScores')">⇧ 自适应导入评分</button><button class="btn" onclick="exportDormExcel()">⇩ 导出名单</button><button class="btn" onclick="openNoticeGenerator('dorm')">生成通知书</button><button class="btn" onclick="openDormConfig()">⚙ 每间人数</button><button class="btn" onclick="autoAssignDorms()">↻ 按 ${dormCap()} 人/间重排</button><button class="btn primary" onclick="openDormMove()">＋ 调整床位</button>`)
       +`<div class="tabs"><button class="tab ${gender==="男"?"active":""}" onclick="setTab('dorms','男')">男生宿舍</button><button class="tab ${gender==="女"?"active":""}" onclick="setTab('dorms','女')">女生宿舍</button></div><div class="tabs"><button class="tab ${view==="rooms"?"active":""}" onclick="setTab('dormView','rooms')">床位安排</button><button class="tab ${view==="scores"?"active":""}" onclick="setTab('dormView','scores')">宿舍分数</button><button class="tab ${view==="records"?"active":""}" onclick="setTab('dormView','records')">扣分记录</button></div>
-      <div class="grid four">${metric("舍",rooms.length,"宿舍间数","每间 "+dormCap()+" 人","")}${metric("住",students.length,"住宿人数",gender+"生","")}${metric("分",avg,"平均宿舍分",scores.length+" 次检查","")}${metric("扣",records.length,"扣分记录","可生成通知书","")}</div><div style="margin-top:14px">${body}</div>`;
+      <div class="grid four">${metric("舍",rooms.length,"宿舍间数","每间 "+dormCap()+" 人","")}${metric("住",boarders.length,"住宿人数",gender+"生","")}${metric("分",avg,"平均宿舍分",scores.length+" 次检查","")}${metric("扣",records.length,"扣分记录","可生成通知书","")}</div><div style="margin-top:14px">${body}</div>`;
     }
     function latestDormScore(room){return Number(state.dormScores.slice().reverse().find(x=>x.room===room)?.score||0)}
     function openDormMove(){if(!state.students.length)return toast("请先添加学生");openModal("调整宿舍",`<div class="form-grid"><div class="form-group"><label>学生</label>${studentSearchBox("dormStu")}</div><div class="form-group"><label>目标宿舍</label><select class="select" id="dormRoom">${dormRoomOptions().map(x=>`<option>${escapeHtml(x)}</option>`).join("")}</select></div><div class="form-group"><label>床位</label><select class="select" id="dormBed">${Array.from({length:dormCap()},(_,i)=>`<option value="${i+1}">${i+1} 号床</option>`).join("")}</select></div><div class="form-group"><label>调整原因</label><input class="input" id="dormReason" placeholder="如：学生申请"></div></div>`,"确认调整",()=>{const s=state.students.find(x=>x.id===el("dormStu-val").value);s.dorm=el("dormRoom").value;s.bed=Number(el("dormBed").value);state.footprints.unshift({id:Date.now(),type:"宿舍调整",date:new Date().toISOString().slice(0,10),student:s.name,title:"宿舍调整至 "+s.dorm+" "+s.bed+"号床",detail:el("dormReason").value||"班级常规调整",files:[]});save();closeModal();renderPage();toast("宿舍调整已记录")})}
@@ -3652,7 +3873,7 @@ function seatIndexOf(index, cols) {
     function exportCurrentComment(){const s=state.students.find(x=>x.id===state.selectedCommentStudent);downloadWord(s.name+"期末评语",`<h1>${s.name}期末评语</h1><p>${escapeHtml(state.commentDraft)}</p>`,s.name+"期末评语.doc")}
     function exportAllComments(){if(!state.comments.length)return toast("还没有已保存的评语");downloadWord(state.classInfo.name+"期末评语",`<h1>${escapeHtml(state.classInfo.name)}期末评语</h1>${state.comments.map(c=>{const s=state.students.find(x=>x.id===c.studentId);return `<h3>${s?.name||"学生"}</h3><p>${escapeHtml(c.text)}</p>`}).join("")}`,safeExportName(state.classInfo.name)+"期末评语.doc")}
     function exportFootprints(){downloadWord("班主任工作留痕",`<h1>班主任工作留痕</h1>${state.footprints.map(x=>`<h3>${x.date}　${escapeHtml(x.title)}</h3><p>类型：${x.type}　学生：${x.student}</p><p>${escapeHtml(x.detail)}</p>`).join("")}`,"班主任工作留痕.doc")}
-    function init(){renderNav();renderPage();initHistory()}
+    function init(){renderNav();renderPage();if(BUILTIN_CLASS_IDS.includes(state.activeClassId))BUILTIN_BASE={id:state.activeClassId,sig:classDataSignature()};initHistory()}
     init();
   </script>
 
