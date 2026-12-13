@@ -3364,7 +3364,7 @@ function seatIndexOf(index, cols) {
       let body="";
       if(tab==="generate")body=`<div class="comment-layout"><div class="card"><div class="card-title"><h3>选择学生</h3><small>${state.students.length} 人</small></div><input class="input" style="width:100%;margin-bottom:8px" placeholder="搜索学生"><div class="student-picker">${state.students.map(x=>`<button class="pick-item ${x.id===s.id?"active":""}" onclick="selectCommentStudent('${x.id}')"><span class="mini-avatar ${x.gender==="女"?"girl":""}">${x.name.slice(-1)}</span><span class="grow"><strong>${x.name}</strong><small>均分 ${avgScore(x)} · 德育 ${x.points}</small></span>${state.comments.some(c=>c.studentId===x.id)?'<span class="badge green">已保存</span>':""}</button>`).join("")}</div></div>
       <div><div class="card"><div class="filterbar"><b style="font-size:12px;margin-right:auto">${s.name} 的评语标签</b><span class="badge green">已选 ${state.commentTags.length} 个，可跨等级累积</span>${["优秀","良好","一般"].map(x=>`<button class="btn sm ${state.commentLevel===x?"primary":""}" onclick="setCommentLevel('${x}')">${x}</button>`).join("")}</div>${Object.entries(TAGS).map(([cat,levels])=>`<div class="tag-section"><h4><span>${cat}</span><small style="color:var(--muted)">${state.commentLevel}标签</small></h4><div class="tags">${levels[state.commentLevel].map(tag=>`<button class="tag-btn ${state.commentTags.includes(tag)?"active":""}" onclick="toggleCommentTag('${tag}')">${tag}</button>`).join("")}</div></div>`).join("")}<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="state.commentTags=[];state.commentDraft='';save();renderPage()">清空</button><button class="btn primary" onclick="generateComment()">✦ 生成评语</button></div></div>
-      <div class="card" style="margin-top:14px"><div class="card-title"><h3>评语预览</h3><div><button class="btn sm" onclick="copyComment()">复制</button> <button class="btn sm" onclick="exportCurrentComment()">Word</button></div></div><div class="comment-output" contenteditable="true" id="commentOutput" oninput="state.commentDraft=this.innerText;save()">${escapeHtml(state.commentDraft||`${s.name}，请选择上方标签后生成专属评语。`)}</div><div class="word-count">${(state.commentDraft||"").length} 字</div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn primary" onclick="saveComment()">保存到评语管理</button></div></div></div></div>`;
+      <div class="card" style="margin-top:14px"><div class="card-title"><h3>评语预览</h3><div><button class="btn sm" onclick="copyComment()">复制</button> <button class="btn sm" onclick="exportCurrentComment()">Word</button></div></div><div class="comment-output" contenteditable="true" id="commentOutput" oninput="state.commentDraft=this.innerText;save()">${escapeHtml(state.commentDraft||`${s.name}，请选择上方标签后生成专属评语。`)}</div><div class="word-count">${(state.commentDraft||"").length} 字</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="module-field-help" style="margin-right:auto">AI 润色：发送前自动脱敏并预览，返回后在本机还原真实姓名</span><button class="btn" onclick="aiPolishComment()">✦ 一键 AI 润色</button><button class="btn primary" onclick="saveComment()">保存到评语管理</button></div></div></div></div>`;
       if(tab==="manage")body=`<div class="card"><div class="card-title"><h3>已保存评语</h3><div><button class="btn sm" onclick="exportAllComments()">批量导出 Word</button></div></div>${state.comments.length?`<div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>等级</th><th>评语摘要</th><th>更新时间</th><th>操作</th></tr></thead><tbody>${state.comments.map(c=>{const st=state.students.find(s=>s.id===c.studentId);return `<tr><td>${st?studentCell(st):"未知"}</td><td><span class="badge ${c.level==="优秀"?"green":c.level==="良好"?"blue":"amber"}">${c.level}</span></td><td style="max-width:480px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.text)}</td><td>${c.date}</td><td><button class="btn sm" onclick="editComment('${c.studentId}')">编辑</button> <button class="btn sm danger" onclick="deleteComment('${c.studentId}')">删除</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty"><div class="big">评</div>还没有保存评语，请先为学生生成评语</div>`}</div>`;
       return pageHeader("学生评语","按优秀、良好、一般三个层级选择品德、学习、文体与勉励标签，组合生成自然评语。",`<button class="btn" onclick="triggerImport('comments')">⇧ 导入评语表</button><button class="btn" onclick="exportAllComments()">批量导出</button><button class="btn primary" onclick="setTab('comments','generate')">＋ 生成评语</button>`)+`<div class="tabs"><button class="tab ${tab==="generate"?"active":""}" onclick="setTab('comments','generate')">标签生成</button><button class="tab ${tab==="manage"?"active":""}" onclick="setTab('comments','manage')">评语管理 (${state.comments.length})</button></div>`+body;
     }
@@ -4414,6 +4414,94 @@ function aiCopyPreview() {
 
   if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(() => toast("已复制，可先自行检查敏感信息"), () => toast("复制失败，请手动选择文本"));
 
+}
+
+
+
+/* ---------- 学生评语：一键 AI 润色（发送前脱敏，返回后本机还原） ---------- */
+
+let aiPolishState = null;
+
+function aiPolishPrompt() {
+  return [
+    "你是中国高中班主任的评语润色助手。老师会给你一段已经写好的学生评语，请你只做语言润色。",
+    "规则：1) 只输出润色后的评语正文，不要标题、不要说明、不要加引号或 Markdown 代码块；",
+    "2) 不得新增原文没有的事实：奖项、名次、分数、家庭情况、性格判断一律不得编造；",
+    "3) 原文中的 S01、S02 这类编码是学生姓名的占位符，必须原样保留，不能改写、补全或解释；",
+    "4) 保持原文的人称与称呼（面向学生用“你”，面向家长用“该生”），保持段落顺序；",
+    "5) 长度与原文接近（上下浮动不超过三成），语气符合中国高中期末评语的写法：先肯定进步与优点，再指出具体不足，最后给出可执行的期望；",
+    "6) 不使用夸张修辞、空泛口号和网络用语。"
+  ].join("\n");
+}
+
+function aiPolishClean(raw) {
+  let text = String(raw || "").trim();
+  text = text.replace(/^```[a-zA-Z]*\s*/, "").replace(/```\s*$/, "").trim();
+  text = text.replace(/^(润色稿|润色后|修改后|评语)[:：]\s*/, "").trim();
+  const quoted = text.match(/^["“「『']([\s\S]*)["”」』']$/);
+  if (quoted) text = quoted[1].trim();
+  return text.split("\n").map(line => line.trim()).filter(Boolean).join("\n").trim();
+}
+
+function aiPolishComment() {
+  if (aiBusy) return toast("AI 正在处理其他任务，请稍候再试");
+  const student = state.students.find(x => x.id === state.selectedCommentStudent) || state.students[0];
+  if (!student) return toast("当前班级还没有学生，无法润色评语");
+  const origin = String(state.commentDraft || "").trim();
+  if (!origin) return toast("请先生成或输入评语，再做润色");
+  if (!aiKeyMemory) return toast("请先在「AI 助手」页填入并载入 API Key，再回来润色");
+  const model = aiModel();
+  if (!model || !model.model) return toast("请先在「AI 助手」页选择模型或填写模型名");
+  const mask = aiEnsureMask();
+  mask.used.clear(); mask.deleted = {};
+  const masked = aiMaskText(origin);
+  const payload = {
+    model: model.model,
+    messages: [{ role: "system", content: aiPolishPrompt() }, { role: "user", content: masked }],
+    temperature: Math.min(0.9, Math.max(0.1, Number(aiSettings.temperature) || 0.6)),
+    max_tokens: Math.min(900, Math.max(200, Number(aiSettings.maxTokens) || 600)),
+    stream: false
+  };
+  aiPolishState = { origin, masked, studentName: student.name, studentId: student.id, result: "" };
+  aiPreviewReject = null;
+  aiPreview(payload, parsed => aiPolishRun(parsed));
+}
+
+async function aiPolishRun(payload) {
+  aiBusy = true;
+  toast("正在请求 AI 润色，请稍候…");
+  try {
+    const result = await aiCall(payload);
+    const text = aiPolishClean(aiUnmaskText(result.content || ""));
+    if (!text) throw new Error("AI 没有返回内容，请检查模型与 Key 是否可用");
+    aiPolishState.result = text;
+    aiPolishResult(text);
+  } catch (e) {
+    openModal("润色失败", `<p class="module-field-help">${escapeHtml(String((e && e.message) || e))}</p><p class="module-field-help">请到「AI 助手」页检查 Base URL、模型名与 API Key，或稍后重试。</p>`, "知道了", () => closeModal());
+  } finally { aiBusy = false; }
+}
+
+function aiPolishResult(text) {
+  const origin = (aiPolishState && aiPolishState.origin) || "";
+  const delta = text.length - origin.length;
+  const extraNames = (state.students || []).map(item => item.name).filter(nm => nm && nm !== (aiPolishState && aiPolishState.studentName) && !origin.includes(nm) && text.includes(nm));
+  const extraNote = extraNames.length ? `<p class="module-field-help" style="color:#b45309"><b>请核对：</b>润色稿里出现了原文没有的学生姓名（${escapeHtml(extraNames.slice(0, 4).join("、"))}），如属误写请放弃本次润色稿。</p>` : "";
+  openModal("AI 润色预览", `
+    <p class="module-field-help">发送前已自动脱敏（姓名换成编码），返回结果已在本机还原为真实姓名。AI 只调整表达，不新增事实，请核对后再替换。</p>
+    ${extraNote}
+    <div class="form-grid"><div class="form-group full"><label>原文（${origin.length} 字）</label><div class="comment-output" style="min-height:0;background:#f7f6f1;color:#5f6d70">${escapeHtml(origin)}</div></div>
+    <div class="form-group full"><label>润色后（${text.length} 字，${delta >= 0 ? "+" : ""}${delta}）</label><div class="comment-output" style="min-height:0;border-color:#a7c7be;background:#fbfdfb">${escapeHtml(text)}</div></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn sm" onclick="aiPolishCopy()">复制润色稿</button></div>
+  `, "用润色稿替换", () => {
+    state.commentDraft = text; save(); closeModal(); renderPage(); toast("已替换为润色稿，可继续修改或保存");
+  }, true);
+}
+
+function aiPolishCopy() {
+  const text = (aiPolishState && aiPolishState.result) || "";
+  if (!text) return;
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => toast("润色稿已复制"), () => toast("复制失败，请手动选择文本"));
+  else { fallbackCopy(text); }
 }
 
 
