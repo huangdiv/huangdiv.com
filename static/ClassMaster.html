@@ -484,7 +484,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const gender=i%2===0?"男":"女";
       const special=i===4?"近视":i===13?"单亲家庭":i===21?"心理关注":i===29?"低保家庭":"";
       const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i<10?DEMO_SUBJECTS[(i-4)%7]+"课代表":"";
-      return {id:"stu-"+(i+1),name,gender,studentNo:"G2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"103"+String(i+1).padStart(3,"0"),birthday:"2010-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i]+"先生/女士",phone:"138****"+String(2100+i).slice(-4),address:"南州市青禾区知行路"+(18+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*7)%32)-12,attendance:96+(i%5),scores:DEMO_SUBJECTS.map((_,s)=>scoreFor(i,s,2))};
+      return {id:"stu-"+(i+1),name,gender,studentNo:"G2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"103"+String(i+1).padStart(3,"0"),birthday:"2010-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i]+(gender==="男"?"先生":"女士"),phone:"138"+String(30000000+i*137).slice(-8),idCard:"41072820100101"+String(1000+i).slice(-4),address:"南州市青禾区知行路"+(18+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*7)%32)-12,attendance:96+(i%5),scores:DEMO_SUBJECTS.map((_,s)=>scoreFor(i,s,2))};
     });
     const seedExamScores=event=>Object.fromEntries(NAMES.map((_,i)=>["stu-"+(i+1),DEMO_SUBJECTS.map((__,s)=>scoreFor(i,s,event))]));
     function buildDemoExam(id,name,date,type,note,event){
@@ -505,19 +505,27 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const gender=i%2===0?"男":"女";
       const special=i===5?"近视":i===17?"单亲家庭":i===28?"心理关注":i===41?"低保家庭":i===52?"体质偏弱":"";
       const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i===4?"生活委员":i<19?HS_ROLE_SUBJECTS[i-5]+"课代表":"";
-      return {id:"stu-h2-"+(i+1),name,gender,studentNo:"G2025"+String(i+1).padStart(3,"0"),schoolNo:"202522"+String(i+1).padStart(3,"0"),examNo:"20"+String(i+1).padStart(4,"0"),birthday:"2009-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i]+"先生/女士",phone:"139****"+String(4200+i).slice(-4),address:"南州市青禾区知行路"+(120+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*11)%34)-14,attendance:95+(i%6),scores:SUBJECTS.map((_,s)=>scoreHS(i,s,2))};
+      return {id:"stu-h2-"+(i+1),name,gender,studentNo:"G2025"+String(i+1).padStart(3,"0"),schoolNo:"202522"+String(i+1).padStart(3,"0"),examNo:"20"+String(i+1).padStart(4,"0"),birthday:"2009-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i]+(gender==="男"?"先生":"女士"),phone:"139"+String(42000000+i*137).slice(-8),idCard:"41072820090101"+String(1000+i).slice(-4),address:"南州市青禾区知行路"+(120+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*11)%34)-14,attendance:95+(i%6),scores:SUBJECTS.map((_,s)=>scoreHS(i,s,2))};
     });
     function buildHSExam(id,name,date,type,note,event){
       const subjects=HS_SUBJECTS.slice(),scores={},rawScores={},scaledScores={},studentMeta={},ids=HS_NAMES.map((_,i)=>"stu-h2-"+(i+1));
       ids.forEach((sid,i)=>{
-        const values=subjects.map((_,s)=>scoreHS(i,s,event));scores[sid]=values;rawScores[sid]=values.map(value=>String(value));
+        const values=subjects.map((_,s)=>{const base=scoreHS(i,s,0),drift=((i*7+s*3+event*5)%7)-3,cap=s<=2?150:100;return Math.max(0,Math.min(cap,base+drift))});scores[sid]=values;rawScores[sid]=values.map(value=>String(value));
         const scaled={};SCALED_SUBJECTS.forEach(subject=>{const index=subjects.indexOf(subject);if(index>=0)scaled[subject]=String(Math.min(100,Math.max(30,Math.round(values[index]*0.72+29))))});
         scaledScores[sid]=scaled;
       });
-      ids.map(sid=>({sid,total:scores[sid].reduce((sum,value)=>sum+value,0)})).sort((a,b)=>b.total-a.total).forEach((item,index)=>{
+      const effectiveTotal=sid=>subjects.reduce((sum,subject,si)=>{const scaled=SCALED_SUBJECTS.includes(subject)?metricNumber(scaledScores[sid][subject]):null;return sum+(scaled!==null?scaled:scores[sid][si])},0);
+      ids.map(sid=>({sid,total:effectiveTotal(sid)})).sort((a,b)=>b.total-a.total).forEach((item,index)=>{
         studentMeta[item.sid]={total:item.total,average:Number((item.total/subjects.length).toFixed(1)),classRank:index+1,gradeRank:index*7+3,schoolRank:null,rankChange:null,level:index<10?"A":index<26?"B":index<44?"C":"D"};
       });
-      return {id,name,date,type,note,subjects,scores,rawScores,scaledScores,studentMeta,extraFields:{},importHeaders:[],scoreMode:"数值"};
+      const gradeSubjectRanks={};
+      subjects.forEach((subject,si)=>{
+        const rows=ids.map(sid=>({sid,value:scores[sid][si]})).sort((a,b)=>b.value-a.value);
+        rows.forEach((item,idx)=>{const bucket=gradeSubjectRanks[item.sid]||(gradeSubjectRanks[item.sid]={});bucket[subject]=idx*6+3});
+      });
+      const lineFor=subject=>["语文","数学","英语"].includes(subject)?{special:130,bachelor:110}:["物理","历史"].includes(subject)?{special:88,bachelor:72}:{special:92,bachelor:85};
+      const subjectLines=Object.fromEntries(subjects.map(subject=>[subject,lineFor(subject)]));
+      return {id,name,date,type,note,subjects,scores,rawScores,scaledScores,studentMeta,gradeSubjectRanks,lines:{totalSpecial:880,totalBachelor:850,subjects:subjectLines,lineSource:"示例数据"},extraFields:{},importHeaders:[],scoreMode:"数值"};
     }
     function detectStage(item){
       if(!item)return "junior";
@@ -540,7 +548,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const gender=i%2===0?"男":"女";
       const special=i===3?"近视":i===11?"单亲家庭":i===19?"过敏体质":i===27?"低保家庭":"";
       const clsRole=i===0?"班长":i===1?"副班长":i===2?"学习委员":i===3?"体育委员":i===4?"劳动委员":i<12?PRIMARY_SUBJECTS[(i-5)%5]+"课代表":"";
-      return {id:"stu-p1-"+(i+1),name,gender,studentNo:"P2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"P10"+String(i+1).padStart(3,"0"),birthday:"2015-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i%SURNAMES.length]+"女士",phone:"135****"+String(1600+i).slice(-4),address:"南州市青禾区知行路"+(60+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/6)+1)+"组",dorm:"走读",bed:0,points:100+((i*5)%26)-10,attendance:97+(i%4),scores:PRIMARY_EXAM_SUBJECTS.map((_,s2)=>scorePrimary(i,s2,1))};
+      return {id:"stu-p1-"+(i+1),name,gender,studentNo:"P2026"+String(i+1).padStart(3,"0"),schoolNo:"202633"+String(i+1).padStart(3,"0"),examNo:"P10"+String(i+1).padStart(3,"0"),birthday:"2015-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:SURNAMES[i%SURNAMES.length]+"女士",phone:"135"+String(16000000+i*137).slice(-8),idCard:"41072820150101"+String(1000+i).slice(-4),address:"南州市青禾区知行路"+(60+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/6)+1)+"组",dorm:"走读",bed:0,points:100+((i*5)%26)-10,attendance:97+(i%4),scores:PRIMARY_EXAM_SUBJECTS.map((_,s2)=>scorePrimary(i,s2,1))};
     });
     function buildPrimaryExam(id,name,date,type,note,event){
       const subjects=PRIMARY_EXAM_SUBJECTS.slice(),scores={},rawScores={},studentMeta={};
@@ -566,7 +574,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const gender=i%2===0?"男":"女";
       const special=i===6?"过敏体质":i===14?"语言发展关注":i===22?"分离焦虑":"",
         care=i%3===0?"周托":"日托";
-      return {id:"stu-k1-"+(i+1),name,gender,studentNo:"K2026"+String(i+1).padStart(3,"0"),schoolNo:"2026"+String(i+1).padStart(4,"0"),examNo:"K0"+String(i+1).padStart(3,"0"),birthday:"2021-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i%HS_SURNAMES.length]+"女士",phone:"137****"+String(3300+i).slice(-4),address:"南州市青禾区知行路"+(200+i)+"号",special,role:i===0?"值日小班长":i<6?"小组长":"",group:"第"+(Math.floor(i/6)+1)+"组",...(care==="周托"?dormPlacement(gender,gender==="男"?i/2:(i-1)/2):{dorm:"走读",bed:0}),points:100+((i*3)%18)-6,attendance:96+(i%5),care,scores:[],noteSamples:[]};
+      return {id:"stu-k1-"+(i+1),name,gender,studentNo:"K2026"+String(i+1).padStart(3,"0"),schoolNo:"2026"+String(i+1).padStart(4,"0"),examNo:"K0"+String(i+1).padStart(3,"0"),birthday:"2021-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i%HS_SURNAMES.length]+"女士",phone:"137"+String(33000000+i*137).slice(-8),idCard:"41072820210101"+String(1000+i).slice(-4),address:"南州市青禾区知行路"+(200+i)+"号",special,role:i===0?"值日小班长":i<6?"小组长":"",group:"第"+(Math.floor(i/6)+1)+"组",...(care==="周托"?dormPlacement(gender,gender==="男"?i/2:(i-1)/2):{dorm:"走读",bed:0}),points:100+((i*3)%18)-6,attendance:96+(i%5),care,scores:[],noteSamples:[]};
     });
     function primaryClassProfile(){
       const students=seedPrimaryStudents();
@@ -659,11 +667,11 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         seatOrder:students.map(student=>student.id),
         seatHistory:[],seatRules:[{id:"srule-hs-1",type:"together",a:"stu-h2-7",b:"stu-h2-8"},{id:"srule-hs-2",type:"apart",a:"stu-h2-13",b:"stu-h2-16"}],
         seatConfig:{name:"高一（2）班座位表",mode:"group",groups:4,colsPerGroup:2,rows:8,singleCols:8,singleRows:8,smallGroupSize:6,smallGroupParts:3,podium:"top",flipH:false,showLabels:true},
-        classInfo:{name:"高一（2）班",teacher:"沈亦舟",subject:"物理",classroom:"知行楼 502",grade:"高一年级",year:"2026—2027 学年",studentTarget:64},
+        classInfo:{name:"高一（2）班",teacher:"周成蹊",subject:"物理",classroom:"知行楼 502",grade:"高一年级",year:"2026—2027 学年",studentTarget:64},
         classCulture:{slogan:"格物致知 · 行稳致远",description:"以物理之眼观世界，以笃实之心做学问；允许慢一点，但不允许停下来。",motto:"勤学、善问、笃行、共进",agreements:["课前两分钟安静候课","错题当天清，疑问不过夜","尊重差异，彼此成就","手机入袋，专注课堂"],month:"八月",theme:"衔接 · 定位 · 起跑",themeDesc:"完成初高衔接复盘，明确选科方向，建立个人学习目标与周计划。",sealText:"一三",watermark:"知 行",logo:null},
         teachers:[
-          {id:"ht1",name:"沈亦舟",subject:"语文",role:"班主任",phone:"138****5011"},{id:"ht2",name:"赵明远",subject:"数学",role:"备课组长",phone:"138****5012"},
-          {id:"ht3",name:"沈知微",subject:"英语",role:"科任老师",phone:"138****5013"},{id:"ht4",name:"周成蹊",subject:"物理",role:"科任老师",phone:"138****5014"},
+          {id:"ht1",name:"沈亦舟",subject:"语文",role:"科任老师",phone:"138****5011"},{id:"ht2",name:"赵明远",subject:"数学",role:"备课组长",phone:"138****5012"},
+          {id:"ht3",name:"沈知微",subject:"英语",role:"科任老师",phone:"138****5013"},{id:"ht4",name:"周成蹊",subject:"物理",role:"班主任",phone:"138****5014"},
           {id:"ht5",name:"许文博",subject:"化学",role:"科任老师",phone:"138****5015"},{id:"ht6",name:"韩思齐",subject:"生物",role:"科任老师",phone:"138****5016"},
           {id:"ht7",name:"徐一凡",subject:"历史",role:"科任老师",phone:"138****5017"},{id:"ht8",name:"唐书雅",subject:"政治",role:"科任老师",phone:"138****5018"},
           {id:"ht9",name:"罗嘉言",subject:"地理",role:"科任老师",phone:"138****5019"},{id:"ht10",name:"钱振宇",subject:"体育",role:"科任老师",phone:"138****5020"},
@@ -728,7 +736,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
             ["阶段目标清单","本学期重点：物理力学模型过关、化学方程式书写规范、英语读后续写每周一篇；寒假完成生涯访谈 1 次。","2027/1/12"]
           ]}
         ]),
-        gradeConfig:{subjects:HS_SUBJECTS.slice(),scaledMode:false},
+        gradeConfig:{subjects:HS_SUBJECTS.slice(),scaledMode:true},
         groupConfig:{size:5},
         selectedCommentStudent:"stu-h2-1",commentLevel:"优秀",commentTags:[],commentDraft:""
       };
@@ -973,7 +981,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     /* ---------- 内置试用班级：示例数据只读，改动自动另存为新班级 ---------- */
     const BUILTIN_CLASS_IDS=["class-demo","class-hs2","class-p1","class-k1"];
-    const BUILTIN_SEED_VERSION=4;
+    const BUILTIN_SEED_VERSION=5;
     let BUILTIN_BASE=null,BUILTIN_FORKING=false;
     function demoClassProfile(){const d=initialState(),out={};CLASS_KEYS.forEach(k=>out[k]=cloneData(d[k]));return out}
     function builtinSeedProfile(id){
@@ -1323,15 +1331,21 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function toggleModuleEntry(toolId,entryId,reopen=false){const tool=findModuleTool(toolId),entry=tool?.entries.find(x=>x.id===entryId);if(!entry)return;entry.done=!entry.done;save();renderPage();if(reopen)manageModuleTool(toolId)}
     function editModuleEntry(toolId,entryId){
       const tool=findModuleTool(toolId),entry=tool?.entries.find(x=>x.id===entryId);if(!tool||!entry)return;
-      openModal("编辑记录 · "+tool.title,`<div class="form-grid">${tool.fields.map((field,i)=>`<div class="form-group ${field.type==="textarea"?"full":""}"><label>${escapeHtml(field.label)}</label>${renderModuleInput(field,i,entry.values?.[field.id]??"")}</div>`).join("")}<div class="form-group full"><label>记录时间</label><input class="input" id="moduleEntryTime" value="${escapeHtml(entry.createdAt||"")}" placeholder="如 2026/12/12 10:00:00，留空则保留原时间"></div></div>`,"保存修改",()=>{
+      openModal("编辑记录 · "+tool.title,`<div class="form-grid">${tool.fields.map((field,i)=>`<div class="form-group ${field.type==="textarea"?"full":""}"><label>${escapeHtml(field.label)}</label>${renderModuleInput(field,i,entry.values?.[field.id]??"")}</div>`).join("")}<div class="form-group full"><label>记录时间</label><input class="input" id="moduleEntryTime" value="${escapeHtml(moduleTimeDisplay(entry.createdAt))}" placeholder="如 2026/12/12 10:00:00，留空则保留原时间"></div></div>`,"保存修改",()=>{
         const values={};tool.fields.forEach((field,i)=>values[field.id]=(el("moduleEntry"+i+"-val")||el("moduleEntry"+i)).value.trim());
         entry.values=values;entry.createdAt=(el("moduleEntryTime").value||"").trim()||entry.createdAt;save();closeModal();renderPage();manageModuleTool(toolId);toast("记录已更新");
       });
     }
     function deleteModuleEntry(toolId,entryId){const tool=findModuleTool(toolId);if(!tool||!confirm("确定删除这条数据吗？"))return;tool.entries=tool.entries.filter(x=>x.id!==entryId);save();renderPage();manageModuleTool(toolId)}
+    function moduleTimeDisplay(value){
+      const text=String(value||"").trim();if(!text)return "";
+      const d=new Date(text);if(Number.isNaN(d.getTime()))return text;
+      const p=n=>String(n).padStart(2,"0");
+      return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
     function manageModuleTool(id){
       const tool=findModuleTool(id);if(!tool)return;
-      openModal("数据管理 · "+tool.title,`<div class="filterbar"><span class="badge green">${MODULE_TYPE_LABELS[tool.type]}</span><span class="badge">${tool.entries.length} 条数据</span><button class="btn sm" style="margin-left:auto" onclick="exportModuleTool('${tool.id}')">导出 Excel</button></div>${moduleTrackerStatsHtml(tool)}<div class="module-manage-list">${tool.entries.map(entry=>`<div class="module-manage-row ${entry.done?"done":""}"><div class="module-manage-row-head"><div><strong>${tool.type==="checklist"?(entry.done?"✓ 已完成":"○ 待完成"):"记录"}</strong> <small style="color:var(--muted)">${escapeHtml(entry.createdAt||"")}</small></div><div>${tool.type==="checklist"?`<button class="btn sm" onclick="toggleModuleEntry('${tool.id}','${entry.id}',true)">${entry.done?"恢复":"完成"}</button> `:""}<button class="btn sm" onclick="editModuleEntry('${tool.id}','${entry.id}')">编辑</button> <button class="btn sm danger" onclick="deleteModuleEntry('${tool.id}','${entry.id}')">删除</button></div></div><p>${escapeHtml(moduleEntryText(tool,entry,tool.fields.length))}</p></div>`).join("")||'<div class="empty">还没有数据，请先使用这个功能录入内容。</div>'}</div>`,"关闭",closeModal);
+      openModal("数据管理 · "+tool.title,`<div class="filterbar"><span class="badge green">${MODULE_TYPE_LABELS[tool.type]}</span><span class="badge">${tool.entries.length} 条数据</span><button class="btn sm" style="margin-left:auto" onclick="exportModuleTool('${tool.id}')">导出 Excel</button></div>${moduleTrackerStatsHtml(tool)}<div class="module-manage-list">${tool.entries.map(entry=>`<div class="module-manage-row ${entry.done?"done":""}"><div class="module-manage-row-head"><div><strong>${tool.type==="checklist"?(entry.done?"✓ 已完成":"○ 待完成"):"记录"}</strong> <small style="color:var(--muted)">${escapeHtml(moduleTimeDisplay(entry.createdAt))}</small></div><div>${tool.type==="checklist"?`<button class="btn sm" onclick="toggleModuleEntry('${tool.id}','${entry.id}',true)">${entry.done?"恢复":"完成"}</button> `:""}<button class="btn sm" onclick="editModuleEntry('${tool.id}','${entry.id}')">编辑</button> <button class="btn sm danger" onclick="deleteModuleEntry('${tool.id}','${entry.id}')">删除</button></div></div><p>${escapeHtml(moduleEntryText(tool,entry,tool.fields.length))}</p></div>`).join("")||'<div class="empty">还没有数据，请先使用这个功能录入内容。</div>'}</div>`,"关闭",closeModal);
     }
     function exportModuleTool(id){
       const tool=findModuleTool(id);if(!tool)return;const rows=[[...(tool.type==="checklist"?["状态"]:[]),"录入时间",...tool.fields.map(x=>x.label)],...tool.entries.map(entry=>[...(tool.type==="checklist"?[entry.done?"已完成":"待完成"]:[]),entry.createdAt||"",...tool.fields.map(field=>moduleValueDisplay(field,entry.values?.[field.id]))])];
