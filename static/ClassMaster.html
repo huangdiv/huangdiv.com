@@ -359,6 +359,12 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       {id:"ks-leave",label:"离园",kind:"custom",duration:30,start:"16:40",end:"17:10",courses:["整理","整理","整理","整理","整理","",""]}
     ];
     const HS_SUBJECTS=["语文","数学","英语","物理","化学","生物","历史","政治","地理"];
+    const HS_FIRST_CHOICES=["物理","历史"];
+    const HS_RESELECT_CHOICES=["化学","生物","政治","地理"];
+    const HS_DEFAULT_SPLIT_DATE="2026-10-01";
+    const HS_DEFAULT_TRACK={splitDate:HS_DEFAULT_SPLIT_DATE,first:"物理",reselect:["化学","生物"]};
+    const hsTrackSubjectsOf=track=>["语文","数学","英语",track.first,...(Array.isArray(track.reselect)?track.reselect:[])];
+    const HS_TRACK_SUBJECTS=hsTrackSubjectsOf(HS_DEFAULT_TRACK);
     const HS_ROLE_SUBJECTS=HS_SUBJECTS.concat(["体育","微机","音乐","美术","心理"]);
     const HS_NAMES=["陈屿森","林听晚","周砚清","许星野","沈知白","苏以然","顾南舟","宋清和","江逾白","叶舒窈","陆行舟","温故辰","唐斯年","夏予安","程嘉树","乔语澜","韩牧之","方见微","罗云谏","魏南乔","谢归远","梁浅予","钟晚舟","邱静姝","杜若飞","彭晏清","范星然","姚知许","袁清渠","董砚书","潘景行","蔡宛之","蒋亦辰","何清野","余书亭","郑云舒","曹望津","冯知夏","曾子骞","章雪吟","汪砚舟","尹长安","施明轩","严清越","华予瞳","金思远","陶知微","姜屿川","戚若谷","邹清宁","喻星洲","柏文澜","窦明诚","云清让","葛修远","奚若水","郎清桐","鲁知非","韦星桥","马吟秋","苗以安","花向晚","柳青梧","雷听澜"];
     const HS_SURNAMES=HS_NAMES.map(name=>name.slice(0,1));
@@ -507,14 +513,16 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const clsRole=i===0?"班长":i===1?"团支书":i===2?"学习委员":i===3?"体育委员":i===4?"生活委员":i<19?HS_ROLE_SUBJECTS[i-5]+"课代表":"";
       return {id:"stu-h2-"+(i+1),name,gender,studentNo:"G2025"+String(i+1).padStart(3,"0"),schoolNo:"202522"+String(i+1).padStart(3,"0"),examNo:"20"+String(i+1).padStart(4,"0"),birthday:"2009-"+String(i%12+1).padStart(2,"0")+"-"+String(i%25+1).padStart(2,"0"),guardian:HS_SURNAMES[i]+(gender==="男"?"先生":"女士"),phone:"139"+String(42000000+i*137).slice(-8),idCard:"41072820090101"+String(1000+i).slice(-4),address:"南州市青禾区知行路"+(120+i)+"号",special,role:clsRole,group:"第"+(Math.floor(i/5)+1)+"组",...dormPlacement(gender,gender==="男"?i/2:(i-1)/2),points:100+((i*11)%34)-14,attendance:95+(i%6),scores:SUBJECTS.map((_,s)=>scoreHS(i,s,2))};
     });
-    function buildHSExam(id,name,date,type,note,event){
-      const subjects=HS_SUBJECTS.slice(),scores={},rawScores={},scaledScores={},studentMeta={},ids=HS_NAMES.map((_,i)=>"stu-h2-"+(i+1));
+    function buildHSExam(id,name,date,type,note,event,options={}){
+      const subjects=(Array.isArray(options.subjects)&&options.subjects.length?options.subjects:HS_SUBJECTS).slice();
+      const scaledPool=(Array.isArray(options.scaledSubjects)?options.scaledSubjects:SCALED_SUBJECTS).filter(subject=>subjects.includes(subject));
+      const scores={},rawScores={},scaledScores={},studentMeta={},ids=HS_NAMES.map((_,i)=>"stu-h2-"+(i+1));
       ids.forEach((sid,i)=>{
-        const values=subjects.map((_,s)=>{const base=scoreHS(i,s,0),drift=((i*7+s*3+event*5)%7)-3,cap=s<=2?150:100;return Math.max(0,Math.min(cap,base+drift))});scores[sid]=values;rawScores[sid]=values.map(value=>String(value));
-        const scaled={};SCALED_SUBJECTS.forEach(subject=>{const index=subjects.indexOf(subject);if(index>=0)scaled[subject]=String(Math.min(100,Math.max(30,Math.round(values[index]*0.72+29))))});
+        const values=subjects.map((subject,si)=>{const base=scoreHS(i,HS_SUBJECTS.indexOf(subject)>=0?HS_SUBJECTS.indexOf(subject):si,0),drift=((i*7+si*3+event*5)%7)-3,cap=["语文","数学","英语"].includes(subject)?150:100;return Math.max(0,Math.min(cap,base+drift))});scores[sid]=values;rawScores[sid]=values.map(value=>String(value));
+        const scaled={};scaledPool.forEach(subject=>{const index=subjects.indexOf(subject);if(index>=0)scaled[subject]=String(Math.min(100,Math.max(30,Math.round(values[index]*0.72+29))))});
         scaledScores[sid]=scaled;
       });
-      const effectiveTotal=sid=>subjects.reduce((sum,subject,si)=>{const scaled=SCALED_SUBJECTS.includes(subject)?metricNumber(scaledScores[sid][subject]):null;return sum+(scaled!==null?scaled:scores[sid][si])},0);
+      const effectiveTotal=sid=>subjects.reduce((sum,subject,si)=>{const scaled=scaledPool.includes(subject)?metricNumber(scaledScores[sid][subject]):null;return sum+(scaled!==null?scaled:scores[sid][si])},0);
       ids.map(sid=>({sid,total:effectiveTotal(sid)})).sort((a,b)=>b.total-a.total).forEach((item,index)=>{
         studentMeta[item.sid]={total:item.total,average:Number((item.total/subjects.length).toFixed(1)),classRank:index+1,gradeRank:index*7+3,schoolRank:null,rankChange:null,level:index<10?"A":index<26?"B":index<44?"C":"D"};
       });
@@ -525,7 +533,14 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       });
       const lineFor=subject=>["语文","数学","英语"].includes(subject)?{special:130,bachelor:110}:["物理","历史"].includes(subject)?{special:88,bachelor:72}:{special:92,bachelor:85};
       const subjectLines=Object.fromEntries(subjects.map(subject=>[subject,lineFor(subject)]));
-      return {id,name,date,type,note,subjects,scores,rawScores,scaledScores,studentMeta,gradeSubjectRanks,lines:{totalSpecial:880,totalBachelor:850,subjects:subjectLines,lineSource:"示例数据"},extraFields:{},importHeaders:[],scoreMode:"数值"};
+      const sortedTotals=ids.map(sid=>effectiveTotal(sid)).sort((a,b)=>b-a);
+      const round5=value=>Math.max(0,Math.round(value/5)*5);
+      const fallbackSpecial=subjects.length===9?880:round5(sortedTotals[Math.min(sortedTotals.length-1,34)]);
+      const fallbackBachelor=subjects.length===9?850:round5(sortedTotals[Math.min(sortedTotals.length-1,55)]);
+      const totalSpecial=Number(options.totalSpecial)||fallbackSpecial;
+      let totalBachelor=Number(options.totalBachelor)||fallbackBachelor;
+      if(totalBachelor>=totalSpecial)totalBachelor=Math.max(0,totalSpecial-60);
+      return {id,name,date,type,note,subjects,scores,rawScores,scaledScores,studentMeta,gradeSubjectRanks,lines:{totalSpecial,totalBachelor,total:totalBachelor,totalExcellent:totalSpecial,subjects:subjectLines,lineSource:"示例数据"},extraFields:{},importHeaders:[],scoreMode:"数值"};
     }
     function detectStage(item){
       if(!item)return "junior";
@@ -683,11 +698,12 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         scheduleDays:SCHEDULE_DAYS.slice(0,5),
         schedule:JSON.parse(JSON.stringify(HS_SCHEDULE)),
         exams:[
-          buildHSExam("exam-hs2-1","高一上第一次月考","2026-10-12","月考","高中阶段第一次阶段检测",0),
-          buildHSExam("exam-hs2-2","高一上期中考试","2026-11-20","期中","半学期综合检测",1),
-          buildHSExam("exam-hs2-3","高一上期末考试","2027-01-22","期末","学期末综合检测",2)
+          buildHSExam("exam-hs2-1","高一上第一次月考（选科前摸底）","2026-09-28","月考","分科前全科摸底检测",0),
+          buildHSExam("exam-hs2-2","高一上第二次月考","2026-10-30","月考","选科后物化生组合阶段检测",1,{subjects:HS_TRACK_SUBJECTS}),
+          buildHSExam("exam-hs2-3","高一上期中考试","2026-11-27","期中","选科后物化生组合半学期检测",2,{subjects:HS_TRACK_SUBJECTS}),
+          buildHSExam("exam-hs2-4","高一上第三次月考","2026-12-29","月考","选科后物化生组合阶段检测",3,{subjects:HS_TRACK_SUBJECTS})
         ],
-        activeExamId:"exam-hs2-3",
+        activeExamId:"exam-hs2-4",
         dormScores:[
           {id:"hs-ds-1",date:"2027-01-18",room:"A301",score:96,note:"内务整洁"},{id:"hs-ds-2",date:"2027-01-18",room:"B301",score:95,note:"物品摆放规范"},
           {id:"hs-ds-3",date:"2027-01-17",room:"A303",score:92,note:"地面清洁需加强"},{id:"hs-ds-4",date:"2027-01-16",room:"B304",score:94,note:"熄灯纪律良好"}
@@ -711,19 +727,19 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         ],
         todos:[
           {id:9001,title:"完成高一上期末学生评语初稿",due:"2027-01-26 18:00",priority:"urgent",status:"today",remind:true},
-          {id:9002,title:"核对选科意向并汇总",due:"2027-02-20 12:00",priority:"urgent",status:"week",remind:true},
+          {id:9002,title:"核对选科意向并汇总",due:"2026-09-30 12:00",priority:"urgent",status:"week",remind:true},
           {id:9003,title:"整理物理临界生名单",due:"2027-01-24 17:00",priority:"normal",status:"week",remind:false}
         ],
         moduleTools:{
           grades:[seedTool("hs-line","临界生跟踪","tracker","记录本科线/特控线临界生的总分与薄弱学科赋分，用于面批和补偿练习。",[["日期","date"],["学生","text"],["考试名称","text"],["总分","number"],["薄弱学科得分","number"],["跟进措施","textarea"]],[
-            ["2027-01-22",false,["2027-01-22","stu-h2-31","高一上期末考试","638.5","72","物理临界，安排每日 2 道力学基础题并当面批改。"]],
-            ["2026-11-20",false,["2026-11-20","stu-h2-31","高一上期中考试","621.0","65","物理受力分析仍不稳，先补基础模型再练综合题。"]],
-            ["2027-01-22",false,["2027-01-22","stu-h2-45","高一上期末考试","596.0","68","化学赋分接近本科线，重点练方程式与实验探究。"]]
+            ["2026-12-29",false,["2026-12-29","stu-h2-31","高一上第三次月考","638.5","72","物理临界，安排每日 2 道力学基础题并当面批改。"]],
+            ["2026-11-27",false,["2026-11-27","stu-h2-31","高一上期中考试","621.0","65","物理受力分析仍不稳，先补基础模型再练综合题。"]],
+            ["2026-12-29",false,["2026-12-29","stu-h2-45","高一上第三次月考","596.0","68","化学赋分接近本科线，重点练方程式与实验探究。"]]
           ])],
           students:[seedTool("hs-subject","选科意向登记","records","记录选科摸底结果、家长确认时间与后续调整意见。",[["学生","text"],["意向组合","text"],["确认日期","date"],["家长意见","textarea"]],[
-            ["2027-01-16",false,["stu-h2-3","物化生","2027-01-16","家长支持，关注化学赋分竞争压力，希望加强实验题训练。"]],
-            ["2027-01-14",false,["stu-h2-18","物化地","2027-01-14","学生地理稳定性更好，家长同意按物化地方向准备。"]],
-            ["2027-01-10",false,["stu-h2-52","史政地","2027-01-10","文科倾向明确，家长希望补充历史阅读材料。"]]
+            ["2026-09-26",false,["stu-h2-3","物化生","2026-09-26","家长支持，关注化学赋分竞争压力，希望加强实验题训练。"]],
+            ["2026-09-24",false,["stu-h2-18","物化地","2026-09-24","学生地理稳定性更好，家长同意按物化地方向准备。"]],
+            ["2026-09-22",false,["stu-h2-52","史政地","2026-09-22","文科倾向明确，家长希望补充历史阅读材料。"]]
           ])],
           seats:[seedTool("hs-seat","座位调整记录","records","记录调整原因、涉及学生与调整后的观察结果。",[["学生","text"],["日期","date"],["调整原因","textarea"]],[
             ["2027-01-08",false,["stu-h2-13","2027-01-08","与同桌课堂交流过多，调整到前排单人座，一周后课堂专注度明显提升。"]],
@@ -732,11 +748,11 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         },
         ...customSeed([
           {id:"custom-hs-plan",label:"生涯规划",icon:"◇",desc:"选科方向、目标院校与阶段任务跟进",cards:[
-            ["选科摸底结论","全班 64 人中，明确物化生方向 38 人、物化地 12 人、史政地 9 人、待定 5 人；待定学生于开学第二周完成一对一沟通。","2027/1/16"],
-            ["阶段目标清单","本学期重点：物理力学模型过关、化学方程式书写规范、英语读后续写每周一篇；寒假完成生涯访谈 1 次。","2027/1/12"]
+            ["选科摸底结论","全班 64 人中，明确物化生方向 38 人、物化地 12 人、史政地 9 人、待定 5 人；待定学生于国庆前完成一对一沟通，10 月 1 日起按所选组合上课。","2026/9/27"],
+            ["阶段目标清单","分科后重点：物理力学模型过关、化学方程式书写规范、英语读后续写每周一篇；期中前完成生涯访谈 1 次。","2026/10/08"]
           ]}
         ]),
-        gradeConfig:{subjects:HS_SUBJECTS.slice(),scaledMode:true},
+        gradeConfig:{subjects:HS_SUBJECTS.slice(),scaledMode:true,track:{splitDate:HS_DEFAULT_SPLIT_DATE,first:"物理",reselect:["化学","生物"]}},
         groupConfig:{size:5},
         selectedCommentStudent:"stu-h2-1",commentLevel:"优秀",commentTags:[],commentDraft:""
       };
@@ -981,7 +997,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     /* ---------- 内置试用班级：示例数据只读，改动自动另存为新班级 ---------- */
     const BUILTIN_CLASS_IDS=["class-demo","class-hs2","class-p1","class-k1"];
-    const BUILTIN_SEED_VERSION=5;
+    const BUILTIN_SEED_VERSION=6;
     let BUILTIN_BASE=null,BUILTIN_FORKING=false;
     function demoClassProfile(){const d=initialState(),out={};CLASS_KEYS.forEach(k=>out[k]=cloneData(d[k]));return out}
     function builtinSeedProfile(id){
@@ -1201,7 +1217,10 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(key==="z"&&!e.shiftKey){e.preventDefault();undoAction()}
       else if((key==="z"&&e.shiftKey)||key==="y"){e.preventDefault();redoAction()}
     });
-    const save=()=>{try{maybeForkBuiltin();syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
+    let _gradeMemoVer=0;
+    const _examScoresMemo=new Map();
+    function invalidateGradeCaches(){_gradeMemoVer++;_examScoresMemo.clear();}
+    const save=()=>{try{invalidateGradeCaches();maybeForkBuiltin();syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
     function toast(msg){const t=el("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),2200)}
     function openModal(title,body,confirm="保存",action=null,wide=false){el("modalTitle").textContent=title;el("modalBody").innerHTML=body;el("modalConfirm").textContent=confirm;modalAction=action;el("modalConfirm").onclick=()=>{if(modalAction)modalAction();else closeModal()};const box=document.querySelector(".modal");if(box)box.style.width=wide?"min(1060px,96vw)":"";el("modalBackdrop").classList.add("show")}
     function closeModal(){el("modalBackdrop").classList.remove("show");modalAction=null}
@@ -1892,9 +1911,10 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function downloadGradeTemplate(){
       if(typeof XLSX==="undefined")return toast("Excel 组件未加载，请联网刷新后重试");
       const templateMode=(currentExam()||{}).scoreImport||"both";
-      let templateSubjects=activeGradeSubjects(),scaledTemplateSubjects=supportsScaledSubjects()?SCALED_SUBJECTS.filter(subject=>templateSubjects.includes(subject)):[];
+      const templateScopeExam=currentExam();
+      let templateSubjects=plannedExamSubjects(templateScopeExam),scaledTemplateSubjects=supportsScaledSubjects()?SCALED_SUBJECTS.filter(subject=>templateSubjects.includes(subject)):[];
       if(templateMode==="raw")scaledTemplateSubjects=[];
-      const rankSubjects=activeGradeSubjects();if(templateMode==="scaled")templateSubjects=templateSubjects.filter(subject=>!scaledTemplateSubjects.includes(subject));rows=[["姓名","学号","考试号",...templateSubjects,...scaledTemplateSubjects.map(subject=>subject+"赋分"),...rankSubjects.map(subject=>subject+"年级名次"),"总分","年级排名","成绩等级","进退"],...state.students.map(student=>[student.name,student.studentNo,student.examNo,...templateSubjects.map(()=>""),...scaledTemplateSubjects.map(()=>""),...rankSubjects.map(()=>""),"","","",""])],ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:14},{wch:16},{wch:16},...templateSubjects.map(()=>({wch:10})),...scaledTemplateSubjects.map(()=>({wch:12})),...rankSubjects.map(()=>({wch:12})),{wch:11},{wch:11},{wch:11},{wch:10}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"成绩导入模板");XLSX.writeFile(wb,safeExportName(state.classInfo.name)+"成绩导入模板.xlsx");toast("成绩模板已下载；也可直接使用学校现有成绩表");
+      const rankSubjects=templateSubjects;if(templateMode==="scaled")templateSubjects=templateSubjects.filter(subject=>!scaledTemplateSubjects.includes(subject));rows=[["姓名","学号","考试号",...templateSubjects,...scaledTemplateSubjects.map(subject=>subject+"赋分"),...rankSubjects.map(subject=>subject+"年级名次"),"总分","年级排名","成绩等级","进退"],...state.students.map(student=>[student.name,student.studentNo,student.examNo,...templateSubjects.map(()=>""),...scaledTemplateSubjects.map(()=>""),...rankSubjects.map(()=>""),"","","",""])],ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:14},{wch:16},{wch:16},...templateSubjects.map(()=>({wch:10})),...scaledTemplateSubjects.map(()=>({wch:12})),...rankSubjects.map(()=>({wch:12})),{wch:11},{wch:11},{wch:11},{wch:10}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"成绩导入模板");XLSX.writeFile(wb,safeExportName(state.classInfo.name)+"成绩导入模板.xlsx");toast("成绩模板已下载；也可直接使用学校现有成绩表");
     }
     function openSubjectReport(subject){
       const analysis=analyzeExam(),stat=analysis?.subjectStats.find(item=>item.subject===subject);if(!analysis||!analysis.students.length||!stat)return toast("当前考试还没有可分析的成绩");
@@ -2029,11 +2049,43 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function orderedExams(){return (state.exams||[]).slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(state.exams.indexOf(a)-state.exams.indexOf(b)))}
     function previousExam(exam=currentExam()){const exams=orderedExams(),index=exams.findIndex(item=>item.id===exam?.id);return index>0?exams[index-1]:null}
     function examAllSubjects(exam=currentExam()){return Array.isArray(exam?.subjects)?exam.subjects.filter(Boolean):SUBJECTS.slice()}
+    function defaultHsSplitDate(){
+      try{const yearMatch=String(state.classInfo&&state.classInfo.year||"").match(/(20\d{2})/);if(yearMatch)return yearMatch[1]+"-10-01";}catch(e){}
+      return HS_DEFAULT_SPLIT_DATE;
+    }
+    function normalizeHsTrack(track){
+      const t=track&&typeof track==="object"?track:{},first=HS_FIRST_CHOICES.includes(t.first)?t.first:HS_DEFAULT_TRACK.first;
+      let reselect=Array.isArray(t.reselect)?[...new Set(t.reselect.filter(x=>HS_RESELECT_CHOICES.includes(x)))]:[];
+      if(reselect.length!==2)reselect=HS_DEFAULT_TRACK.reselect.slice();
+      const splitDate=/^\d{4}-\d{2}-\d{2}$/.test(t.splitDate||"")?t.splitDate:defaultHsSplitDate();
+      return {splitDate,first,reselect,subjects:hsTrackSubjectsOf({first,reselect})};
+    }
+    function hsTrackConfig(){
+      const gc=(state.gradeConfig&&typeof state.gradeConfig==="object")?state.gradeConfig:{};
+      return normalizeHsTrack(gc.track);
+    }
+    function examIsPostSplit(exam){
+      if(!exam||currentStage()!=="senior")return false;
+      const splitDate=hsTrackConfig().splitDate;
+      return !!splitDate&&!!exam.date&&String(exam.date)>=splitDate;
+    }
+    function plannedExamSubjects(exam){
+      if(exam&&examAllSubjects(exam).length)return examSubjects(exam);
+      if(examIsPostSplit(exam)){const active=activeGradeSubjects();return hsTrackConfig().subjects.filter(s=>active.includes(s));}
+      return activeGradeSubjects();
+    }
     function examSubjects(exam=currentExam()){
       const all=examAllSubjects(exam),active=(state.gradeConfig&&Array.isArray(state.gradeConfig.subjects))?state.gradeConfig.subjects:[];
-      if(!active.length)return all;
-      const picked=active.filter(subject=>all.includes(subject));
-      return picked.length?picked:all;
+      let picked=active.length?active.filter(subject=>all.includes(subject)):all.slice();
+      if(!picked.length)picked=all.slice();
+      if(examIsPostSplit(exam)){
+        const combo=hsTrackConfig().subjects;
+        const scoped=picked.filter(subject=>combo.includes(subject));
+        if(scoped.length)return scoped;
+        const inAll=all.filter(subject=>combo.includes(subject));
+        if(inAll.length)return inAll;
+      }
+      return picked;
     }
     function currentStage(){const item=state.classes.find(x=>x.id===state.activeClassId);const stage=item&&item.stage;return ["senior","primary","kindergarten"].includes(stage)?stage:"junior"}
     function supportsScaledSubjects(){return currentStage()==="senior"}
@@ -2053,7 +2105,16 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       }
       return rawSubjectScore(exam,student,subject);
     }
-    function examScores(exam,student){return Array.isArray(exam?.scores?.[student?.id])||Object.prototype.hasOwnProperty.call(exam?.scaledScores||{},student?.id)?examSubjects(exam).map(subject=>examSubjectValue(exam,student,subject)):null}
+    function examScores(exam,student){
+      if(!exam||!student)return null;
+      let memo=_examScoresMemo.get(exam);
+      if(!memo){memo=new Map();_examScoresMemo.set(exam,memo);}
+      if(memo.has(student.id))return memo.get(student.id);
+      const hasScore=Array.isArray(exam?.scores?.[student.id])||Object.prototype.hasOwnProperty.call(exam?.scaledScores||{},student.id);
+      const value=hasScore?examSubjects(exam).map(subject=>examSubjectValue(exam,student,subject)):null;
+      memo.set(student.id,value);
+      return value;
+    }
     function examRawScores(exam,student){const raw=exam?.rawScores?.[student?.id];if(Array.isArray(raw))return raw;if(raw&&typeof raw==="object")return examSubjects(exam).map(subject=>raw[subject]??"");return []}
     function displayExamScore(exam,student,subject){
       if(supportsScaledSubjects()&&SCALED_SUBJECTS.includes(subject)){const scaled=scaledExamValue(exam,student,subject);if(scaled)return scaled}
@@ -2072,7 +2133,49 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function scoreStd(values){const usable=numericScores(values);if(!usable.length)return 0;const mean=scoreMean(usable,4);return Number(Math.sqrt(usable.reduce((sum,value)=>sum+(value-mean)**2,0)/usable.length).toFixed(1))}
     function studentExamTotal(exam,student){const scores=numericScores(examScores(exam,student));if(scores.length)return Number(scores.reduce((sum,value)=>sum+value,0).toFixed(1));const total=metricNumber(examStudentMeta(exam,student).total);return total===null?0:total}
     function studentExamAverage(exam,student){const scores=numericScores(examScores(exam,student));if(scores.length)return scoreMean(scores,1);const average=metricNumber(examStudentMeta(exam,student).average);return average===null?0:average}
-    function computedRankInExam(exam,studentId){const ranked=examParticipants(exam).slice().sort((a,b)=>studentExamTotal(exam,b)-studentExamTotal(exam,a)||studentExamAverage(exam,b)-studentExamAverage(exam,a));const index=ranked.findIndex(student=>student.id===studentId);return index<0?null:index+1}
+    const _examRankTables=new WeakMap();
+    function competitionRankMap(list){
+      const usable=(list||[]).filter(item=>item&&item.value!==null&&item.value!==undefined&&Number.isFinite(Number(item.value))).sort((a,b)=>Number(b.value)-Number(a.value));
+      const map=new Map();
+      for(let i=0;i<usable.length;i++){
+        const id=usable[i].id;
+        if(map.has(id))continue;
+        let rank=i+1;
+        while(rank>1&&Number(usable[rank-2].value)===Number(usable[i].value))rank--;
+        map.set(id,rank);
+      }
+      return map;
+    }
+    function examRankTables(exam){
+      if(!exam)return null;
+      const hit=_examRankTables.get(exam);
+      if(hit&&hit.ver===_gradeMemoVer)return hit.tables;
+      const students=examParticipants(exam);
+      const ordinal=new Map();
+      students.slice().sort((a,b)=>studentExamTotal(exam,b)-studentExamTotal(exam,a)||studentExamAverage(exam,b)-studentExamAverage(exam,a)).forEach((student,index)=>ordinal.set(student.id,index+1));
+      const rawRank=competitionRankMap(students.map(student=>({id:student.id,value:rawExamTotal(exam,student)})));
+      const scoreSubject=new Map(),rawSubject=new Map();
+      examSubjects(exam).forEach(subject=>{
+        scoreSubject.set(subject,competitionRankMap(students.map(student=>({id:student.id,value:examSubjectValue(exam,student,subject)}))));
+        rawSubject.set(subject,competitionRankMap(students.map(student=>({id:student.id,value:rawSubjectValue(exam,student,subject)}))));
+      });
+      const tables={students,ordinal,rawRank,scoreSubject,rawSubject};
+      _examRankTables.set(exam,{ver:_gradeMemoVer,tables});
+      return tables;
+    }
+    function examScopedMetricMap(exam,subjectList){
+      const map=new Map();
+      if(!exam||!Array.isArray(subjectList)||!subjectList.length)return map;
+      examParticipants(exam).forEach(student=>{
+        const values=subjectList.map(subject=>examSubjectValue(exam,student,subject)).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number);
+        const total=values.length?Number(values.reduce((sum,value)=>sum+value,0).toFixed(1)):null;
+        const avg=values.length?Number((total/values.length).toFixed(1)):null;
+        map.set(student.id,{total,avg,rank:null});
+      });
+      [...map.entries()].filter(([,metric])=>metric.total!==null).sort((a,b)=>b[1].total-a[1].total||b[1].avg-a[1].avg).forEach(([sid],index)=>{map.get(sid).rank=index+1});
+      return map;
+    }
+    function computedRankInExam(exam,studentId){const tables=examRankTables(exam);if(!tables)return null;const rank=tables.ordinal.get(studentId);return rank===undefined?null:rank}
     function rawExamTotal(exam,student){
       if(!exam||!student)return null;
       const values=examSubjects(exam).map(subject=>rawSubjectValue(exam,student,subject)),usable=numericScores(values);
@@ -2081,8 +2184,9 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function rawRankInExam(exam,studentId){
       if(!exam||!studentId)return null;
-      const list=examParticipants(exam).map(item=>({id:item.id,value:rawExamTotal(exam,item)}));
-      return rankValueList(list,studentId);
+      const tables=examRankTables(exam);
+      const rank=tables?.rawRank.get(studentId);
+      return rank===undefined?null:rank;
     }
     function rankInExam(exam,studentId){const student=state.students.find(item=>item.id===studentId),computed=computedRankInExam(exam,studentId);if(computed!==null)return computed;const imported=metricNumber(examStudentMeta(exam,student).classRank);return imported!==null&&imported>0?imported:"—"}
     function gradeRankInExam(exam,student){const meta=examStudentMeta(exam,student),rank=metricNumber(meta.gradeRank),legacy=metricNumber(meta.schoolRank),value=rank!==null&&rank>0?rank:(legacy!==null&&legacy>0?legacy:null);return value??"—"}
@@ -2105,16 +2209,30 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(stat.excellentRate<25)return `${stat.subject}优秀率仍有提升空间，可增加高阶任务、规范表达训练和临界优秀生面批。`;
       return `${stat.subject}整体表现稳定，继续保持基础过关，同时为高分层提供拓展任务，并跟踪波动较大的学生。`;
     }
+    const _analysisMemo=new WeakMap();
     function analyzeExam(exam=currentExam()){
       if(!exam)return null;
+      const hit=_analysisMemo.get(exam);
+      if(hit&&hit.ver===_gradeMemoVer)return hit.value;
+      const value=computeAnalyzeExam(exam);
+      _analysisMemo.set(exam,{ver:_gradeMemoVer,value});
+      return value;
+    }
+    function computeAnalyzeExam(exam=currentExam()){
+      if(!exam)return null;
       const students=examParticipants(exam),previous=previousExam(exam),previousStudents=examParticipants(previous),subjects=examSubjects(exam);
+      const cmpSubjects=previous?subjects.filter(subject=>examAllSubjects(previous).includes(subject)):[],priorMetric=previous&&cmpSubjects.length?examScopedMetricMap(previous,cmpSubjects):null;
+      const priorAvgOf=student=>{const m=priorMetric?.get(student.id);if(m&&m.avg!==null)return m.avg;return examScores(previous,student)?studentExamAverage(previous,student):null};
+      const priorTotalOf=student=>{const m=priorMetric?.get(student.id);if(m&&m.total!==null)return m.total;return examScores(previous,student)?studentExamTotal(previous,student):null};
+      const priorRankOf=student=>{const m=priorMetric?.get(student.id);if(m&&m.rank!=null)return m.rank;return examScores(previous,student)?rankInExam(previous,student.id):null};
       const subjectStats=subjects.map((subject,index)=>{
         const values=numericScores(students.map(student=>examSubjectValue(exam,student,subject))),previousValues=numericScores(previousStudents.map(student=>examSubjectValue(previous,student,subject))),avg=scoreMean(values),previousAvg=scoreMean(previousValues),passLine=examPassLine(exam,subject),excellentLine=examExcellentLine(exam,subject);
         return {subject,index,count:values.length,avg,max:values.length?Math.max(...values):0,min:values.length?Math.min(...values):0,median:scoreMedian(values),std:scoreStd(values),excellent:values.filter(value=>value>=excellentLine).length,excellentRate:values.length?Number((values.filter(value=>value>=excellentLine).length/values.length*100).toFixed(1)):0,pass:values.filter(value=>value>=passLine).length,passRate:values.length?Number((values.filter(value=>value>=passLine).length/values.length*100).toFixed(1)):0,low:values.filter(value=>value<passLine).length,previousAvg,delta:previous?Number((avg-previousAvg).toFixed(1)):0};
       });
       const ranked=students.slice().sort((a,b)=>{const rankA=Number(rankInExam(exam,a.id)),rankB=Number(rankInExam(exam,b.id));return (Number.isFinite(rankA)?rankA:9999)-(Number.isFinite(rankB)?rankB:9999)||studentExamTotal(exam,b)-studentExamTotal(exam,a)}),averages=ranked.map(student=>studentExamAverage(exam,student)),totals=ranked.map(student=>studentExamTotal(exam,student));
-      const changes=ranked.map(student=>{const priorScores=examScores(previous,student),currentAvg=studentExamAverage(exam,student),currentTotal=studentExamTotal(exam,student),priorAvg=priorScores?studentExamAverage(previous,student):null,priorTotal=priorScores?studentExamTotal(previous,student):null,currentRank=rankInExam(exam,student.id),priorRank=priorScores?rankInExam(previous,student.id):null,rankDelta=(priorRank===null||priorRank==="—"?null:Number(priorRank)-Number(currentRank));return {student,currentAvg,currentTotal,priorAvg,priorTotal,delta:priorAvg===null?null:Number((currentAvg-priorAvg).toFixed(1)),totalDelta:priorTotal===null?null:Number((currentTotal-priorTotal).toFixed(1)),rank:currentRank,priorRank,rankDelta}}).sort((a,b)=>(b.rankDelta??-999)-(a.rankDelta??-999)||(b.totalDelta??-999)-(a.totalDelta??-999));
-      return {exam,previous,subjects,students,subjectStats,ranked,averages,totals,changes,classAvg:scoreMean(averages),avgTotal:scoreMean(totals),highest:averages.length?Math.max(...averages):0,lowest:averages.length?Math.min(...averages):0,highestTotal:totals.length?Math.max(...totals):0,lowestTotal:totals.length?Math.min(...totals):0,median:scoreMedian(averages),std:scoreStd(averages),excellentRate:averages.length?Number((averages.filter(value=>value>=85).length/averages.length*100).toFixed(1)):0,passRate:averages.length?Number((averages.filter(value=>value>=60).length/averages.length*100).toFixed(1)):0,previousClassAvg:previous?scoreMean(previousStudents.map(student=>studentExamAverage(previous,student))):0,previousAvgTotal:previous?scoreMean(previousStudents.map(student=>studentExamTotal(previous,student))):0,gradeRankCount:students.filter(student=>gradeRankInExam(exam,student)!=="—").length,progressCount:changes.filter(item=>(item.rankDelta??0)>0).length,regressCount:changes.filter(item=>(item.rankDelta??0)<0).length};
+      const changes=ranked.map(student=>{const hasPrior=!!examScores(previous,student)||!!priorMetric?.get(student.id),currentAvg=studentExamAverage(exam,student),currentTotal=studentExamTotal(exam,student),priorAvg=hasPrior?priorAvgOf(student):null,priorTotal=hasPrior?priorTotalOf(student):null,currentRank=rankInExam(exam,student.id),priorRank=hasPrior?priorRankOf(student):null,rankDelta=(priorRank===null||priorRank==="—"?null:Number(priorRank)-Number(currentRank));return {student,currentAvg,currentTotal,priorAvg,priorTotal,delta:priorAvg===null?null:Number((currentAvg-priorAvg).toFixed(1)),totalDelta:priorTotal===null?null:Number((currentTotal-priorTotal).toFixed(1)),rank:currentRank,priorRank,rankDelta}}).sort((a,b)=>(b.rankDelta??-999)-(a.rankDelta??-999)||(b.totalDelta??-999)-(a.totalDelta??-999));
+      const priorAvgTotal=previous?scoreMean(previousStudents.map(student=>priorTotalOf(student)).filter(value=>value!==null)):0,priorClassAvg=previous?scoreMean(previousStudents.map(student=>priorAvgOf(student)).filter(value=>value!==null)):0;
+      return {exam,previous,subjects,cmpSubjects,crossSplit:!!(previous&&cmpSubjects.length&&examSubjects(previous).length!==subjects.length),students,subjectStats,ranked,averages,totals,changes,classAvg:scoreMean(averages),avgTotal:scoreMean(totals),highest:averages.length?Math.max(...averages):0,lowest:averages.length?Math.min(...averages):0,highestTotal:totals.length?Math.max(...totals):0,lowestTotal:totals.length?Math.min(...totals):0,median:scoreMedian(averages),std:scoreStd(averages),excellentRate:averages.length?Number((averages.filter(value=>value>=85).length/averages.length*100).toFixed(1)):0,passRate:averages.length?Number((averages.filter(value=>value>=60).length/averages.length*100).toFixed(1)):0,previousClassAvg:priorClassAvg,previousAvgTotal:priorAvgTotal,gradeRankCount:students.filter(student=>gradeRankInExam(exam,student)!=="—").length,progressCount:changes.filter(item=>(item.rankDelta??0)>0).length,regressCount:changes.filter(item=>(item.rankDelta??0)<0).length};
     }
     function rawSubjectValue(exam,student,subject){
       if(!exam||!student)return null;
@@ -2145,9 +2263,10 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function subjectRankInExam(exam,student,subject,basis="score"){
       if(!exam||!student)return null;
-      const list=examParticipants(exam).map(item=>({id:item.id,value:basis==="raw"?rawSubjectValue(exam,item,subject):examSubjectValue(exam,item,subject)}));
-      const computed=rankValueList(list,student.id);
-      if(computed!==null)return computed;
+      const tables=examRankTables(exam);
+      const map=basis==="raw"?tables?.rawSubject.get(subject):tables?.scoreSubject.get(subject);
+      const computed=map?map.get(student.id):undefined;
+      if(computed!==undefined)return computed;
       return basis==="score"?gradeSubjectRankInExam(exam,student,subject):null;
     }
     function rankDeltaValue(current,prior){
@@ -2279,13 +2398,39 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function setGradeScaledMode(on){if(!supportsScaledSubjects())return toast("当前学段不使用赋分成绩，已保持原始成绩口径");state.gradeConfig=Object.assign({},state.gradeConfig||{},{scaledMode:!!on});save();renderPage();toast(on?"已切换为赋分成绩口径":"已切换为原始成绩口径")}
     function applyDefaultGradeSubjects(){state.gradeConfig=Object.assign({},state.gradeConfig||{},{subjects:defaultGradeSubjectsForStage()});save();renderGradeSubjectList();renderPage();toast("已恢复默认 "+defaultGradeSubjectsForStage().length+" 门学科")}
     function selectAllGradeSubjects(){state.gradeConfig=Object.assign({},state.gradeConfig||{},{subjects:gradeSubjectPool()});save();renderGradeSubjectList();renderPage()}
+    function limitHsReselect(box){
+      const boxes=[...document.querySelectorAll(".gc-reselect")];
+      if(boxes.filter(x=>x.checked).length>2){box.checked=false;toast("再选科目为“四选二”，最多选择 2 科");}
+      const preview=document.getElementById("gcTrackPreview");
+      if(preview){const first=document.getElementById("gc_first")?.value||"物理";const re=boxes.filter(x=>x.checked).map(x=>x.value);preview.textContent="语文、数学、英语 + "+first+(re.length?" + "+re.join("、"):"（再选 2 科）");}
+    }
+    function hsTrackEditorHtml(){
+      if(!supportsScaledSubjects())return "";
+      const t=hsTrackConfig();
+      return `<div class="section-label">新高考“3+1+2”分科设置</div>
+      <div class="form-grid">
+        <div class="form-group"><label>分科日期</label><input class="input" type="date" id="gc_splitDate" value="${t.splitDate}"><small class="module-field-help" style="margin:3px 0 0">该日期及之后的考试按所选组合统计；之前的考试仍按原科目。</small></div>
+        <div class="form-group"><label>首选科目（物理 / 历史 二选一）</label><select class="select" id="gc_first" onchange="limitHsReselect(document.querySelector('.gc-reselect:checked')||document.querySelector('.gc-reselect'))">${HS_FIRST_CHOICES.map(x=>`<option value="${x}" ${t.first===x?"selected":""}>${x}</option>`).join("")}</select></div>
+        <div class="form-group full"><label>再选科目（化学 / 生物 / 政治 / 地理 四选二）</label><div style="display:flex;gap:16px;flex-wrap:wrap;padding:9px 2px">${HS_RESELECT_CHOICES.map(x=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" class="gc-reselect" value="${x}" ${t.reselect.includes(x)?"checked":""} onchange="limitHsReselect(this)">${x}</label>`).join("")}</div></div>
+      </div>
+      <p class="module-field-help">分科后考试组合（共 6 科）：<b id="gcTrackPreview">语文、数学、英语 + ${t.first} + ${t.reselect.join("、")}</b>。分科后的成绩明细、过线统计、进退对比、导入模板与导出均只保留这 6 科；与分科前考试对比时，总分、均分、班排与进退自动按共同科目折算。</p>`;
+    }
     function openGradeConfig(){
       const active=activeGradeSubjects(),pool=gradeSubjectPool(),exam=currentExam(),scaledMode=isScaledMode();
-      openModal("学科与赋分设置",`<div class="section-label">成绩口径</div><div class="form-grid"><div class="form-group"><label>成绩口径</label>${supportsScaledSubjects()?'<div class="info-cell" style="padding:7px 9px"><strong>赋分成绩（固定）</strong><small>化学/生物/政治/地理按赋分计入，原始分只做记录</small></div>':'<select class="select" id="gradeCfgMode"><option value="raw">原始成绩</option></select>'}</div><div class="form-group"><label>已选学科</label><input class="input" id="gradeCfgCount" value="${active.length} / ${pool.length} 门" readonly></div></div><p class="module-field-help">${supportsScaledSubjects()?"当前：高中一律按赋分统计——化学、生物、政治、地理取赋分，语文、数学、英语、物理、历史取原始分（本身不作赋分），总分、均分、班排、年级排与进退全部按此口径；原始分成绩与原始分名次只做记录，不参与任何排名。":"初中学段不使用赋分成绩，全部参与学科均按原始分参与总分、均分、排名与各项分析。"}未勾选的学科不参与展示与计算，成绩数据仍完整保留。</p><div class="section-label">参与管理与展示的学科</div><div class="list" id="gradeSubjectList">${pool.map(subject=>gradeSubjectRow(subject,active,exam)).join("")}</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm" onclick="applyDefaultGradeSubjects()">恢复默认 9 科</button><button class="btn sm" onclick="selectAllGradeSubjects()">全选全部学科</button></div><div class="section-label">学科满分设置</div><p class="module-field-help">${supportsScaledSubjects()?"高中默认：语文、数学、英语满分 150，其余学科满分 100。":"初中学段默认：全部学科满分 100。"}可逐科调整，保存后按此口径统计各科成绩与总分。</p><div class="form-grid">${pool.map(subject=>`<div class="form-group"><label>${escapeHtml(subject)}</label><input class="input" type="number" min="1" max="300" id="fm_${encodeURIComponent(subject)}" value="${subjectFullMark(subject)}"></div>`).join("")}</div>`,"保存设置",()=>{
+      openModal("学科与赋分设置",`<div class="section-label">成绩口径</div><div class="form-grid"><div class="form-group"><label>成绩口径</label>${supportsScaledSubjects()?'<div class="info-cell" style="padding:7px 9px"><strong>赋分成绩（固定）</strong><small>化学/生物/政治/地理按赋分计入，原始分只做记录</small></div>':'<select class="select" id="gradeCfgMode"><option value="raw">原始成绩</option></select>'}</div><div class="form-group"><label>已选学科</label><input class="input" id="gradeCfgCount" value="${active.length} / ${pool.length} 门" readonly></div></div><p class="module-field-help">${supportsScaledSubjects()?"当前：高中一律按赋分统计——化学、生物、政治、地理取赋分，语文、数学、英语、物理、历史取原始分（本身不作赋分），总分、均分、班排、年级排与进退全部按此口径；原始分成绩与原始分名次只做记录，不参与任何排名。":"初中学段不使用赋分成绩，全部参与学科均按原始分参与总分、均分、排名与各项分析。"}未勾选的学科不参与展示与计算，成绩数据仍完整保留。</p>${hsTrackEditorHtml()}<div class="section-label">参与管理与展示的学科</div><div class="list" id="gradeSubjectList">${pool.map(subject=>gradeSubjectRow(subject,active,exam)).join("")}</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm" onclick="applyDefaultGradeSubjects()">恢复默认 9 科</button><button class="btn sm" onclick="selectAllGradeSubjects()">全选全部学科</button></div><div class="section-label">学科满分设置</div><p class="module-field-help">${supportsScaledSubjects()?"高中默认：语文、数学、英语满分 150，其余学科满分 100。":"初中学段默认：全部学科满分 100。"}可逐科调整，保存后按此口径统计各科成绩与总分。</p><div class="form-grid">${pool.map(subject=>`<div class="form-group"><label>${escapeHtml(subject)}</label><input class="input" type="number" min="1" max="300" id="fm_${encodeURIComponent(subject)}" value="${subjectFullMark(subject)}"></div>`).join("")}</div>`,"保存设置",()=>{
         const mode=el("gradeCfgMode")?.value;
         const fullMarks={};pool.forEach(subject=>{const input=el("fm_"+encodeURIComponent(subject));fullMarks[subject]=Math.max(1,Math.min(300,Number(input&&input.value)||100))});
-        state.gradeConfig=Object.assign({},state.gradeConfig||{},{subjects:activeGradeSubjects(),scaledMode:mode==="scaled",fullMarks});
-        save();closeModal();renderPage();toast("成绩分析口径与学科满分已更新");
+        const nextConfig={subjects:activeGradeSubjects(),scaledMode:mode==="scaled",fullMarks};
+        if(supportsScaledSubjects()){
+          const splitDate=el("gc_splitDate")?.value||hsTrackConfig().splitDate;
+          const first=HS_FIRST_CHOICES.includes(el("gc_first")?.value)?el("gc_first").value:"物理";
+          const reselect=[...document.querySelectorAll(".gc-reselect:checked")].map(x=>x.value).filter(x=>HS_RESELECT_CHOICES.includes(x));
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(splitDate)){toast("请选择正确的分科日期");return;}
+          if(reselect.length!==2){toast("再选科目必须且只能选择 2 科");return;}
+          nextConfig.track={splitDate,first,reselect};
+        }
+        state.gradeConfig=Object.assign({},state.gradeConfig||{},nextConfig);
+        save();closeModal();renderPage();toast("成绩分析口径、分科组合与学科满分已更新");
       });
     }
     /* ===== 学习小组：可编辑调整 + 按人数自动重排 ===== */
@@ -2347,7 +2492,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const tab=state.subtabs.class;const tabs=[["basic","班级概览"],["culture","班级文化"],["people","师资与骨干"],["groups","学习小组"],["schedule","课程表"]];
       let body="";
       if(tab==="basic")body=`<div class="grid three">
-        <div class="card"><div class="card-title"><h3>基本信息</h3><button class="btn sm" onclick="openClassInfoEditor()">编辑</button></div><div class="profile-grid"><div class="info-cell"><small>班级名称</small><strong>${escapeHtml(state.classInfo.name)}</strong></div><div class="info-cell"><small>班主任</small><strong>${escapeHtml(state.classInfo.teacher)} · ${escapeHtml(state.classInfo.subject)}</strong></div><div class="info-cell"><small>教室</small><strong>${escapeHtml(state.classInfo.classroom)}</strong></div><div class="info-cell"><small>学生人数</small><strong>${state.students.length} 人</strong></div><div class="info-cell"><small>男 / 女</small><strong>${state.students.filter(s=>s.gender==="男").length} / ${state.students.filter(s=>s.gender==="女").length}</strong></div><div class="info-cell"><small>住宿生</small><strong>${state.students.filter(s=>s.dorm&&s.dorm!=="走读").length} 人</strong></div></div></div>
+        <div class="card"><div class="card-title"><h3>基本信息</h3><span style="display:flex;gap:8px;flex-wrap:wrap">${currentStage()==="senior"?`<button class="btn sm" onclick="openGradeConfig()">3+1+2 分科设置</button>`:""}<button class="btn sm" onclick="openClassInfoEditor()">编辑</button></span></div><div class="profile-grid"><div class="info-cell"><small>班级名称</small><strong>${escapeHtml(state.classInfo.name)}</strong></div><div class="info-cell"><small>班主任</small><strong>${escapeHtml(state.classInfo.teacher)} · ${escapeHtml(state.classInfo.subject)}</strong></div><div class="info-cell"><small>教室</small><strong>${escapeHtml(state.classInfo.classroom)}</strong></div><div class="info-cell"><small>学生人数</small><strong>${state.students.length} 人</strong></div><div class="info-cell"><small>男 / 女</small><strong>${state.students.filter(s=>s.gender==="男").length} / ${state.students.filter(s=>s.gender==="女").length}</strong></div><div class="info-cell"><small>住宿生</small><strong>${state.students.filter(s=>s.dorm&&s.dorm!=="走读").length} 人</strong></div>${currentStage()==="senior"?(()=>{const track=hsTrackConfig();return `<div class="info-cell"><small>分科日期 ${track.splitDate}</small><strong>${track.first} + ${track.reselect.join("、")}</strong></div>`;})():""}</div></div>
         <div class="card"><div class="card-title"><h3>班级组织</h3><small>骨干配置</small></div><div class="list"><div class="list-row"><span class="bullet"></span><div class="grow"><strong>班干部</strong><small>班长、团支书、学习委员等</small></div><b>${Object.keys(state.cadres).length}</b></div><div class="list-row"><span class="bullet amber"></span><div class="grow"><strong>课代表</strong><small>覆盖全部 ${SUBJECTS.length} 门课程</small></div><b>${Object.keys(state.representatives).length}</b></div><div class="list-row"><span class="bullet"></span><div class="grow"><strong>学习小组</strong><small>每组 ${groupSize()} 人，组间均衡</small></div><b>${groupNames().length}</b></div></div></div>
         <div class="card"><div class="card-title"><h3>资料完整度</h3><small>班级建档</small></div><div class="ring-wrap"><div class="ring" style="background:conic-gradient(var(--pine) 0 92%,#e9e7df 92%)"><strong>92%</strong><small>完整</small></div><div class="legend"><div><span>学生档案</span><b>100%</b></div><div><span>家庭信息</span><b>95%</b></div><div><span>特殊情况</span><b>80%</b></div></div></div></div>
       </div>`;
@@ -2500,7 +2645,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(!exam)return pageHeader("成绩管理","每次考试单独建档，导入后自动识别学科、总分、排名与等级。",actions)+`<div class="card empty"><div class="big">＋</div><b>请先创建考试名称</b><p>创建后可选择学校现有的 Excel 成绩表，无需按固定模板整理。</p><button class="btn primary" onclick="openCreateExam()">创建考试并导入</button></div>`;
       const analysis=analyzeExam(exam),tab=state.subtabs.grades,tabs=[["overview","全班分析"],["passline","过线人数"],["subjects","各科分析"],["personal","个人分析"],["trends","历次对比"],["progress","进退步分析"],["records","成绩明细"]],scaledList=(isScaledMode()||supportsScaledSubjects())?[]:examScaledSubjects(exam,analysis.students);
       if(!analysis.students.length)return pageHeader("成绩管理","已创建考试，请导入成绩表开始分析。",actions)+`<div class="card"><div class="card-title"><h3>${escapeHtml(exam.name)}</h3><span class="badge amber">等待导入</span></div><div class="profile-grid"><div class="info-cell"><small>考试日期</small><strong>${exam.date||"未设置"}</strong></div><div class="info-cell"><small>考试类型</small><strong>${escapeHtml(exam.type||"其他")}</strong></div><div class="info-cell"><small>已导入人数</small><strong>0 / ${state.students.length}</strong></div></div><div class="empty" style="padding:24px"><button class="btn primary" onclick="beginGradeImport()">选择 Excel 成绩表</button> <button class="btn" onclick="downloadGradeTemplate()">下载导入模板</button></div></div>`;
-      const totalDelta=analysis.previous?Number((analysis.avgTotal-analysis.previousAvgTotal).toFixed(1)):0,topChanges=analysis.changes.filter(item=>(item.rankDelta??0)>0).slice(0,5),downChanges=analysis.changes.filter(item=>(item.rankDelta??0)<0||(item.totalDelta??0)<0).slice().sort((a,b)=>(a.rankDelta??0)-(b.rankDelta??0)||(a.totalDelta??0)-(b.totalDelta??0)).slice(0,5),historyAnalyses=orderedExams().map(item=>analyzeExam(item)).filter(Boolean),historySubjects=[...new Set(orderedExams().flatMap(item=>examSubjects(item)))];
+      const totalDelta=analysis.previous?Number((analysis.avgTotal-analysis.previousAvgTotal).toFixed(1)):0,topChanges=analysis.changes.filter(item=>(item.rankDelta??0)>0).slice(0,5),downChanges=analysis.changes.filter(item=>(item.rankDelta??0)<0||(item.totalDelta??0)<0).slice().sort((a,b)=>(a.rankDelta??0)-(b.rankDelta??0)||(a.totalDelta??0)-(b.totalDelta??0)).slice(0,5);
       let body="";
       if(tab==="overview")body=`<div class="grid four">${metric("均",analysis.avgTotal,"平均总分",analysis.previous?"较上次 "+formatChange(totalDelta):"首次考试",totalDelta?formatChange(totalDelta):"")}${metric("高",analysis.highestTotal,"最高总分",analysis.ranked[0]?.name||"—","")}${metric("换",analysis.progressCount,"排名进步","按班内名次变化","")}${metric("全",analysis.gradeRankCount,"含年级排名",`共 ${analysis.students.length} 人`,"")}</div>
       <div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>学科表现</h3><small>${escapeHtml(exam.name)} · ${analysis.students.length} 人 · ${escapeHtml(exam.scoreMode||"数值")}</small></div>${analysis.subjectStats.length?analysis.subjectStats.map(stat=>`<div class="score-line"><span>${escapeHtml(stat.subject)}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.max(2,stat.avg))}%"></div></div><b>${stat.avg}${analysis.previous?` <small style="color:${stat.delta>=0?"var(--pine)":"var(--red)"}">${formatChange(stat.delta)}</small>`:""}</b></div>`).join(""):'<div class="empty">本表只有总分或排名，没有单科学科列。</div>'}</div><div class="card"><div class="card-title"><h3>排名与进退概览</h3><small>优先采用原表排名</small></div><div class="profile-grid"><div class="info-cell"><small>班级前 10</small><strong>${analysis.ranked.filter(student=>Number(rankInExam(exam,student.id))<=10).length} 人</strong></div><div class="info-cell"><small>排名进步</small><strong>${analysis.progressCount} 人</strong></div><div class="info-cell"><small>排名后退</small><strong>${analysis.regressCount} 人</strong></div><div class="info-cell"><small>年级排名</small><strong>${analysis.gradeRankCount} 人已识别</strong></div></div></div></div>
@@ -2510,7 +2655,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         const sid=analysis.students.some(student=>student.id===window.gradeStudent)?window.gradeStudent:analysis.ranked[0].id,student=state.students.find(item=>item.id===sid),history=orderedExams().filter(item=>examParticipants(item).some(person=>person.id===student.id)),change=analysis.changes.find(item=>item.student.id===student.id),subjectValues=analysis.subjects.map(subject=>({subject,value:examSubjectValue(exam,student,subject)})).filter(item=>item.value!==null),best=subjectValues.slice().sort((a,b)=>b.value-a.value)[0],weak=subjectValues.slice().sort((a,b)=>a.value-b.value)[0];
         body=`<div class="filterbar">${studentSearchBox("gradeStudent",{selectedId:sid,onPick:v=>{window.gradeStudent=v;renderPage()}})}<button class="btn primary" onclick="downloadStudentReport('${student.id}')">导出个人分析.xlsx</button></div><div class="grid two"><div class="card"><div class="card-title"><h3>${escapeHtml(student.name)} · 当前成绩</h3><span class="badge green">班排 ${rankInExam(exam,student.id)}</span></div><div class="profile-grid"><div class="info-cell"><small>总分</small><strong>${studentExamTotal(exam,student)}</strong></div><div class="info-cell"><small>班内排名</small><strong>${rankInExam(exam,student.id)}</strong></div><div class="info-cell"><small>年级排名</small><strong>${gradeRankInExam(exam,student)}</strong></div><div class="info-cell"><small>排名进退</small><strong>${formatChange(change?.rankDelta)}</strong></div><div class="info-cell"><small>综合等级</small><strong>${escapeHtml(studentExamLevel(exam,student))}</strong></div></div>${analysis.subjects.map(subject=>{const value=examSubjectValue(exam,student,subject),prior=examSubjectValue(analysis.previous,student,subject),scaled=supportsScaledSubjects()?scaledExamValue(exam,student,subject):null,delta=value!==null&&prior!==null?Number((value-prior).toFixed(1)):null;return `<div class="score-line"><span>${escapeHtml(subject)}</span><div class="track"><div class="fill" style="width:${value===null?0:Math.min(100,Math.max(2,value))}%"></div></div><b>${escapeHtml(displayExamScore(exam,student,subject))}${scaled&&supportsScaledSubjects()?` <small style="color:var(--muted)">原始 ${rawSubjectValue(exam,student,subject)??"—"}</small>`:""}${delta!==null?` <small style="color:${delta>=0?"var(--pine)":"var(--red)"}">${formatChange(delta)}</small>`:""} <small style="color:var(--muted)">班排 ${(()=>{const now=subjectRankInExam(exam,student,subject),prior=subjectRankInExam(analysis.previous,student,subject);return (now??"—")+" "+((rankDeltaValue(now,prior)===null)?"":(rankDeltaValue(now,prior)>0?"↑"+rankDeltaValue(now,prior):rankDeltaValue(now,prior)<0?"↓"+Math.abs(rankDeltaValue(now,prior)):"持平"))})()} · 级排 ${gradeSubjectRankInExam(exam,student,subject)??"—"}</small></b></div>`}).join("")||'<div class="empty">没有单科列，已保留总分、排名和等级。</div>'}</div><div class="card"><div class="card-title"><h3>历次综合走势</h3><small>${history.length} 次考试</small></div><div class="list">${history.map(item=>`<div class="list-row"><span class="bullet"></span><div class="grow"><strong>${escapeHtml(item.name)}</strong><small>${item.date||"未设置日期"} · 班排 ${rankInExam(item,student.id)} · 年级排 ${gradeRankInExam(item,student)}</small></div><b>${studentExamTotal(item,student)}</b></div>`).join("")}</div><div class="section-label">个性化建议</div><p style="font-size:10px;color:var(--muted);line-height:1.8">${best&&weak?`优势学科为 ${escapeHtml(best.subject)}，薄弱学科为 ${escapeHtml(weak.subject)}。`:"可结合总分和名次变化设定下一阶段目标。"}建议持续记录错题归因、课堂表现和历次排名变化。</p></div></div>`;
       }
-      if(tab==="trends")body=`<div class="card"><div class="card-title"><h3>班级历次成绩对比</h3><small>${historyAnalyses.length} 次考试</small></div><div class="table-wrap"><table class="table"><thead><tr><th>考试</th><th>日期</th><th>参考人数</th><th>平均总分</th>${historySubjects.map(subject=>`<th>${escapeHtml(subject)}</th>`).join("")}</tr></thead><tbody>${historyAnalyses.map(item=>`<tr><td><b>${escapeHtml(item.exam.name)}</b></td><td>${item.exam.date||"—"}</td><td>${item.students.length}</td><td><b>${item.avgTotal}</b></td>${historySubjects.map(subject=>`<td>${item.subjectStats.find(stat=>stat.subject===subject)?.avg??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div><div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>本次排名进步榜</h3><small>按班内名次进退</small></div><div class="list">${topChanges.map(item=>`<div class="list-row"><span class="rank top">${item.rank}</span><div class="grow"><strong>${item.student.name}</strong><small>上次 ${item.priorRank??"—"} → 本次 ${item.rank} · 总分 ${formatChange(item.totalDelta)}</small></div><b>↑ ${item.rankDelta}</b></div>`).join("")||'<div class="empty">暂无进退数据</div>'}</div></div><div class="card"><div class="card-title"><h3>学科变化</h3><small>${analysis.previous?"对比 "+analysis.previous.name:"暂无上次考试"}</small></div>${analysis.subjectStats.length?analysis.subjectStats.map(stat=>`<div class="score-line"><span>${escapeHtml(stat.subject)}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.max(4,50+stat.delta*6))}%"></div></div><b style="color:${stat.delta>=0?"var(--pine)":"var(--red)"}">${formatChange(stat.delta)}</b></div>`).join(""):'<div class="empty">没有单科学科列</div>'}</div></div>`;
+      if(tab==="trends"){const historyAnalyses=orderedExams().map(item=>analyzeExam(item)).filter(Boolean),historySubjects=[...new Set(orderedExams().flatMap(item=>examSubjects(item)))];body=`<div class="card"><div class="card-title"><h3>班级历次成绩对比</h3><small>${historyAnalyses.length} 次考试</small></div>${analysis.crossSplit?'<p class="module-field-help" style="margin:0 0 8px">提示：分科前为全科成绩、分科后仅为所选 6 科，平均总分满分不同，跨分科的总分变化请结合共同科目均分与年级排名查看。</p>':""}<div class="table-wrap"><table class="table"><thead><tr><th>考试</th><th>日期</th><th>参考人数</th><th>平均总分</th>${historySubjects.map(subject=>`<th>${escapeHtml(subject)}</th>`).join("")}</tr></thead><tbody>${historyAnalyses.map(item=>`<tr><td><b>${escapeHtml(item.exam.name)}</b></td><td>${item.exam.date||"—"}</td><td>${item.students.length}</td><td><b>${item.avgTotal}</b></td>${historySubjects.map(subject=>`<td>${item.subjectStats.find(stat=>stat.subject===subject)?.avg??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div><div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>本次排名进步榜</h3><small>按班内名次进退</small></div><div class="list">${topChanges.map(item=>`<div class="list-row"><span class="rank top">${item.rank}</span><div class="grow"><strong>${item.student.name}</strong><small>上次 ${item.priorRank??"—"} → 本次 ${item.rank} · 总分 ${formatChange(item.totalDelta)}</small></div><b>↑ ${item.rankDelta}</b></div>`).join("")||'<div class="empty">暂无进退数据</div>'}</div></div><div class="card"><div class="card-title"><h3>学科变化</h3><small>${analysis.previous?"对比 "+analysis.previous.name:"暂无上次考试"}</small></div>${analysis.subjectStats.length?analysis.subjectStats.map(stat=>`<div class="score-line"><span>${escapeHtml(stat.subject)}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.max(4,50+stat.delta*6))}%"></div></div><b style="color:${stat.delta>=0?"var(--pine)":"var(--red)"}">${formatChange(stat.delta)}</b></div>`).join(""):'<div class="empty">没有单科学科列</div>'}</div></div>`;}
       if(tab==="passline"){
         const senior=supportsScaledSubjects();
         if(senior){
@@ -2551,7 +2696,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(tab==="records")body=`<div class="card"><div class="card-title"><h3>${escapeHtml(exam.name)}成绩明细</h3><small>${analysis.students.length} / ${state.students.length} 人已导入 · ${exam.importFileName?escapeHtml(exam.importFileName):"内置数据"}</small></div><p class="module-field-help" style="margin:0 0 8px">班级排名由系统按本次成绩计算，班级排名进退对比上一次考试；年级排名与各科年级排名来自导入，未提供时显示“—”。${supportsScaledSubjects()?"高中各科成绩与总分一律按<b>赋分</b>口径统计（化学/生物/政治/地理显示赋分），原始分仅存档于导出文件的「原始导入数据」。":""}${supportsScaledSubjects()&&!examScaledSubjects(exam,analysis.students).length?"<b style=\"color:var(--red)\">本次未导入赋分成绩，化学/生物/政治/地理暂按原始分统计。</b>":""}</p><div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>总分</th><th>班级排名</th><th>班级排名进退</th><th>年级排名</th><th>年级排名进退</th>${analysis.subjects.map(subject=>`<th>${escapeHtml(subject)}</th>`).join("")}${scaledList.map(subject=>`<th>${escapeHtml(subject)}赋分</th>`).join("")}${analysis.subjects.map(subject=>`<th>${escapeHtml(subject)}级排</th>`).join("")}<th>上次总分</th><th>总分变化</th><th>等级</th></tr></thead><tbody>${analysis.ranked.map(student=>{const change=analysis.changes.find(item=>item.student.id===student.id),rank=rankInExam(exam,student.id),gradeRank=gradeRankInExam(exam,student),priorGrade=analysis.previous?gradeRankInExam(analysis.previous,student):null;
     return `<tr><td>${studentCell(student)}</td><td><b>${studentExamTotal(exam,student)}</b></td><td><span class="rank ${Number(rank)<=3?"top":""}">${rank}</span></td><td><b style="color:${(change?.rankDelta??0)>=0?"var(--pine)":"var(--red)"}">${formatChange(change?.rankDelta)}</b></td><td>${gradeRank??"—"}</td><td><b style="color:${(rankDeltaValue(gradeRank,priorGrade)??0)>=0?"var(--pine)":"var(--red)"}">${rankArrow(rankDeltaValue(gradeRank,priorGrade))}</b></td>${analysis.subjects.map(subject=>`<td>${escapeHtml(displayExamScore(exam,student,subject))}</td>`).join("")}${scaledList.map(subject=>`<td>${escapeHtml(scaledExamValue(exam,student,subject)||"—")}</td>`).join("")}${analysis.subjects.map(subject=>`<td>${gradeSubjectRankInExam(exam,student,subject)??"—"}</td>`).join("")}<td>${change?.priorTotal??"—"}</td><td>${formatChange(change?.totalDelta)}</td><td>${escapeHtml(studentExamLevel(exam,student))}</td></tr>`}).join("")}</tbody></table></div></div>`;
 
-      return pageHeader("成绩管理","先创建考试，再导入学校现有表格；自动分析每名学生的总分、班排、年级排和进退。",actions)+`<div class="card" style="margin-bottom:12px;padding:11px 14px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><strong>${escapeHtml(exam.name)}</strong><span class="badge green">${escapeHtml(exam.type||"考试")}</span><span class="badge blue">${escapeHtml(exam.scoreMode||"数值")}</span><span style="font-size:10px;color:var(--muted)">${exam.date||"未设置日期"} · 已导入 ${analysis.students.length}/${state.students.length} 人 · 参与分析 ${analysis.subjects.length} 门学科${isScaledMode()?" · <b style=\"color:var(--pine)\">赋分口径</b>":" · 原始分口径"}${analysis.previous?" · 对比 "+escapeHtml(analysis.previous.name):""}${exam.headerRow?" · 表头第 "+exam.headerRow+" 行":""}</span></div></div><div class="tabs">${tabs.map(item=>`<button class="tab ${tab===item[0]?"active":""}" onclick="setTab('grades','${item[0]}')">${item[1]}</button>`).join("")}</div>`+body;
+      return pageHeader("成绩管理","先创建考试，再导入学校现有表格；自动分析每名学生的总分、班排、年级排和进退。",actions)+`<div class="card" style="margin-bottom:12px;padding:11px 14px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><strong>${escapeHtml(exam.name)}</strong><span class="badge green">${escapeHtml(exam.type||"考试")}</span><span class="badge blue">${escapeHtml(exam.scoreMode||"数值")}</span>${examIsPostSplit(exam)?`<span class="badge green">分科后 · ${hsTrackConfig().subjects.map(escapeHtml).join("")}</span>`:`${supportsScaledSubjects()&&exam.date&&hsTrackConfig().splitDate&&exam.date<hsTrackConfig().splitDate?'<span class="badge">分科前 · 全科</span>':""}`}<span style="font-size:10px;color:var(--muted)">${exam.date||"未设置日期"} · 已导入 ${analysis.students.length}/${state.students.length} 人 · 参与分析 ${analysis.subjects.length} 门学科${isScaledMode()?" · <b style=\"color:var(--pine)\">赋分口径</b>":" · 原始分口径"}${analysis.previous?" · 对比 "+escapeHtml(analysis.previous.name):""}${exam.headerRow?" · 表头第 "+exam.headerRow+" 行":""}</span></div></div><div class="tabs">${tabs.map(item=>`<button class="tab ${tab===item[0]?"active":""}" onclick="setTab('grades','${item[0]}')">${item[1]}</button>`).join("")}</div>`+body;
     }
     /* ================= 座位管理 · 高级排座（v1.5.0） ================= */
     const SEAT_ZONE_LABELS={r0c0:"前排左",r0c1:"前排中",r0c2:"前排右",r1c0:"中排左",r1c1:"中排中",r1c2:"中排右",r2c0:"后排左",r2c1:"后排中",r2c2:"后排右"};
