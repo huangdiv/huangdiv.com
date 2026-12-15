@@ -829,7 +829,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         ],
         todos:[
           {id:9001,title:"完成高一上期末学生评语初稿",due:"2027-01-26 18:00",priority:"urgent",status:"today",remind:true},
-          {id:9002,title:"核对选科意向并汇总",due:"2026-09-30 12:00",priority:"urgent",status:"week",remind:true},
+          {id:9002,title:"核对选科意向并汇总",due:"2027-01-15 12:00",priority:"urgent",status:"week",remind:true},
           {id:9003,title:"周五前完成特控临界生谈话",due:"2027-01-24 17:00",priority:"normal",status:"week",remind:false}
         ],
         followUps:[
@@ -2099,13 +2099,15 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function renderDashboard(){
       const gradeAnalysis=analyzeExam(),avg=gradeAnalysis?.classAvg||0,gradeHistory=orderedExams().map(exam=>analyzeExam(exam)).filter(item=>item.students.length).slice(-6);
       const todo=state.todos.filter(t=>t.status!=="done").length;const special=state.students.filter(s=>s.special).length;
+      const urgent=todo?state.todos.filter(t=>t.status!=="done"&&t.priority==="urgent").length:0;
+      const pendingFollow=(state.followUps||[]).filter(f=>f.status!=="done").length;
       const top=state.students.slice().sort((a,b)=>avgScore(b)-avgScore(a)).slice(0,5);
       return pageHeader("仪表盘","把今天要紧的事放在眼前，把每个孩子的变化留在记录里。",`<button class="btn" onclick="triggerImport('global')">⇧ 智能导入表格</button><button class="btn primary" onclick="openQuickRecord()">＋ 快速记录</button>`)
       +`<div class="grid four">
         ${metric("生",state.students.length,"在籍学生","本学期稳定","+0")}
         ${metric("绩",avg,"班级总均分",currentExam()?.name||"尚未导入成绩",gradeAnalysis?.previous?((avg-gradeAnalysis.previousClassAvg)>=0?"+":"")+Number((avg-gradeAnalysis.previousClassAvg).toFixed(1)):"")}
-        ${metric("✓",todo,"未完成待办","含 3 项紧急","-2","down")}
-        ${metric("关",special,"重点关注学生","今日需跟进 1 人","+1")}
+        ${metric("✓",todo,"未完成待办",`含 ${urgent} 项紧急`,"")}
+        ${metric("关",special,"重点关注学生",`已录入跟进 ${pendingFollow} 人`,"")}
       </div>
       <div class="split">
         <div class="card">
