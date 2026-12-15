@@ -461,18 +461,18 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     const NAV=[
       {section:"总览"},
       {id:"dashboard",icon:"⌂",label:"仪表盘"},
-      {section:"班级事务"},
-      {id:"class",icon:"▦",label:"班级管理"},
-      {id:"students",icon:"♙",label:"学生管理"},
+      {section:"班主任五件事"},
+      {id:"todos",icon:"✓",label:"待办事项"},
       {id:"grades",icon:"▥",label:"成绩管理"},
       {id:"seats",icon:"♧",label:"座位管理"},
-      {id:"dorms",icon:"⌂",label:"宿舍管理"},
-      {section:"成长档案"},
-      {id:"points",icon:"◇",label:"积分管理"},
       {id:"comments",icon:"✎",label:"学生评语"},
+      {id:"follow",icon:"◎",label:"临界生跟进"},
+      {section:"其他功能"},
+      {id:"class",icon:"▦",label:"班级管理"},
+      {id:"students",icon:"♙",label:"学生管理"},
+      {id:"dorms",icon:"⌂",label:"宿舍管理"},
+      {id:"points",icon:"◇",label:"积分管理"},
       {id:"footprints",icon:"≡",label:"工作留痕"},
-      {section:"个人效率"},
-      {id:"todos",icon:"✓",label:"待办事项"},
       {id:"ai",icon:"✧",label:"AI 助手"}
     ];
     const TAGS={
@@ -578,7 +578,13 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       buildDemoExam("exam-demo-2","期中考试","2026-11-19","期中","半学期综合检测",1),
       buildDemoExam("exam-demo-3","期末考试","2027-01-15","期末","学期末综合检测",2)
     ];
-    const scoreHS=(i,s,e=0)=>Math.round((s<=2?1.5:1)*Math.min(100,Math.max(38,66+((i*17+s*13+e*11)%33)-(i%9===0?9:0)-(s>8?6:0))));
+    const HS_SUBJECT_CENTER=[108,112,112,76,74,78,72,72,72],HS_SUBJECT_SPREAD=[20,34,26,22,20,19,20,20,20];
+    const hsJitter=(i,s,e)=>{const x=Math.sin((i*97+s*31+e*13+11)*12.9898)*43758.5453;return Math.round((x-Math.floor(x)-0.5)*22)};
+    const scoreHS=(i,s,e=0)=>{
+      const raw=(i*37+17)%67,ability=(raw<34?raw:67-raw)/33*2-1;
+      const cap=s<=2?150:100;
+      return Math.max(20,Math.min(cap,Math.round((HS_SUBJECT_CENTER[s]||72)+ability*(HS_SUBJECT_SPREAD[s]||20)+hsJitter(i,s,e))));
+    };
     const seedHSStudents=()=>HS_NAMES.map((name,i)=>{
       const gender=i%2===0?"男":"女";
       const special=i===5?"近视":i===17?"单亲家庭":i===28?"心理关注":i===41?"低保家庭":i===52?"体质偏弱":"";
@@ -589,8 +595,32 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const subjects=(Array.isArray(options.subjects)&&options.subjects.length?options.subjects:HS_SUBJECTS).slice();
       const scaledPool=(Array.isArray(options.scaledSubjects)?options.scaledSubjects:SCALED_SUBJECTS).filter(subject=>subjects.includes(subject));
       const scores={},rawScores={},scaledScores={},studentMeta={},ids=HS_NAMES.map((_,i)=>"stu-h2-"+(i+1));
+      const caps=subjects.map(subject=>["语文","数学","英语"].includes(subject)?150:100);
+      const matrix={};
       ids.forEach((sid,i)=>{
-        const values=subjects.map((subject,si)=>{const base=scoreHS(i,HS_SUBJECTS.indexOf(subject)>=0?HS_SUBJECTS.indexOf(subject):si,0),drift=((i*7+si*3+event*5)%7)-3,cap=["语文","数学","英语"].includes(subject)?150:100;return Math.max(0,Math.min(cap,base+drift))});scores[sid]=values;rawScores[sid]=values.map(value=>String(value));
+        matrix[sid]=subjects.map((subject,si)=>{
+          const base=scoreHS(i,HS_SUBJECTS.indexOf(subject)>=0?HS_SUBJECTS.indexOf(subject):si,0);
+          const drift=((i*7+si*3+event*5)%7)-3;
+          return Math.max(0,Math.min(caps[si],base+drift));
+        });
+      });
+      const stretch=Number(options.stretch)||1;
+      if(stretch!==1){
+        subjects.forEach((subject,si)=>{
+          const mean=ids.reduce((sum,sid)=>sum+matrix[sid][si],0)/ids.length;
+          ids.forEach(sid=>{matrix[sid][si]=Math.max(Math.round(caps[si]*0.22),Math.min(caps[si],Math.round(mean+(matrix[sid][si]-mean)*stretch)))});
+        });
+      }
+      const story=(options.story&&options.story[event])||{};
+      ids.forEach(sid=>{
+        const patch=story[sid];if(!patch)return;
+        Object.keys(patch).forEach(subject=>{
+          const si=subjects.indexOf(subject);if(si<0)return;
+          matrix[sid][si]=Math.max(0,Math.min(caps[si],matrix[sid][si]+Number(patch[subject]||0)));
+        });
+      });
+      ids.forEach(sid=>{
+        const values=matrix[sid].slice();scores[sid]=values;rawScores[sid]=values.map(value=>String(value));
         const scaled={};scaledPool.forEach(subject=>{const index=subjects.indexOf(subject);if(index>=0)scaled[subject]=String(Math.min(100,Math.max(30,Math.round(values[index]*0.72+29))))});
         scaledScores[sid]=scaled;
       });
@@ -607,8 +637,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const subjectLines=Object.fromEntries(subjects.map(subject=>[subject,lineFor(subject)]));
       const sortedTotals=ids.map(sid=>effectiveTotal(sid)).sort((a,b)=>b-a);
       const round5=value=>Math.max(0,Math.round(value/5)*5);
-      const fallbackSpecial=subjects.length===9?880:round5(sortedTotals[Math.min(sortedTotals.length-1,34)]);
-      const fallbackBachelor=subjects.length===9?850:round5(sortedTotals[Math.min(sortedTotals.length-1,55)]);
+      const fallbackSpecial=round5(sortedTotals[Math.min(sortedTotals.length-1,34)]||0);
+      const fallbackBachelor=round5(sortedTotals[Math.min(sortedTotals.length-1,55)]||0);
       const totalSpecial=Number(options.totalSpecial)||fallbackSpecial;
       let totalBachelor=Number(options.totalBachelor)||fallbackBachelor;
       if(totalBachelor>=totalSpecial)totalBachelor=Math.max(0,totalSpecial-60);
@@ -754,11 +784,11 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         seatOrder:students.map(student=>student.id),
         seatHistory:[],seatRules:[{id:"srule-hs-1",type:"together",a:"stu-h2-7",b:"stu-h2-8"},{id:"srule-hs-2",type:"apart",a:"stu-h2-13",b:"stu-h2-16"}],
         seatConfig:{name:"高一（2）班座位表",mode:"group",groups:4,colsPerGroup:2,rows:8,singleCols:8,singleRows:8,smallGroupSize:6,smallGroupParts:3,podium:"top",flipH:false,showLabels:true},
-        classInfo:{name:"高一（2）班",teacher:"周成蹊",subject:"物理",classroom:"知行楼 502",grade:"高一年级",year:"2026—2027 学年",studentTarget:64},
+        classInfo:{name:"高一（2）班",teacher:"黄笛",subject:"物理",classroom:"知行楼 502",grade:"高一年级",year:"2026—2027 学年",studentTarget:64},
         classCulture:{slogan:"格物致知 · 行稳致远",description:"以物理之眼观世界，以笃实之心做学问；允许慢一点，但不允许停下来。",motto:"勤学、善问、笃行、共进",agreements:["课前两分钟安静候课","错题当天清，疑问不过夜","尊重差异，彼此成就","手机入袋，专注课堂"],month:"八月",theme:"衔接 · 定位 · 起跑",themeDesc:"完成初高衔接复盘，明确选科方向，建立个人学习目标与周计划。",sealText:"一三",watermark:"知 行",logo:null},
         teachers:[
           {id:"ht1",name:"沈亦舟",subject:"语文",role:"科任老师",phone:"138****5011"},{id:"ht2",name:"赵明远",subject:"数学",role:"备课组长",phone:"138****5012"},
-          {id:"ht3",name:"沈知微",subject:"英语",role:"科任老师",phone:"138****5013"},{id:"ht4",name:"周成蹊",subject:"物理",role:"班主任",phone:"138****5014"},
+          {id:"ht3",name:"沈知微",subject:"英语",role:"科任老师",phone:"138****5013"},{id:"ht4",name:"黄笛",subject:"物理",role:"班主任",phone:"138****5014"},
           {id:"ht5",name:"许文博",subject:"化学",role:"科任老师",phone:"138****5015"},{id:"ht6",name:"韩思齐",subject:"生物",role:"科任老师",phone:"138****5016"},
           {id:"ht7",name:"徐一凡",subject:"历史",role:"科任老师",phone:"138****5017"},{id:"ht8",name:"唐书雅",subject:"政治",role:"科任老师",phone:"138****5018"},
           {id:"ht9",name:"罗嘉言",subject:"地理",role:"科任老师",phone:"138****5019"},{id:"ht10",name:"钱振宇",subject:"体育",role:"科任老师",phone:"138****5020"},
@@ -771,9 +801,9 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         schedule:JSON.parse(JSON.stringify(HS_SCHEDULE)),
         exams:[
           buildHSExam("exam-hs2-1","高一上第一次月考（选科前摸底）","2026-09-28","月考","分科前全科摸底检测",0),
-          buildHSExam("exam-hs2-2","高一上第二次月考","2026-10-30","月考","选科后物化生组合阶段检测",1,{subjects:HS_TRACK_SUBJECTS}),
-          buildHSExam("exam-hs2-3","高一上期中考试","2026-11-27","期中","选科后物化生组合半学期检测",2,{subjects:HS_TRACK_SUBJECTS}),
-          buildHSExam("exam-hs2-4","高一上第三次月考","2026-12-29","月考","选科后物化生组合阶段检测",3,{subjects:HS_TRACK_SUBJECTS})
+          buildHSExam("exam-hs2-2","高一上第二次月考","2026-10-30","月考","选科后物化生组合阶段检测",1,{subjects:HS_TRACK_SUBJECTS,totalSpecial:640,totalBachelor:560}),
+          buildHSExam("exam-hs2-3","高一上期中考试","2026-11-27","期中","选科后物化生组合半学期检测",2,{subjects:HS_TRACK_SUBJECTS,totalSpecial:640,totalBachelor:560,story:{2:{"stu-h2-7":{物理:-6},"stu-h2-47":{物理:-8,数学:-6}}}}),
+          buildHSExam("exam-hs2-4","高一上第三次月考","2026-12-29","月考","选科后物化生组合阶段检测",3,{subjects:HS_TRACK_SUBJECTS,totalSpecial:640,totalBachelor:560,story:{3:{"stu-h2-7":{物理:-25,数学:-6},"stu-h2-47":{物理:-16,化学:-8}}}})
         ],
         activeExamId:"exam-hs2-4",
         dormScores:[
@@ -800,14 +830,17 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         todos:[
           {id:9001,title:"完成高一上期末学生评语初稿",due:"2027-01-26 18:00",priority:"urgent",status:"today",remind:true},
           {id:9002,title:"核对选科意向并汇总",due:"2026-09-30 12:00",priority:"urgent",status:"week",remind:true},
-          {id:9003,title:"整理物理临界生名单",due:"2027-01-24 17:00",priority:"normal",status:"week",remind:false}
+          {id:9003,title:"周五前完成特控临界生谈话",due:"2027-01-24 17:00",priority:"normal",status:"week",remind:false}
+        ],
+        followUps:[
+          {id:"fu-hs-1",studentId:"stu-h2-7",examId:"exam-hs2-3",meetAt:"2026-11-28 12:40",reason:"特控临界",subject:"物理",issue:"物理 87 分，受力分析和图像题失分集中，作业最后一道大题经常空着。",action:"每天 2 道受力分析题，周五中午当面批改。",status:"done",result:"12 月小测物理 91 分，受力分析基本过关。"},
+          {id:"fu-hs-2",studentId:"stu-h2-47",examId:"exam-hs2-3",meetAt:"2026-11-28 13:10",reason:"单科短板",subject:"生物",issue:"总分在线上，生物只有 87 分，遗传题几乎全空。",action:"整理遗传错题本，每周三交一次。",status:"done",result:"错题本只交了 1 次，措施没有落地。"},
+          {id:"fu-hs-3",studentId:"stu-h2-22",examId:"exam-hs2-3",meetAt:"2026-11-29 19:30",reason:"其他",subject:"",issue:"与寝室同学作息冲突，熄灯后常被说话声影响，晚自习效率下降。",action:"与寝室长约定熄灯后不讲话，每周反馈一次。",status:"done",result:"寝室已调整，睡眠时间基本恢复。"},
+          {id:"fu-hs-4",studentId:"stu-h2-7",examId:"exam-hs2-4",meetAt:"2026-12-30 12:40",reason:"波动最大",subject:"物理",issue:"物理比上次低了一截，主要丢在运动学公式的推论不熟悉。",action:"运动学推论每天 2 题，周五检查；寝室作息问题继续跟进。",status:"todo",result:""},
+          {id:"fu-hs-5",studentId:"stu-h2-27",examId:"exam-hs2-4",meetAt:"2026-12-30 13:10",reason:"单科短板",subject:"生物",issue:"总分不低，但生物只有 84 分，遗传和实验设计题失分集中。",action:"遗传专题 3 套限时训练，错题当面讲一遍。",status:"todo",result:""}
         ],
         moduleTools:{
-          grades:[seedTool("hs-line","临界生跟踪","tracker","记录本科线/特控线临界生的总分与薄弱学科赋分，用于面批和补偿练习。",[["日期","date"],["学生","text"],["考试名称","text"],["总分","number"],["薄弱学科得分","number"],["跟进措施","textarea"]],[
-            ["2026-12-29",false,["2026-12-29","stu-h2-31","高一上第三次月考","638.5","72","物理临界，安排每日 2 道力学基础题并当面批改。"]],
-            ["2026-11-27",false,["2026-11-27","stu-h2-31","高一上期中考试","621.0","65","物理受力分析仍不稳，先补基础模型再练综合题。"]],
-            ["2026-12-29",false,["2026-12-29","stu-h2-45","高一上第三次月考","596.0","68","化学赋分接近本科线，重点练方程式与实验探究。"]]
-          ])],
+          grades:[],
           students:[seedTool("hs-subject","选科意向登记","records","记录选科摸底结果、家长确认时间与后续调整意见。",[["学生","text"],["意向组合","text"],["确认日期","date"],["家长意见","textarea"]],[
             ["2026-09-26",false,["stu-h2-3","物化生","2026-09-26","家长支持，关注化学赋分竞争压力，希望加强实验题训练。"]],
             ["2026-09-24",false,["stu-h2-18","物化地","2026-09-24","学生地理稳定性更好，家长同意按物化地方向准备。"]],
@@ -888,6 +921,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         {id:6,title:"归档本学期家访材料",due:"2027-01-18 18:00",priority:"normal",status:"overdue",remind:true},
         {id:7,title:"提交班级文化建设总结",due:"2027-01-15 18:00",priority:"low",status:"done",remind:false}
       ],
+      followUps:[],
       moduleTools:{
         students:[seedTool("demo-talk","家访与谈心台账","records","记录与家长、学生的沟通要点及后续约定，便于复盘跟进。",[["学生","text"],["日期","date"],["沟通方式","text"],["沟通内容","textarea"]],[
           ["2027-01-16",false,["stu-5","2027-01-16","面谈","复盘数学周测失分点，约定每天完成 3 道计算题并当天订正。"]],
@@ -933,7 +967,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     state.classProfiles=state.classProfiles&&typeof state.classProfiles==="object"?state.classProfiles:{};
     state.moduleTools=normalizeModuleTools(state.moduleTools);
     state.studentLock=!!state.studentLock;
-    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","groupLeaders","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","moduleTools","customPages","customCards","selectedCommentStudent","commentLevel","commentTags","commentDraft","studentLock"];
+    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","groupLeaders","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","followUps","moduleTools","customPages","customCards","selectedCommentStudent","commentLevel","commentTags","commentDraft","studentLock"];
     const cloneData=value=>JSON.parse(JSON.stringify(value));
     const clampScore=value=>Math.max(0,Math.min(100,Number(value)||0));
     const GRADE_LEVEL_VALUES={"A+":95,"A":90,"A-":87,"B+":85,"B":80,"B-":77,"C+":75,"C":70,"C-":67,"D+":65,"D":60,"D-":57,"E":50,"优秀":90,"优":90,"良好":80,"良":80,"中等":70,"中":70,"合格":60,"及格":60,"达标":60,"不合格":50,"不及格":50,"待合格":50,"未达标":50};
@@ -1064,13 +1098,14 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       state.dormRecords=Array.isArray(state.dormRecords)?state.dormRecords:[];
       if(!("moduleTools" in data))state.moduleTools={};
       state.moduleTools=normalizeModuleTools(state.moduleTools||{});
+      state.followUps=Array.isArray(state.followUps)?state.followUps:[];
       normalizeAcademicData(state,id==="class-demo");
       normalizeGradeData(state,false,id==="class-demo");
       return true;
     }
     /* ---------- 内置试用班级：示例数据只读，改动自动另存为新班级 ---------- */
     const BUILTIN_CLASS_IDS=["class-demo","class-hs2","class-p1","class-k1"];
-    const BUILTIN_SEED_VERSION=6;
+    const BUILTIN_SEED_VERSION=7;
     let BUILTIN_BASE=null,BUILTIN_FORKING=false;
     function demoClassProfile(){const d=initialState(),out={};CLASS_KEYS.forEach(k=>out[k]=cloneData(d[k]));return out}
     function builtinSeedProfile(id){
@@ -1216,10 +1251,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     BUILTIN_CLASS_IDS.forEach(id=>{
       const profile=state.classProfiles[id];if(!profile)return;
       if(Number(profile.seedStamp||0)>=BUILTIN_SEED_VERSION)return;
-      const pages=Array.isArray(profile.customPages)?profile.customPages:[];
-      const tools=profile.moduleTools&&typeof profile.moduleTools==="object"?profile.moduleTools:{};
-      const untouched=pages.length===0&&Object.keys(tools).every(key=>!(tools[key]||[]).length);
-      if(!untouched)return;
+      /* 内置班级为只读示例：用户的改动在 maybeForkBuiltin 时已复制到新班级，因此这里可以直接刷新为最新示例 */
       const seed=builtinSeedProfile(id);if(!seed)return;
       state.classProfiles[id]=seed;
       if(state.activeClassId===id)applyClassData(id);
@@ -2004,7 +2036,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function renderPage(){
       const custom=state.customPages.find(x=>x.id===state.page);
-      const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
+      const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
       el("workspace").innerHTML=custom?renderCustom(custom):(map[state.page]||renderDashboard)();
       if(el("classSwitchName"))el("classSwitchName").textContent=state.classInfo.name;
       if(el("brandTeacher"))el("brandTeacher").textContent=state.classInfo.teacher?(state.classInfo.teacher.endsWith("老师")?state.classInfo.teacher:state.classInfo.teacher.slice(0,1)+"老师"):"班主任";
@@ -4356,6 +4388,142 @@ function seatIndexOf(index, cols) {
     function dragTodo(ev,id){ev.currentTarget.classList.add("dragging");ev.dataTransfer.setData("text/plain",String(id));ev.dataTransfer.effectAllowed="move"}
     function dropTodo(ev,status){ev.preventDefault();ev.currentTarget.classList.remove("drag-over");const id=ev.dataTransfer.getData("text/plain");const t=state.todos.find(x=>String(x.id)===String(id));if(!t||t.status===status)return;t.status=status;save();renderNav();renderPage();toast(`已移动到「${status==="overdue"?"已逾期":status==="today"?"今天":status==="week"?"本周":"已完成"}」`)}
     function toggleTodo(id){const t=state.todos.find(x=>x.id===id);t.status=t.status==="done"?"today":"done";save();renderNav();renderPage()}
+    /* ---------- 临界生跟进：一张表回答“什么时候谈、跟谁谈、谈什么、下一步怎么办” ---------- */
+    function followExamList(){return orderedExams().filter(exam=>exam&&Array.isArray(exam.subjects)&&exam.subjects.length)}
+    function followBaseExam(){const exam=currentExam();if(exam&&Array.isArray(exam.subjects)&&exam.subjects.length)return exam;return followExamList().slice(-1)[0]||null}
+    function followPrevExam(exam){const list=followExamList(),index=list.findIndex(item=>item.id===exam.id);return index>0?list[index-1]:null}
+    function followNextExam(exam){const list=followExamList(),index=list.findIndex(item=>item.id===exam.id);return index>=0&&index<list.length-1?list[index+1]:null}
+    function followTotal(exam,student){return exam&&student?studentExamTotal(exam,student):0}
+    function followStudentOf(record){return (state.students||[]).find(item=>item.id===record.studentId)||null}
+    function followSubjectMean(exam,subject){const values=(state.students||[]).map(student=>examSubjectValue(exam,student,subject)).filter(value=>value!==null);return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0}
+    function followWeakest(exam,student){
+      const subjects=(exam&&exam.subjects)||[],rows=subjects.map(subject=>({subject,value:examSubjectValue(exam,student,subject)})).filter(row=>row.value!==null&&row.value!==undefined);
+      if(!rows.length)return null;
+      const scored=rows.map(row=>{const values=(state.students||[]).map(item=>examSubjectValue(exam,item,row.subject)).filter(value=>value!==null);const better=values.filter(value=>value>row.value).length;return {subject:row.subject,value:Number(row.value),percentile:values.length?Math.round((1-better/values.length)*100):50}});
+      const averageP=scored.reduce((sum,row)=>sum+row.percentile,0)/scored.length,worst=scored.slice().sort((a,b)=>a.percentile-b.percentile)[0];
+      return {subject:worst.subject,value:worst.value,percentile:worst.percentile,averagePercentile:Number(averageP.toFixed(0)),gap:Number((worst.percentile-averageP).toFixed(0))};
+    }
+    function followCritical(exam){
+      const band=examCriticalBand(exam),special=examTotalSpecialLine(exam),bachelor=examTotalBachelorLine(exam);
+      const rows=(state.students||[]).map(student=>({student,total:followTotal(exam,student)})).filter(row=>row.total>0);
+      const pick=line=>rows.filter(row=>row.total>=line-band.down&&row.total<=line+band.up).sort((a,b)=>b.total-a.total);
+      return {band,special,bachelor,specialList:pick(special),bachelorList:pick(bachelor),specialPass:rows.filter(row=>row.total>=special).length,bachelorPass:rows.filter(row=>row.total>=bachelor).length,count:rows.length};
+    }
+    function followCandidates(exam){
+      const prev=followPrevExam(exam),prev2=prev?followPrevExam(prev):null;
+      const rows=(state.students||[]).map(student=>{
+        const total=followTotal(exam,student);
+        const delta=prev?Number((total-followTotal(prev,student)).toFixed(1)):null;
+        const delta2=prev&&prev2?Number((followTotal(prev,student)-followTotal(prev2,student)).toFixed(1)):null;
+        return {student,total,delta,delta2,weak:followWeakest(exam,student)};
+      }).filter(row=>row.total>0);
+      const swing=rows.filter(row=>row.delta!==null&&Math.abs(row.delta)>=20).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,5);
+      const taken=new Set(swing.map(row=>row.student.id));
+      const drop2=rows.filter(row=>row.delta!==null&&row.delta2!==null&&row.delta<0&&row.delta2<0&&row.delta+row.delta2<=-15&&!taken.has(row.student.id)).sort((a,b)=>(a.delta+a.delta2)-(b.delta+b.delta2)).slice(0,5);
+      drop2.forEach(row=>taken.add(row.student.id));
+      const weak=rows.filter(row=>row.weak&&row.weak.gap<=-20&&!taken.has(row.student.id)).sort((a,b)=>a.weak.gap-b.weak.gap).slice(0,5);
+      return {swing,drop2,weak,hasPrev:!!prev,hasPrev2:!!prev2};
+    }
+    function copyPlainText(text,tip){
+      const done=()=>toast(tip||"已复制到剪贴板");
+      const fallback=()=>{try{const ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");ta.style.position="fixed";ta.style.top="-9999px";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");document.body.removeChild(ta);ok?done():toast("复制失败，请手动选择名单复制")}catch(e){toast("复制失败，请手动选择名单复制")}};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(fallback);else fallback();
+    }
+    function followCopyLine(kind){
+      const exam=followBaseExam();if(!exam)return toast("还没有成绩数据");
+      const critical=followCritical(exam),list=kind==="special"?critical.specialList:critical.bachelorList;
+      if(!list.length)return toast("该区间暂无学生");
+      const line=kind==="special"?"特控线":"本科线",value=kind==="special"?critical.special:critical.bachelor;
+      copyPlainText(`${state.classInfo.name} ${exam.name} ${line}${value} 临界生（线上${critical.band.up}分、线下${critical.band.down}分，共${list.length}人）：`+list.map(row=>row.student.name).join("，"),`已复制 ${list.length} 人名单`);
+    }
+    function followHeader(title,sub,actions){return `<div class="page-head"><div><div class="eyebrow">${escapeHtml(state.classInfo.name)} · ${escapeHtml(state.classInfo.year)}</div><h2>${title}</h2><p>${sub}</p></div><div class="head-actions">${actions}</div></div>`}
+    function followCriticalCard(kind,critical){
+      const isSpecial=kind==="special",line=isSpecial?critical.special:critical.bachelor,list=isSpecial?critical.specialList:critical.bachelorList,passed=isSpecial?critical.specialPass:critical.bachelorPass;
+      const low=line-critical.band.down,high=line+critical.band.up;
+      const names=list.slice(0,12).map(row=>`<span class="badge ${isSpecial?"blue":"amber"}" title="总分 ${row.total}">${escapeHtml(row.student.name)} ${row.total}</span>`).join("");
+      return `<div class="card"><div class="card-title"><h3>${isSpecial?"特控线":"本科线"} ${line} 分</h3><button class="btn sm" onclick="followCopyLine('${kind}')">复制名单</button></div>
+        <div class="metric" style="box-shadow:none;border:none;padding:0;margin:0 0 8px"><strong style="font-size:26px">${list.length}<span style="font-size:12px;font-weight:400;color:var(--muted)"> 人</span></strong><div class="label">临界区 ${low}–${high} 分 · 过线 ${passed} 人</div></div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">${names||'<span class="muted" style="font-size:11px">该区间暂无学生</span>'}${list.length>12?`<span class="badge">另 ${list.length-12} 人</span>`:""}</div></div>`;
+    }
+    function renderFollow(){
+      const exam=followBaseExam();
+      if(!exam)return followHeader("临界生跟进","先到成绩管理导入一次考试，再按两条线定名单、排谈话。","")+`<div class="card empty" style="padding:40px">还没有成绩数据</div>`;
+      const critical=followCritical(exam),queue=followCandidates(exam);
+      const records=(state.followUps||[]).slice().sort((a,b)=>String(b.meetAt||"").localeCompare(String(a.meetAt||"")));
+      const pending=records.filter(rec=>rec.status!=="done").length,done=records.filter(rec=>rec.status==="done").length;
+      const lineRow=(row,meta,showWeak)=>{
+        const delta=row.delta===null?"—":`${row.delta>0?"+":""}${row.delta}`;
+        const weak=row.weak?` · 短板 ${row.weak.subject} ${row.weak.value}`:"";
+        return `<div class="list-row"><span class="mini-avatar ${row.student.gender==="女"?"girl":""}">${escapeHtml(String(row.student.name).slice(-1))}</span><div class="grow"><strong>${escapeHtml(row.student.name)}</strong><small>${meta} · 总分 ${row.total}（${delta}）${showWeak?escapeHtml(weak):""}</small></div><button class="btn sm" onclick="openFollowUp(null,'${row.student.id}')">加入</button></div>`;
+      };
+      const columns=[
+        {title:"波动最大",list:queue.swing,note:queue.hasPrev?"按与上次考试的分差排":"暂无上次考试",meta:row=>`较上次 ${row.delta>0?"+":""}${row.delta}`},
+        {title:"连续两次下滑",list:queue.drop2,note:queue.hasPrev2?"两次考试均为负增长":"考试次数不足",meta:row=>`连续 ${row.delta2} / ${row.delta}`},
+        {title:"单科明显短板",list:queue.weak,note:"该科比本人整体水平低 20 个百分位以上",meta:row=>`${row.weak.subject} ${row.weak.value} · 班内 ${row.weak.percentile}%（自身均位 ${row.weak.averagePercentile}%）`}
+      ];
+      const queueHTML=`<div class="grid three" style="margin-top:14px;align-items:start">${columns.map(col=>`<div class="card"><div class="card-title"><h3>${col.title}</h3><small>${col.note}</small></div><div class="list">${col.list.map(row=>lineRow(row,col.meta(row),col.title!=="单科明显短板")).join("")||'<div class="empty" style="padding:14px">暂无符合条件的学生</div>'}</div></div>`).join("")}</div>`;
+      const rowsHTML=records.map(record=>{
+        const student=followStudentOf(record);if(!student)return "";
+        const talkExam=(state.exams||[]).find(item=>item.id===record.examId)||exam;
+        const total=followTotal(talkExam,student);
+        const subjectScore=record.subject?examSubjectValue(talkExam,student,record.subject):null;
+        const after=followNextExam(talkExam);
+        const afterTotal=after?followTotal(after,student):null;
+        const afterSubject=after&&record.subject?examSubjectValue(after,student,record.subject):null;
+        const review=after?`<div style="font-size:10px;line-height:1.7">总分 <b>${afterTotal}</b> <span style="color:${afterTotal-total>=0?"var(--pine)":"var(--red)"}">(${formatChange(Number((afterTotal-total).toFixed(1)))})</span><br>${record.subject?`${escapeHtml(record.subject)} <b>${afterSubject??"—"}</b> <span style="color:${(afterSubject??subjectScore)-subjectScore>=0?"var(--pine)":"var(--red)"}">(${formatChange(Number(((afterSubject??subjectScore)-subjectScore).toFixed(1)))})</span>`:""}</div>`
+          :'<span class="muted" style="font-size:10px">下次考试后并排显示</span>';
+        return `<tr><td>${escapeHtml(String(record.meetAt||record.date||"").replace("T"," "))}</td>
+          <td>${studentCell(student)}<div style="font-size:9px;color:var(--muted);margin-top:2px">${escapeHtml(record.reason||"临界生")}</div></td>
+          <td><b>${total}</b><div style="font-size:9px;color:var(--muted)">${record.subject?escapeHtml(record.subject)+" "+subjectScore:"—"}</div></td>
+          <td style="white-space:normal;max-width:260px"><div style="font-size:10px;line-height:1.7">${escapeHtml(record.issue||"—")}</div><div style="font-size:10px;line-height:1.7;color:var(--pine);margin-top:3px">→ ${escapeHtml(record.action||"—")}</div></td>
+          <td>${review}</td>
+          <td><span class="badge ${record.status==="done"?"green":"amber"}">${record.status==="done"?"已谈":"待谈"}</span><div style="display:flex;gap:3px;margin-top:4px"><button class="btn sm" onclick="openFollowUp('${record.id}')">编辑</button><button class="btn sm" onclick="followToggleStatus('${record.id}')">${record.status==="done"?"改回待谈":"标记已谈"}</button><button class="btn sm danger" onclick="followDelete('${record.id}')">删除</button></div></td></tr>`;
+      }).join("");
+      return followHeader("临界生跟进",`一次考试只做三件事：看两条线、定名单、排谈话；表里只记四件事：什么时候谈、跟谁谈、谈什么、下一步怎么办。当前：${escapeHtml(exam.name)}（${escapeHtml(exam.date||"")}）`,`<button class="btn" onclick="exportFollowTable()">⇩ 导出跟进表</button><button class="btn primary" onclick="openFollowUp()">＋ 新增跟进</button>`)
+      +`<div class="grid four">${metric("◎",critical.specialList.length,"特控临界","线上"+critical.band.up+" / 线下"+critical.band.down,"")}${metric("◇",critical.bachelorList.length,"本科临界","线上"+critical.band.up+" / 线下"+critical.band.down,"")}${metric("✓",pending,"待谈话","按优先队列排","")}${metric("↻",done,"已谈待回看","下次考试并排比","")}</div>`
+      +`<div class="grid two" style="margin-top:14px">${followCriticalCard("special",critical)}${followCriticalCard("bachelor",critical)}</div>`
+      +queueHTML
+      +`<div class="card" style="margin-top:14px"><div class="card-title"><h3>跟进表</h3><small>${records.length} 条 · 已谈 ${done} 条</small></div><p class="module-field-help" style="margin:0 0 8px">名单按“先波动最大、再连续两次下滑、最后单科明显短板”排；下次考试后，同一行的总分与薄弱学科会自动和这次并排显示。</p><div class="table-wrap"><table class="table"><thead><tr><th>什么时候谈</th><th>跟谁谈</th><th>当时总分 / 薄弱学科</th><th>谈什么 · 下一步怎么办</th><th>回看（下次考试）</th><th>状态</th></tr></thead><tbody>${rowsHTML||'<tr><td colspan="6"><div class="empty" style="padding:18px">还没有跟进记录，点右上角“新增跟进”开始第一张表</div></td></tr>'}</tbody></table></div></div>`;
+    }
+    function openFollowUp(id,studentId){
+      const record=id?(state.followUps||[]).find(item=>String(item.id)===String(id)):null;
+      const exam=record?((state.exams||[]).find(item=>item.id===record.examId)||followBaseExam()):followBaseExam();
+      if(!exam)return toast("请先在成绩管理导入一次考试");
+      const preset=studentId?followWeakest(exam,(state.students||[]).find(item=>item.id===studentId)):null;
+      const reasonOptions=["特控临界","本科临界","波动最大","连续两次下滑","单科短板","其他"];
+      const subjects=Array.isArray(exam.subjects)?exam.subjects:[];
+      const defaultMeet=new Date(Date.now()+86400000);defaultMeet.setHours(12,40,0,0);
+      const meetValue=record?(record.meetAt||record.date||""):`${defaultMeet.getFullYear()}-${String(defaultMeet.getMonth()+1).padStart(2,"0")}-${String(defaultMeet.getDate()).padStart(2,"0")}T12:40`;
+      const body=`<div class="form-grid">
+        <div class="form-group"><label>跟谁谈</label>${studentSearchBox("fuStu",{selectedId:record?record.studentId:(studentId||""),placeholder:"输入姓名搜索…"})}</div>
+        <div class="form-group"><label>什么时候谈</label><input class="input" type="datetime-local" id="fuMeet" value="${escapeHtml(meetValue)}"></div>
+        <div class="form-group"><label>从哪里来</label><select class="select" id="fuReason">${reasonOptions.map(option=>`<option ${((record&&record.reason)||(studentId?"波动最大":"特控临界"))===option?"selected":""}>${option}</option>`).join("")}</select></div>
+        <div class="form-group"><label>薄弱学科</label><select class="select" id="fuSubject"><option value="">暂不指定</option>${subjects.map(subject=>`<option ${(record?record.subject:(preset&&preset.subject))===subject?"selected":""}>${subject}</option>`).join("")}</select></div>
+        <div class="form-group full"><label>谈什么（事实与问题）</label><textarea class="textarea" id="fuIssue" placeholder="例如：物理比上次低了一截，主要丢在运动学公式的推论不熟悉">${escapeHtml(record?record.issue||"":"")}</textarea></div>
+        <div class="form-group full"><label>下一步怎么办</label><textarea class="textarea" id="fuAction" placeholder="例如：每天 2 道运动学推论题，周五当面批改；两周后再看一次小测">${escapeHtml(record?record.action||"":"")}</textarea></div>
+        <div class="form-group"><label>状态</label><select class="select" id="fuStatus"><option value="todo" ${record&&record.status==="done"?"":"selected"}>待谈</option><option value="done" ${record&&record.status==="done"?"selected":""}>已谈</option></select></div>
+        <div class="form-group"><label>回看备注</label><input class="input" id="fuResult" value="${escapeHtml(record?record.result||"":"")}" placeholder="这次措施落地了吗？"></div>
+      </div>`;
+      openModal(record?"编辑跟进记录":"新增跟进记录",body,record?"保存修改":"保存",()=>{
+        const target=el("fuStu-val").value;
+        if(!target)return toast("请选择学生");
+        const meet=el("fuMeet").value;
+        if(!meet)return toast("请选择谈话时间");
+        const value={studentId:target,examId:exam.id,meetAt:meet.replace("T"," "),reason:el("fuReason").value,subject:el("fuSubject").value,issue:el("fuIssue").value.trim(),action:el("fuAction").value.trim(),status:el("fuStatus").value,result:el("fuResult").value.trim()};
+        if(!state.followUps)state.followUps=[];
+        if(record)Object.assign(record,value);else state.followUps.push(Object.assign({id:"fu-"+Date.now()},value));
+        save();closeModal();renderPage();toast(record?"跟进记录已更新":"已加入跟进表");
+      });
+    }
+    function followToggleStatus(id){const record=(state.followUps||[]).find(item=>String(item.id)===String(id));if(!record)return;record.status=record.status==="done"?"todo":"done";save();renderPage();toast(record.status==="done"?"已标记为已谈":"已改回待谈")}
+    function followDelete(id){const record=(state.followUps||[]).find(item=>String(item.id)===String(id));if(!record)return;if(!confirm("确定删除这条跟进记录吗？"))return;state.followUps=state.followUps.filter(item=>String(item.id)!==String(id));save();renderPage();toast("跟进记录已删除")}
+    function exportFollowTable(){
+      const records=(state.followUps||[]).slice();if(!records.length)return toast("还没有跟进记录");
+      const headers=["谈话时间","学生","依据","当时总分","薄弱学科","薄弱学科得分","谈什么","下一步怎么办","状态","回看备注"];
+      const rows=records.map(record=>{const student=followStudentOf(record)||{name:"—"};const talkExam=(state.exams||[]).find(item=>item.id===record.examId)||followBaseExam();return [record.meetAt||record.date||"",student.name,record.reason||"",followTotal(talkExam,student),record.subject||"",record.subject?examSubjectValue(talkExam,student,record.subject):"",record.issue||"",record.action||"",record.status==="done"?"已谈":"待谈",record.result||""]});
+      downloadWord(escapeHtml(state.classInfo.name)+" 临界生跟进表",`<h1>${escapeHtml(state.classInfo.name)} 临界生跟进表</h1><p style="text-align:center;font-size:12px">班主任：${escapeHtml(state.classInfo.teacher||"")} · 导出时间：${new Date().toLocaleDateString("zh-CN")}</p>${tableHTML(headers,rows)}`,safeExportName(state.classInfo.name)+"临界生跟进表.doc");
+      toast("跟进表已导出");
+    }
     function renderCustom(page){
       const cards=state.customCards[page.id]||[];
       return pageHeader(page.label,page.desc,`<button class="btn primary" onclick="addCustomCard('${page.id}')">＋ 新增卡片</button>`)+`<div class="grid three">${cards.map((c,i)=>`<div class="card"><div class="card-title"><h3>${escapeHtml(c.title)}</h3><div><button class="btn sm" onclick="editCustomCard('${page.id}',${i})">编辑</button> <button class="btn sm danger" onclick="deleteCustomCard('${page.id}',${i})">删除</button></div></div><p style="font-size:11px;color:var(--muted);line-height:1.8;white-space:pre-wrap">${escapeHtml(c.content||"点击“编辑”补充卡片内容。")}</p><small style="color:var(--muted)">${c.date}</small></div>`).join("")}${!cards.length?`<div class="card empty" style="grid-column:1/-1"><div class="big">＋</div>这是你的自定义工作区，点击“新增卡片”开始使用。</div>`:""}</div>`;
