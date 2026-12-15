@@ -211,6 +211,22 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
 .seat-zone-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .seat-zone-legend span{font-size:10px;padding:1px 6px;border-radius:6px;border:1px solid #dfe4e1;color:#4a6a63}
 .seat-tag{font-size:10px;margin-left:3px;line-height:1}
+.seat .seat-icon.leader{color:#b8860b;font-size:8px;filter:drop-shadow(0 0 1px rgba(184,134,11,.35))}
+.seat .seat-icon.more{color:#6b7a74;font-size:8px}
+.mini-avatar.leader{box-shadow:0 0 0 2px #e5c060}
+.seat-tag-add{display:flex;gap:6px;align-items:center;margin:6px 0 4px}
+.seat-tag-add .seat-tag-emoji{width:52px;flex:none;text-align:center;font-size:16px;line-height:1.2;padding:4px 2px;cursor:text}
+.seat-tag-add .input{min-width:0}
+.seat-tag-add .btn{flex:none;white-space:nowrap}
+.seat-tag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.seat-tag-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 4px 2px 8px;font-size:11px;color:var(--ink-2);max-width:100%}
+.seat-tag-chip i{font-style:normal;font-size:13px;line-height:1}
+.seat-tag-chip button{width:16px;height:16px;border:0;border-radius:50%;background:#f0eee8;color:#8a8a80;font-size:11px;line-height:16px;text-align:center;cursor:pointer;padding:0}
+.seat-tag-chip button:hover{background:#f6dcdc;color:#b04545}
+.seat-tag-suggest{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:6px;border:1px dashed var(--line);border-radius:8px;background:#fbfaf6;min-height:30px}
+.seat-tag-suggest-item{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;font-size:11px;color:#49565a;cursor:pointer}
+.seat-tag-suggest-item:hover{border-color:#9bcabd;background:#f1f7f4}
+.seat-tag-suggest-item i{font-style:normal;font-size:12px;line-height:1}
 .seat-stats-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 5px}
 .seat-stats-head span{font-size:11px;font-weight:700;color:var(--ink-2)}
 .seat-stats-head small{font-size:9px;color:var(--muted);white-space:nowrap}
@@ -892,7 +908,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
           ["寒假安排提醒","1 月 20 日前完成评语初稿；寒假阅读书目已发群，每周日前在班级群打卡一次阅读进度。","2027/1/14"]
         ]}
       ]),
-      selectedCommentStudent:"stu-1",commentLevel:"优秀",commentTags:[],commentDraft:"",importContext:"global",studentLock:false
+      selectedCommentStudent:"stu-1",commentLevel:"优秀",commentTags:[],commentDraft:"",importContext:"global",studentLock:false,groupLeaders:{}
     });
     const defaults=initialState();
     let state,storedState={},needsScheduleUpgrade=false,needsGradeUpgrade=false;
@@ -917,7 +933,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     state.classProfiles=state.classProfiles&&typeof state.classProfiles==="object"?state.classProfiles:{};
     state.moduleTools=normalizeModuleTools(state.moduleTools);
     state.studentLock=!!state.studentLock;
-    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","moduleTools","customPages","customCards","selectedCommentStudent","commentLevel","commentTags","commentDraft","studentLock"];
+    const CLASS_KEYS=["students","seatOrder","seatHistory","seatConfig","classInfo","classCulture","teachers","cadres","representatives","scheduleDays","schedule","exams","activeExamId","gradeLines","gradeConfig","groupConfig","groupLeaders","seatRules","dormCapacity","dormScores","dormRecords","pointsRecords","comments","footprints","todos","moduleTools","customPages","customCards","selectedCommentStudent","commentLevel","commentTags","commentDraft","studentLock"];
     const cloneData=value=>JSON.parse(JSON.stringify(value));
     const clampScore=value=>Math.max(0,Math.min(100,Number(value)||0));
     const GRADE_LEVEL_VALUES={"A+":95,"A":90,"A-":87,"B+":85,"B":80,"B-":77,"C+":75,"C":70,"C-":67,"D+":65,"D":60,"D-":57,"E":50,"优秀":90,"优":90,"良好":80,"良":80,"中等":70,"中":70,"合格":60,"及格":60,"达标":60,"不合格":50,"不及格":50,"待合格":50,"未达标":50};
@@ -1037,6 +1053,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       CLASS_KEYS.forEach(k=>{if(k in data)state[k]=cloneData(data[k])});
       state.seatOrder=dedupeSeatOrder(state.seatOrder);
       normalizeStudentGroupNames();
+      if(!("groupLeaders" in data)||!state.groupLeaders||typeof state.groupLeaders!=="object"||Array.isArray(state.groupLeaders))state.groupLeaders={};
       state.studentLock=!!state.studentLock;
       state.representatives=normalizeRepresentatives(state.representatives);
       state.classInfo=Object.assign({},defaults.classInfo,state.classInfo||{});
@@ -2562,7 +2579,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(tab==="groups"){
         const names=groupNames(),buckets=groupBuckets(),selectNames=Array.from(new Set(names.concat(buckets.map(g=>g.name)).filter(n=>n!=="未分组"))),badges=["green","blue","amber"],tags=["砺行","星火","向阳"];
         body=`<div class="card"><div class="card-title"><h3>学习小组设置</h3><small>修改每组人数后全班自动重新分组</small></div><div class="schedule-manager"><span>每组人数</span><input class="input schedule-mini-select" type="number" min="2" max="20" id="groupSizeInput" value="${groupSize()}"><button class="btn sm primary" onclick="applyGroupSize()">↻ 按人数自动重新分组</button><i class="schedule-divider"></i><span>共 ${state.students.length} 人 · ${names.length} 个小组 · 按性别与成绩均衡</span></div></div>
-        <div class="grid four" style="margin-top:14px">${buckets.map((g,i)=>{const size=g.members.length,avg=size?Math.round(g.members.reduce((a,s)=>a+avgScore(s),0)/size):0,boys=g.members.filter(s=>s.gender!=="女").length;return `<div class="card"><div class="card-title"><h3>${g.name}</h3>${g.name==="未分组"?`<span class="badge amber">待分配 · ${size} 人</span><button class="btn sm" onclick="openSeatGroupMode()">去分组</button>`:`<span class="badge ${badges[i%3]}">${tags[i%3]}组 · ${size} 人</span>`}</div><div class="list"><div class="list-row"><span class="bullet"></span><div class="grow"><strong>小组概况</strong><small>${g.name==="未分组"?"尚未分配学习小组，点右上角去分组":`均分 ${avg} · 男 ${boys} / 女 ${size-boys}`}</small></div></div>${g.members.map((s,j)=>`<div class="list-row"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.name.slice(-1)}</span><div class="grow"><strong>${s.name}</strong><small>${j===0?"组长":"组员"} · 均分 ${avgScore(s)}</small></div><select class="select" style="width:118px" onchange="moveStudentToGroup('${s.id}',this.value)">${["未分组"].concat(selectNames).map(n=>`<option value="${n}" ${(String(s.group||"").trim()||"未分组")===n?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")||'<div class="empty" style="padding:10px">暂无成员，可从其他小组调入</div>'}</div></div>`}).join("")}</div>`;
+        <div class="grid four" style="margin-top:14px">${buckets.map((g,i)=>{const size=g.members.length,avg=size?Math.round(g.members.reduce((a,s)=>a+avgScore(s),0)/size):0,boys=g.members.filter(s=>s.gender!=="女").length,leader=g.name==="未分组"?"":groupLeaderOf(g.name,g.members);return `<div class="card"><div class="card-title"><h3>${g.name}</h3>${g.name==="未分组"?`<span class="badge amber">待分配 · ${size} 人</span><button class="btn sm" onclick="openSeatGroupMode()">去分组</button>`:`<span class="badge ${badges[i%3]}">${tags[i%3]}组 · ${size} 人</span>`}</div><div class="list"><div class="list-row"><span class="bullet"></span><div class="grow"><strong>小组概况</strong><small>${g.name==="未分组"?"尚未分配学习小组，点右上角去分组":`均分 ${avg} · 男 ${boys} / 女 ${size-boys}`}</small></div></div>${g.name==="未分组"?"":`<div class="list-row"><span class="bullet"></span><div class="grow"><strong>组长</strong><small>下拉可随时更换</small></div><select class="select" style="width:104px" title="更换${g.name}组长" onchange="setGroupLeader('${g.name}',this.value)">${g.members.map(s=>`<option value="${s.id}" ${s.id===leader?"selected":""}>${escapeHtml(s.name)}</option>`).join("")}</select></div>`}${g.members.map(s=>`<div class="list-row"><span class="mini-avatar ${s.gender==="女"?"girl":""} ${s.id===leader?"leader":""}">${s.name.slice(-1)}</span><div class="grow"><strong>${s.name}</strong><small>${s.id===leader?"👑 组长":"组员"} · 均分 ${avgScore(s)}</small></div><select class="select" style="width:104px" onchange="moveStudentToGroup('${s.id}',this.value)">${["未分组"].concat(selectNames).map(n=>`<option value="${n}" ${(String(s.group||"").trim()||"未分组")===n?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")||'<div class="empty" style="padding:10px">暂无成员，可从其他小组调入</div>'}</div></div>`}).join("")}</div>`;
       }
       if(tab==="schedule"){
         const days=currentScheduleDays(),morningRows=morningScheduleRows(),breakAfter=currentBigBreakAfter(),weekendControls=["周六","周日"].map(day=>days.includes(day)?`<button class="btn sm danger" onclick="removeScheduleWeekend('${day}')">删除${day}</button>`:`<button class="btn sm" onclick="addScheduleWeekend('${day}')">＋ ${day}</button>`).join(""),cmap=scheduleCourseColors();
@@ -2758,6 +2775,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     const SEAT_ZONE_LABELS={r0c0:"前排左",r0c1:"前排中",r0c2:"前排右",r1c0:"中排左",r1c1:"中排中",r1c2:"中排右",r2c0:"后排左",r2c1:"后排中",r2c2:"后排右"};
     const SEAT_ZONE_ORDER=["r0c0","r0c1","r0c2","r1c0","r1c1","r1c2","r2c0","r2c1","r2c2"];
     const SEAT_TAG_EMOJI={"近视":"👓","单亲家庭":"💛","心理关注":"🧠","低保家庭":"🏠","过敏体质":"⚠️","体质偏弱":"🌿","留守儿童":"🏡"};
+    const SEAT_TAG_MAX=6,SEAT_TAG_SHOW=3,SEAT_TAG_SUGGEST_MAX=12;
+    let seatTagSuggestTimer=null;
     let seatUndoStack=[],seatRedoStack=[],tapSeatIndex=null,poolTapId=null,seatMode="normal",SEAT_GROUP_SELECTED=new Set(),SEAT_GROUP_FOCUS=null,SEAT_PICKED=new Set();
     function seatSnapshot(){return {order:(state.seatOrder||[]).slice(),config:JSON.parse(JSON.stringify(state.seatConfig||{}))}}
     function pushSeatUndo(){seatUndoStack.push(seatSnapshot());if(seatUndoStack.length>20)seatUndoStack.shift();seatRedoStack=[]}
@@ -2844,27 +2863,32 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function seatSeatTip(student){
       if(!student)return "";
-      const parts=[student.name,student.group||"未分组","特殊情况："+(String(student.special||"").trim()||"无")];
+      const parts=[student.name,student.group||"未分组"];
+      if(isGroupLeader(student))parts.push("学习小组组长");
+      parts.push("特殊情况："+(String(student.special||"").trim()||"无"));
       const labels=seatTagList(student).filter(tag=>!tag.auto).map(tag=>tag.label).filter(Boolean);
       if(labels.length)parts.push("角标："+labels.join("、"));
       return parts.join(" · ");
     }
-    function seatTagList(student){
+    function seatTagList(student,limit){
       if(!student)return [];
       const out=[];
       String(student.special||"").split(/[、,，\s/]+/).filter(Boolean).forEach(name=>{if(SEAT_TAG_EMOJI[name])out.push({emoji:SEAT_TAG_EMOJI[name],label:name,auto:true})});
       const custom=(state.seatTags&&state.seatTags[student.id])||[];
-      custom.forEach(tag=>out.push({emoji:tag.emoji,label:tag.label,auto:false}));
-      return out.slice(0,3);
+      custom.forEach(tag=>out.push({emoji:String(tag.emoji||"🏷"),label:tag.label,auto:false}));
+      return limit?out.slice(0,limit):out;
     }
     function seatTagHtml(student){
       const tags=seatTagList(student);
       if(!tags.length)return "";
-      return tags.map(tag=>`<span class="seat-tag" title="${escapeHtml(tag.label||"")}">${tag.emoji}</span>`).join("");
+      return tags.map(tag=>`<span class="seat-tag" title="${escapeHtml(tag.label||"")}">${escapeHtml(tag.emoji)}</span>`).join("");
     }
     function seatIconsHtml(student){
       const icons=[`<span class="seat-icon sex" title="${student.gender==="女"?"女生":"男生"}">${student.gender==="女"?"♀":"♂"}</span>`];
-      seatTagList(student).forEach(tag=>{icons.push(`<span class="seat-icon" title="${escapeHtml(tag.label||"标签")}">${tag.emoji}</span>`)});
+      if(isGroupLeader(student))icons.push(`<span class="seat-icon leader" title="学习小组组长">👑</span>`);
+      const tags=seatTagList(student);
+      tags.slice(0,SEAT_TAG_SHOW).forEach(tag=>{icons.push(`<span class="seat-icon" title="${escapeHtml(tag.label||"标签")}">${escapeHtml(tag.emoji)}</span>`)});
+      if(tags.length>SEAT_TAG_SHOW)icons.push(`<span class="seat-icon more" title="另有 ${tags.length-SEAT_TAG_SHOW} 个角标未显示">+${tags.length-SEAT_TAG_SHOW}</span>`);
       return `<span class="seat-icons">${icons.join("")}</span>`;
     }
     function seatRankMap(){
@@ -3129,9 +3153,10 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         <div class="seat-actions"><button class="btn" onclick="openSeatZones()">⚙ 设置区域倾向/避开</button><button class="btn" onclick="fixSeatZones()">◎ 一键修复区域</button></div>
         <div class="section-label">分组</div>
         <p class="seat-zone-bad-hint" style="margin:0 0 6px">座位底色相同 = 同一学习小组（姓名下方可核对小组）；聚座时未分组学生排到剩余座位。</p>
-        <div class="seat-actions"><button class="btn" onclick="arrangeGroupCompact()">按学习小组聚座</button><button class="btn" onclick="balanceGroupsByRank()">按成绩均衡分组</button><button class="btn" onclick="rotateGroupSeats()">组间轮换一组</button><button class="btn" onclick="rotateGroupSeats(-1)">组间回退一组</button></div>
+        <div class="seat-actions"><button class="btn" onclick="arrangeGroupCompact()">按学习小组聚座</button><button class="btn" onclick="balanceGroupsByRank()">按成绩均衡分组</button><button class="btn" onclick="rotateGroupSeats(1)">小组轮换 +1</button><button class="btn" onclick="rotateGroupSeats(-1)">小组轮换 −1</button></div>
         <div class="section-label">标签</div>
         <div class="seat-actions"><button class="btn" onclick="openSeatTags()">⚙ 学生角标设置</button></div>
+        <p class="seat-zone-bad-hint" style="margin:6px 2px 0">角标支持任意 emoji，每人最多 ${SEAT_TAG_MAX} 个；👑 表示学习小组组长，可在「班级管理 → 学习小组」用下拉更换。</p>
         <div class="section-label">方案 A / B</div>
         <div class="seat-actions"><button class="btn" onclick="saveSeatPlan('A')">存为方案 A</button><button class="btn" onclick="loadSeatPlan('A')">切换方案 A</button><button class="btn" onclick="saveSeatPlan('B')">存为方案 B</button><button class="btn" onclick="loadSeatPlan('B')">切换方案 B</button></div>
         <div class="rule-item">方案 A：${planName("A")}<br>方案 B：${planName("B")}</div>
@@ -3201,19 +3226,68 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       save();renderPage();
       toast(result.fixed?("已调整 "+result.fixed+" 人，仍有 "+result.left+" 人不满足"):(result.left?"没有可交换的座位，仍有 "+result.left+" 人不满足":"区域倾向已全部满足"));
     }
+    function seatTagEmojiLimit(input){
+      const points=Array.from(String(input.value||""));
+      if(points.length>4)input.value=points.slice(0,4).join("");
+    }
+    function seatTagSuggestions(sid){
+      const own=new Set(((state.seatTags&&state.seatTags[sid])||[]).map(tag=>String(tag.label||"").trim()));
+      const seen=new Set(),out=[];
+      state.students.forEach(student=>{
+        if(student.id===sid)return;
+        const list=(state.seatTags&&state.seatTags[student.id])||[];
+        list.forEach(tag=>{
+          const label=String(tag.label||"").trim();
+          if(!label||own.has(label)||seen.has(label))return;
+          seen.add(label);out.push({emoji:String(tag.emoji||"🏷"),label});
+        });
+      });
+      return out.slice(0,SEAT_TAG_SUGGEST_MAX);
+    }
+    function showSeatTagSuggestions(){
+      if(seatTagSuggestTimer){clearTimeout(seatTagSuggestTimer);seatTagSuggestTimer=null}
+      const box=el("seatTagSuggest");if(box)box.style.display="flex";
+    }
+    function hideSeatTagSuggestions(){
+      if(seatTagSuggestTimer)clearTimeout(seatTagSuggestTimer);
+      seatTagSuggestTimer=setTimeout(()=>{const box=el("seatTagSuggest");if(box)box.style.display="none";seatTagSuggestTimer=null},160);
+    }
+    function pickSeatTagSuggestion(button){
+      const emoji=button?button.getAttribute("data-emoji")||"":"",label=button?button.getAttribute("data-label")||"":"";
+      if(el("seatTagEmoji"))el("seatTagEmoji").value=emoji;
+      if(el("seatTagLabel"))el("seatTagLabel").value=label;
+      showSeatTagSuggestions();
+      if(el("seatTagLabel"))el("seatTagLabel").focus();
+    }
     function openSeatTags(sid){
       const current=sid||(state.students[0]&&state.students[0].id);
       const student=state.students.find(s=>s.id===current);
       if(!student)return toast("请先添加学生");
       const tags=(state.seatTags&&state.seatTags[current])||[];
-      const emojis=["⭐","🎯","💡","🌱","🔥","🎵","🏅","🤝"];
-      openModal("座位角标 · "+student.name,`<div class="form-group"><label>选择学生</label><select class="select" onchange="openSeatTags(this.value)">${state.students.map(s=>`<option value="${s.id}" ${s.id===current?"selected":""}>${escapeHtml(s.name)}</option>`).join("")}</select></div><p class="module-field-help">档案里的特殊标签（近视、单亲家庭等）会自动显示在座位上，无需重复设置。这里可再加最多 3 个自定义角标，只用于座位表展示。</p><div class="form-group"><label>新增角标</label><div style="display:flex;gap:6px"><select class="select" id="seatTagEmoji" style="width:86px">${emojis.map(e=>`<option value="${e}">${e}</option>`).join("")}</select><input class="input" id="seatTagLabel" placeholder="说明，如：物理课代表" maxlength="10"></div></div><button class="btn primary" onclick="addSeatTag('${current}')">＋ 添加角标</button><div class="section-label">已有角标 ${tags.length}/3</div><div class="list">${tags.map((tag,index)=>`<div class="list-row"><span>${tag.emoji}</span><div class="grow"><strong>${escapeHtml(tag.label||"")}</strong></div><button class="btn sm danger" onclick="removeSeatTag('${current}',${index})">删除</button></div>`).join("")||'<div class="empty" style="padding:10px">还没有自定义角标</div>'}</div>`,"完成");
+      const suggestions=seatTagSuggestions(current);
+      const chips=tags.map((tag,index)=>`<span class="seat-tag-chip" title="${escapeHtml(tag.label||"")}"><i>${escapeHtml(String(tag.emoji||"🏷"))}</i>${escapeHtml(tag.label||"")}<button type="button" title="删除" onclick="removeSeatTag('${current}',${index})">×</button></span>`).join("");
+      openModal("座位角标 · "+student.name,`
+        <div class="form-group"><label>选择学生</label><select class="select" onchange="openSeatTags(this.value)">${state.students.map(s=>`<option value="${s.id}" ${s.id===current?"selected":""}>${escapeHtml(s.name)}</option>`).join("")}</select></div>
+        <p class="module-field-help">档案里的特殊标签（近视、单亲家庭等）会自动显示在座位上，无需重复设置。这里可再加最多 ${SEAT_TAG_MAX} 个自定义角标：左侧图标可输入或粘贴任意 emoji（最多 4 个字符，不填默认 🏷），右侧写名称；座位格内最多并排显示 ${SEAT_TAG_SHOW} 个，其余在提示中列出。</p>
+        <div class="section-label">新增角标</div>
+        <div class="seat-tag-add">
+          <input class="input seat-tag-emoji" id="seatTagEmoji" placeholder="🏷" title="点此输入或粘贴 emoji" oninput="seatTagEmojiLimit(this)">
+          <input class="input" id="seatTagLabel" placeholder="名称，如：物理课代表" maxlength="10" onfocus="showSeatTagSuggestions()" onblur="hideSeatTagSuggestions()" onkeydown="if(event.key==='Enter'){event.preventDefault();addSeatTag('${current}')}">
+          <button class="btn primary" type="button" onclick="addSeatTag('${current}')">＋ 添加</button>
+        </div>
+        <div class="seat-tag-suggest" id="seatTagSuggest">${suggestions.length?suggestions.map(item=>`<button type="button" class="seat-tag-suggest-item" onmousedown="event.preventDefault()" onclick="pickSeatTagSuggestion(this)" data-emoji="${escapeHtml(item.emoji)}" data-label="${escapeHtml(item.label)}"><i>${escapeHtml(item.emoji)}</i>${escapeHtml(item.label)}</button>`).join(""):'<span class="empty" style="border:0;padding:2px">其他学生还没有用过自定义角标</span>'}</div>
+        <div class="section-label">已有角标 ${tags.length}/${SEAT_TAG_MAX}</div>
+        <div class="seat-tag-chips">${chips||'<span class="empty" style="border:0;padding:2px">还没有自定义角标</span>'}</div>
+      `,"完成");
+      setTimeout(showSeatTagSuggestions,0);
     }
     function addSeatTag(sid){
-      const emoji=el("seatTagEmoji")?el("seatTagEmoji").value:"⭐",label=el("seatTagLabel")?el("seatTagLabel").value.trim():"";
+      const emojiRaw=el("seatTagEmoji")?String(el("seatTagEmoji").value||"").trim():"",label=el("seatTagLabel")?String(el("seatTagLabel").value||"").trim():"";
+      const emoji=Array.from(emojiRaw||"🏷").slice(0,4).join("")||"🏷";
       if(!state.seatTags||typeof state.seatTags!=="object")state.seatTags={};
       const list=state.seatTags[sid]||(state.seatTags[sid]=[]);
-      if(list.length>=3)return toast("每人最多 3 个角标");
+      if(list.length>=SEAT_TAG_MAX)return toast("每人最多 "+SEAT_TAG_MAX+" 个自定义角标");
+      if(list.some(tag=>String(tag.emoji||"")===emoji&&String(tag.label||"")===(label||"标记")))return toast("这个角标已经添加过了");
       list.push({emoji,label:label||"标记"});
       save();openSeatTags(sid);renderPage();toast("角标已添加");
     }
@@ -3224,6 +3298,32 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       save();openSeatTags(sid);renderPage();
     }
     function groupRank(key){const hit=String(key).match(/(\d+)/);return hit?Number(hit[1]):999}
+    function groupLeaderMap(){
+      if(!state.groupLeaders||typeof state.groupLeaders!=="object"||Array.isArray(state.groupLeaders))state.groupLeaders={};
+      return state.groupLeaders;
+    }
+    function groupMembersOf(name){
+      return state.students.filter(student=>studentGroupKey(student)===name).slice().sort((a,b)=>avgScore(b)-avgScore(a));
+    }
+    function groupLeaderOf(name,members){
+      const list=members||groupMembersOf(name);
+      if(!list.length)return "";
+      const stored=groupLeaderMap()[name];
+      if(stored&&list.some(student=>student.id===stored))return stored;
+      return list[0].id;
+    }
+    function isGroupLeader(student){
+      if(!student)return false;
+      const key=studentGroupKey(student);
+      if(key==="未分组")return false;
+      return groupLeaderOf(key)===student.id;
+    }
+    function setGroupLeader(name,id){
+      if(!name||name==="未分组")return toast("请先给学生分配学习小组");
+      if(!state.students.some(student=>student.id===id))return toast("学生已不存在");
+      groupLeaderMap()[name]=id;
+      save();renderPage();toast("已把 "+seatRuleName(id)+" 设为"+name+"组长");
+    }
     function studentGroupKey(student){
       const raw=String(student.group||"").trim();
       if(raw&&raw!=="未分组"&&raw!=="待定")return raw;
@@ -3602,26 +3702,139 @@ function seatIndexOf(index, cols) {
       autoRegroup(size);
       renderSeatGroupMode();
     }
-    function rotateGroupOrder(step=1){
-      const cfg=state.seatConfig;
+    function learningGroupNames(){
+      return groupBuckets().map(bucket=>bucket.name).filter(name=>name!=="未分组");
+    }
+    function seatAreaIndex(cap){
+      const seatArea=new Array(Math.max(0,cap)).fill(-1);
+      return seatArea;
+    }
+    function rotateLearningGroups(step=1,opts={}){
+      const cfg=state.seatConfig||{};
       if(cfg.mode==="single")return {error:"single"};
-      const cols=seatCols(),rows=seatRows(),groups=Math.max(1,Number(cfg.groups)||1),per=Math.max(1,Number(cfg.colsPerGroup)||1);
-      const delta=((Math.round(Number(step)||0)%groups)+groups)%groups;
-      if(!delta)return {error:"zero",groups};
-      const blocks=Array.from({length:groups},(_,g)=>{const list=[];for(let r=0;r<rows;r++)for(let c=0;c<per;c++)list.push(r*cols+g*per+c);return list});
-      const source=blocks.map(block=>block.map(index=>state.seatOrder[index]));
-      blocks.forEach((block,g)=>{
-        const from=((g-delta)%groups+groups)%groups;
-        block.forEach((index,k)=>{state.seatOrder[index]=source[from][k]});
+      const names=learningGroupNames(),n=names.length;
+      if(n<2)return {error:"few",groups:n};
+      const raw=Math.round(Number(step)||1),offset=(((raw%n)+n)%n)||1;
+      const groupAt=new Map();names.forEach((name,i)=>groupAt.set(name,i));
+      const cap=seatCapacity(),pool=names.map(()=>[]),bucket=names.map(()=>[]),seatArea=seatAreaIndex(cap);
+      (state.seatOrder||[]).forEach((sid,idx)=>{
+        if(!sid||idx>=cap)return;
+        const student=state.students.find(x=>x.id===sid);
+        if(!student)return;
+        const key=studentGroupKey(student);
+        if(key==="未分组")return;
+        const gi=groupAt.get(key);
+        if(gi===undefined)return;
+        pool[gi].push(idx);bucket[gi].push(sid);seatArea[idx]=gi;
       });
-      return {ok:true,groups,step:delta};
+      const grouped=bucket.reduce((sum,list)=>sum+list.length,0);
+      if(!grouped)return {error:"empty",groups:n};
+      const beforePlaced=(state.seatOrder||[]).filter(Boolean).length;
+      const next=(state.seatOrder||[]).slice();
+      pool.forEach(list=>list.forEach(idx=>{next[idx]=null}));
+      const freeSeats=pool.map(list=>shuffleList(list)),pending=bucket.map(list=>shuffleList(list));
+      let moved=0;
+      for(let s=0;s<n;s++){
+        const d=(s+offset)%n,m=Math.min(pending[s].length,freeSeats[d].length);
+        for(let k=0;k<m;k++){next[freeSeats[d][k]]=pending[s][k];moved++}
+        pending[s]=pending[s].slice(m);freeSeats[d]=freeSeats[d].slice(m);
+      }
+      const overflow=pending.map(list=>list.slice());
+      for(let b=0;b<n;b++){
+        const m=Math.min(pending[b].length,freeSeats[b].length);
+        for(let k=0;k<m;k++){next[freeSeats[b][k]]=pending[b][k];moved++}
+        pending[b]=pending[b].slice(m);freeSeats[b]=freeSeats[b].slice(m);
+      }
+      let restStudents=[],restSeats=[];
+      for(let b=0;b<n;b++){restStudents=restStudents.concat(pending[b]);restSeats=restSeats.concat(freeSeats[b])}
+      if(restStudents.length!==restSeats.length)return {error:"broken",groups:n};
+      shuffleList(restStudents).forEach((sid,k)=>{next[restSeats[k]]=sid;moved++});
+      const afterPlaced=next.filter(Boolean).length,seen=new Set();
+      let dup=0;next.forEach(sid=>{if(!sid)return;if(seen.has(sid))dup++;seen.add(sid)});
+      if(afterPlaced!==beforePlaced||dup)return {error:"broken",groups:n,detail:"占座 "+beforePlaced+" → "+afterPlaced+(dup?"，重复 "+dup+" 处":"")};
+      let reassigned=0;
+      overflow.forEach((list,s)=>{
+        if(!list.length)return;
+        const upstream=names[(s-offset+n)%n];
+        list.forEach(sid=>{const student=state.students.find(x=>x.id===sid);if(student&&student.group!==upstream){student.group=upstream;reassigned++}});
+      });
+      state.seatOrder=next;
+      const pairFix=repairSeatRulesInAreas(seatArea);
+      const genderFix=opts.gender==="mixed"||opts.gender==="same"?adjustGenderInAreas(seatArea,opts.gender):{fixed:0,left:0};
+      return {ok:true,groups:n,step:offset,moved,reassigned,pairFixed:pairFix.fixed,pairLeft:pairFix.left,genderLeft:genderFix.left,genderFixed:genderFix.fixed};
+    }
+    function repairSeatRulesInAreas(seatArea,limit=260){
+      const order=()=>state.seatOrder||[];
+      let current=seatRuleViolations();
+      if(!current.length)return {fixed:0,left:0};
+      let fixed=0,tries=0;
+      seatRuleList().forEach(rule=>{
+        if(!current.some(item=>item.id===rule.id))return;
+        const aIdx=order().indexOf(rule.a),bIdx=order().indexOf(rule.b);
+        if(aIdx<0||bIdx<0)return;
+        const area=seatArea[bIdx];
+        if(area===undefined||area<0)return;
+        const cands=[];
+        order().forEach((sid,idx)=>{if(sid&&idx!==aIdx&&idx!==bIdx&&seatArea[idx]===area)cands.push(idx)});
+        const targets=shuffleList(cands);
+        for(let k=0;k<targets.length;k++){
+          if(tries>=limit)break;
+          tries++;
+          const at=targets[k],before=current.length,tmp=order()[at];
+          order()[at]=order()[bIdx];order()[bIdx]=tmp;
+          const after=seatRuleViolations();
+          if(after.length<before){current=after;fixed++;return}
+          order()[bIdx]=order()[at];order()[at]=tmp;
+        }
+      });
+      return {fixed,left:current.length};
+    }
+    function adjustGenderInAreas(seatArea,mode,limit=260){
+      if(mode!=="mixed"&&mode!=="same")return {fixed:0,left:0};
+      const order=()=>state.seatOrder||[];
+      const genderOf=id=>{const student=state.students.find(x=>x.id===id);return student&&student.gender==="女"?"f":"m"};
+      const badSlots=()=>deskSlots().filter(slot=>slot.length===2).filter(slot=>{
+        const a=order()[slot[0]],b=order()[slot[1]];
+        if(!a||!b)return false;
+        const same=genderOf(a)===genderOf(b);
+        return mode==="mixed"?same:!same;
+      });
+      let current=badSlots(),fixed=0,tries=0;
+      if(!current.length)return {fixed:0,left:0};
+      for(const slot of badSlots()){
+        if(tries>=limit)break;
+        const a=order()[slot[0]],b=order()[slot[1]];
+        if(!a||!b)continue;
+        const area=seatArea[slot[0]];
+        if(area===undefined||area<0)continue;
+        const cands=[];
+        order().forEach((sid,idx)=>{if(sid&&idx!==slot[0]&&idx!==slot[1]&&seatArea[idx]===area)cands.push(idx)});
+        const targets=shuffleList(cands);
+        for(let k=0;k<targets.length;k++){
+          if(tries>=limit)break;
+          tries++;
+          const at=targets[k],before=badSlots().length,tmp=order()[at];
+          order()[at]=order()[slot[1]];order()[slot[1]]=tmp;
+          const after=badSlots().length;
+          if(after<before){fixed++;break}
+          order()[slot[1]]=order()[at];order()[at]=tmp;
+        }
+      }
+      const left=badSlots().length;
+      return {fixed,left};
     }
     function rotateGroupSeats(step=1){
       pushSeatUndo();
-      const result=rotateGroupOrder(step);
-      if(result.error==="single"){seatUndoStack.pop();return toast("单人单桌模式不做组间轮换")}
-      if(result.error==="zero"){seatUndoStack.pop();return toast("轮换步长不能为 0")}
-      save();renderPage();toast("已按 "+result.step+" 组步长组间轮换");
+      const result=rotateLearningGroups(step);
+      if(result.error==="single"){seatUndoStack.pop();return toast("单人单桌模式不做小组轮换")}
+      if(result.error==="few"){seatUndoStack.pop();return toast("至少需要 2 个学习小组才能轮换")}
+      if(result.error==="empty"){seatUndoStack.pop();return toast("座位上的学生都还没分配学习小组")}
+      if(result.error==="broken"){seatUndoStack.pop();return toast("轮换已中止："+(result.detail||"数据不一致"))}
+      save();renderPage();
+      let message="已把 "+result.groups+" 个学习小组整体轮换 +"+result.step+" 组 · "+result.moved+" 人换位";
+      if(result.reassigned)message+=" · "+result.reassigned+" 人随组调入相邻组";
+      if(result.pairLeft)message+=" · "+result.pairLeft+" 条配对规则因组内座位不足未满足";
+      toast(message);
     }
     function saveSeatPlan(key){
       const plan={id:key,name:"方案"+key,date:new Date().toLocaleString("zh-CN"),order:(state.seatOrder||[]).slice(),config:JSON.parse(JSON.stringify(state.seatConfig))};
@@ -3831,13 +4044,14 @@ function seatIndexOf(index, cols) {
     }
     function seatSmartConfig(){
       const raw=(state.seatConfig&&state.seatConfig.smart)||{};
-      const groups=Math.max(1,Number(state.seatConfig&&state.seatConfig.groups)||1);
+      const groupCount=Math.max(2,learningGroupNames().length||2);
       return {
         gender:["random","mixed","same"].indexOf(raw.gender)>=0?raw.gender:"random",
         rotate:!!raw.rotate,
-        step:Math.max(1,Math.min(Math.max(1,groups-1),Math.round(Number(raw.step)||1))),
+        step:Math.max(1,Math.min(Math.max(1,groupCount-1),Math.round(Number(raw.step)||1))),
         pairs:raw.pairs!==false,
-        zones:raw.zones!==false
+        zones:raw.zones!==false,
+        groupCount
       };
     }
     function seatZoneConfiguredCount(){
@@ -3848,7 +4062,7 @@ function seatIndexOf(index, cols) {
       const m=seatSmartConfig();
       const genderLabel={random:"性别不限",mixed:"男女同桌",same:"男女不同桌"}[m.gender];
       const chips=[genderLabel];
-      if(m.rotate)chips.push("轮换步长 +"+m.step);
+      if(m.rotate)chips.push("小组轮换 +"+m.step+"（"+m.groupCount+"组）");
       chips.push("配对 "+seatRuleList().length+" 条"+(m.pairs?"":"（已停用）"));
       chips.push("区域 "+seatZoneConfiguredCount()+" 人"+(m.zones?"":"（已停用）"));
       return `<button type="button" class="seat-smart-summary" onclick="openSeatSmart()" title="点击调整智能排座条件">${chips.map(x=>`<span>${x}</span>`).join("")}<b>条件 ⚙</b></button>`;
@@ -3864,7 +4078,7 @@ function seatIndexOf(index, cols) {
       renderPage();
     }
     function stepSeatSmart(delta){
-      const m=seatSmartConfig(),groups=Math.max(1,Number(state.seatConfig.groups)||1),max=Math.max(1,groups-1);
+      const m=seatSmartConfig(),max=Math.max(1,m.groupCount-1);
       setSeatSmart("step",Math.max(1,Math.min(max,m.step+delta)));
     }
     function openSeatSmart(){
@@ -3872,11 +4086,11 @@ function seatIndexOf(index, cols) {
       const m=seatSmartConfig(),single=state.seatConfig.mode==="single";
       const genderBtn=(val,label)=>`<button type="button" class="mode-pill ${m.gender===val?"active":""}" onclick="setSeatSmart('gender','${val}')">${label}</button>`;
       const switchRow=(key,on,title,desc,extra="",disabled=false)=>`<div class="seat-switch-row ${on?"on":""} ${disabled?"is-disabled":""}"><label class="seat-switch"><input type="checkbox" ${on?"checked":""} ${disabled?"disabled":""} onchange="setSeatSmart('${key}',this.checked)"><span></span></label><div class="grow"><strong>${title}</strong><small>${desc}</small></div>${extra}</div>`;
-      const stepControl=`<div class="seat-step"><button type="button" onclick="stepSeatSmart(-1)" ${m.step<=1?"disabled":""}>−</button><b>${m.step}</b><button type="button" onclick="stepSeatSmart(1)" ${m.step>=Math.max(1,(Number(state.seatConfig.groups)||1)-1)?"disabled":""}>＋</button></div>`;
+      const stepControl=`<div class="seat-step"><button type="button" onclick="stepSeatSmart(-1)" ${m.step<=1?"disabled":""}>−</button><b>+${m.step}</b><button type="button" onclick="stepSeatSmart(1)" ${m.step>=Math.max(1,m.groupCount-1)?"disabled":""}>＋</button></div>`;
       openModal("智能排座条件",`
         <div class="section-label">同桌性别</div>
         <div class="mode-pills seat-smart-gender">${genderBtn("random","不限")}${genderBtn("mixed","男女同桌")}${genderBtn("same","男女不同桌")}</div>
-        ${switchRow("rotate",m.rotate,"小组轮换（开启后主按钮只做组间轮换，不重新随机）",single?"当前为单人单桌模式，不按小组轮换":"按大组整体平移，步长可在右侧调整",single?"":stepControl,single)}
+        ${switchRow("rotate",m.rotate,"小组轮换（开启后主按钮只做小组轮换，不重新随机）",single?"当前为单人单桌模式，不按小组轮换":`全班 ${m.groupCount} 个学习小组整体成环轮换：第1组进第2组座位，依次类推，未分组学生原地不动`,single?"":stepControl,single)}
         ${switchRow("pairs",m.pairs,"配对规则","强制同桌 / 强制不同桌，排座时自动满足；未满足项会在冲突清单提示",`<button class="btn sm" onclick="closeModal();openSeatRules()">管理 ${seatRuleList().length} 条</button>`)}
         ${switchRow("zones",m.zones,"区域倾向（九宫格）","按前中后、左中右偏好或避开区域软约束，排座后自动修复",`<button class="btn sm" onclick="closeModal();openSeatZones()">管理 ${seatZoneConfiguredCount()} 人</button>`)}
         <p class="module-field-help">近视等需关注的学生在非轮换排座时会自动尽量靠前；算法会多次尝试并优先满足配对规则，同时尽量保留上次座位。配对与区域可随时在「高级排座」查看冲突清单。</p>
@@ -3890,9 +4104,14 @@ function seatIndexOf(index, cols) {
       if(m.rotate){
         if(state.seatConfig.mode==="single")return toast("单人单桌模式不做小组轮换，可在条件中关闭轮换后重新排座");
         pushSeatUndo();
-        const result=rotateGroupOrder(m.step);
-        if(result.error){seatUndoStack.pop();return toast("当前布局无法轮换（至少需要 2 个大组）")}
-        save();renderPage();toast("已按 "+result.step+" 组步长完成小组轮换，座位与小组对应关系保持不变");
+        const result=rotateLearningGroups(m.step,{gender:m.gender});
+        if(result.error==="single"||result.error==="few"||result.error==="empty"||result.error==="broken"){seatUndoStack.pop();return toast(result.error==="few"?"至少需要 2 个学习小组才能轮换":result.error==="empty"?"座位上的学生都还没分配学习小组":result.error==="broken"?"轮换已中止："+(result.detail||"数据不一致"):"单人单桌模式不做小组轮换")}
+        save();renderPage();
+        let message="小组轮换完成 · "+result.groups+" 组整体 +"+result.step+" · "+result.moved+" 人换位";
+        if(result.reassigned)message+=" · "+result.reassigned+" 人随组调入相邻组";
+        if(result.pairLeft)message+=" · "+result.pairLeft+" 条配对规则组内无解";
+        if(result.genderLeft)message+=" · "+result.genderLeft+" 组同桌性别未满足";
+        toast(message);
         return;
       }
       autoSeat(m.gender,{pairs:m.pairs,zones:m.zones});
