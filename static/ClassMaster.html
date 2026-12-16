@@ -803,7 +803,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
           buildHSExam("exam-hs2-1","高一上第一次月考（选科前摸底）","2026-09-28","月考","分科前全科摸底检测",0),
           buildHSExam("exam-hs2-2","高一上第二次月考","2026-10-30","月考","选科后物化生组合阶段检测",1,{subjects:HS_TRACK_SUBJECTS,totalSpecial:640,totalBachelor:560}),
           buildHSExam("exam-hs2-3","高一上期中考试","2026-11-27","期中","选科后物化生组合半学期检测",2,{subjects:HS_TRACK_SUBJECTS,totalSpecial:640,totalBachelor:560,story:{2:{"stu-h2-7":{物理:-6},"stu-h2-47":{物理:-8,数学:-6}}}}),
-          buildHSExam("exam-hs2-4","高一上第三次月考","2026-12-29","月考","选科后物化生组合阶段检测",3,{subjects:HS_TRACK_SUBJECTS,totalSpecial:640,totalBachelor:560,story:{3:{"stu-h2-7":{物理:-25,数学:-6},"stu-h2-47":{物理:-16,化学:-8}}}})
+          buildHSExam("exam-hs2-4","高一上第三次月考","2026-12-29","月考","选科后物化生组合阶段检测",3,{subjects:HS_TRACK_SUBJECTS,totalSpecial:640,totalBachelor:560,story:{3:{"stu-h2-7":{物理:-25,数学:-6},"stu-h2-47":{物理:-16,化学:-8},"stu-h2-32":{语文:7,数学:10,英语:10},"stu-h2-52":{语文:7,数学:8,英语:10},"stu-h2-9":{语文:-2,数学:-4,英语:-3},"stu-h2-15":{语文:-3,数学:-5,英语:-3}}}})
         ],
         activeExamId:"exam-hs2-4",
         dormScores:[
@@ -4419,12 +4419,16 @@ function seatIndexOf(index, cols) {
         const delta2=prev&&prev2?Number((followTotal(prev,student)-followTotal(prev2,student)).toFixed(1)):null;
         return {student,total,delta,delta2,weak:followWeakest(exam,student)};
       }).filter(row=>row.total>0);
-      const swing=rows.filter(row=>row.delta!==null&&Math.abs(row.delta)>=20).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,5);
+      const swing=rows.filter(row=>row.delta!==null&&Math.abs(row.delta)>=20).sort((a,b)=>a.delta-b.delta).slice(0,5);
       const taken=new Set(swing.map(row=>row.student.id));
       const drop2=rows.filter(row=>row.delta!==null&&row.delta2!==null&&row.delta<0&&row.delta2<0&&row.delta+row.delta2<=-15&&!taken.has(row.student.id)).sort((a,b)=>(a.delta+a.delta2)-(b.delta+b.delta2)).slice(0,5);
       drop2.forEach(row=>taken.add(row.student.id));
+      const drop1=rows.filter(row=>row.delta!==null&&row.delta<=-14&&!taken.has(row.student.id)).sort((a,b)=>a.delta-b.delta).slice(0,5);
+      drop1.forEach(row=>taken.add(row.student.id));
       const weak=rows.filter(row=>row.weak&&row.weak.gap<=-20&&!taken.has(row.student.id)).sort((a,b)=>a.weak.gap-b.weak.gap).slice(0,5);
-      return {swing,drop2,weak,hasPrev:!!prev,hasPrev2:!!prev2};
+      const critical=followCritical(exam),specialIds=new Set(critical.specialList.map(row=>row.student.id)),bachelorIds=new Set(critical.bachelorList.map(row=>row.student.id));
+      const critWeak=rows.filter(row=>row.weak&&row.weak.gap<=-20&&(specialIds.has(row.student.id)||bachelorIds.has(row.student.id))).sort((a,b)=>a.weak.gap-b.weak.gap).map(row=>Object.assign({},row,{criticalKind:specialIds.has(row.student.id)?"特控临界":"本科临界"}));
+      return {swing,drop2,drop1,weak,critWeak,hasPrev:!!prev,hasPrev2:!!prev2};
     }
     function copyPlainText(text,tip){
       const done=()=>toast(tip||"已复制到剪贴板");
@@ -4453,17 +4457,20 @@ function seatIndexOf(index, cols) {
       const critical=followCritical(exam),queue=followCandidates(exam);
       const records=(state.followUps||[]).slice().sort((a,b)=>String(b.meetAt||"").localeCompare(String(a.meetAt||"")));
       const pending=records.filter(rec=>rec.status!=="done").length,done=records.filter(rec=>rec.status==="done").length;
-      const lineRow=(row,meta,showWeak)=>{
+      const lineRow=(row,meta,showWeak,reason)=>{
         const delta=row.delta===null?"—":`${row.delta>0?"+":""}${row.delta}`;
         const weak=row.weak?` · 短板 ${row.weak.subject} ${row.weak.value}`:"";
-        return `<div class="list-row"><span class="mini-avatar ${row.student.gender==="女"?"girl":""}">${escapeHtml(String(row.student.name).slice(-1))}</span><div class="grow"><strong>${escapeHtml(row.student.name)}</strong><small>${meta} · 总分 ${row.total}（${delta}）${showWeak?escapeHtml(weak):""}</small></div><button class="btn sm" onclick="openFollowUp(null,'${row.student.id}')">加入</button></div>`;
+        return `<div class="list-row"><span class="mini-avatar ${row.student.gender==="女"?"girl":""}">${escapeHtml(String(row.student.name).slice(-1))}</span><div class="grow"><strong>${escapeHtml(row.student.name)}</strong><small>${meta} · 总分 ${row.total}（${delta}）${showWeak?escapeHtml(weak):""}</small></div><button class="btn sm" onclick="openFollowUp(null,'${row.student.id}','${reason}')">加入</button></div>`;
       };
       const columns=[
-        {title:"波动最大",list:queue.swing,note:queue.hasPrev?"按与上次考试的分差排":"暂无上次考试",meta:row=>`较上次 ${row.delta>0?"+":""}${row.delta}`},
-        {title:"连续两次下滑",list:queue.drop2,note:queue.hasPrev2?"两次考试均为负增长":"考试次数不足",meta:row=>`连续 ${row.delta2} / ${row.delta}`},
-        {title:"单科明显短板",list:queue.weak,note:"该科比本人整体水平低 20 个百分位以上",meta:row=>`${row.weak.subject} ${row.weak.value} · 班内 ${row.weak.percentile}%（自身均位 ${row.weak.averagePercentile}%）`}
+        {title:"波动最大",list:queue.swing,note:queue.hasPrev?"按与上次考试的分差排：退步在前，进步在后":"暂无上次考试",meta:row=>`较上次 ${row.delta>0?"+":""}${row.delta}`,showWeak:true,reason:"波动最大"},
+        {title:"单次下滑较大",list:queue.drop1,note:queue.hasPrev?"本次比上次下滑 14 分及以上":"暂无上次考试",meta:row=>`较上次 ${row.delta}`,showWeak:true,reason:"单次下滑较大"},
+        {title:"连续两次下滑",list:queue.drop2,note:queue.hasPrev2?"两次考试均为负增长":"考试次数不足",meta:row=>`连续 ${row.delta2} / ${row.delta}`,showWeak:true,reason:"连续两次下滑"},
+        {title:"单科明显短板",list:queue.weak,note:"该科比本人整体水平低 20 个百分位以上",meta:row=>`${row.weak.subject} ${row.weak.value} · 班内 ${row.weak.percentile}%（自身均位 ${row.weak.averagePercentile}%）`,showWeak:false,reason:"单科短板"},
+        {title:"临界区 · 单科短板",list:queue.critWeak,note:"特控线、本科线临界名单里，单科明显短板的学生",meta:row=>`${row.criticalKind} · ${row.weak.subject} ${row.weak.value} · 班内 ${row.weak.percentile}%`,showWeak:false,reason:"单科短板"}
       ];
-      const queueHTML=`<div class="grid three" style="margin-top:14px;align-items:start">${columns.map(col=>`<div class="card"><div class="card-title"><h3>${col.title}</h3><small>${col.note}</small></div><div class="list">${col.list.map(row=>lineRow(row,col.meta(row),col.title!=="单科明显短板")).join("")||'<div class="empty" style="padding:14px">暂无符合条件的学生</div>'}</div></div>`).join("")}</div>`;
+      const queueCard=col=>`<div class="card"><div class="card-title"><h3>${col.title}</h3><small>${col.note}</small></div><div class="list">${col.list.map(row=>lineRow(row,col.meta(row),col.showWeak,col.reason)).join("")||'<div class="empty" style="padding:14px">暂无符合条件的学生</div>'}</div></div>`;
+      const queueHTML=`<div class="grid three" style="margin-top:14px;align-items:start">${columns.slice(0,3).map(queueCard).join("")}</div><div class="grid two" style="margin-top:14px;align-items:start">${columns.slice(3).map(queueCard).join("")}</div>`;
       const rowsHTML=records.map(record=>{
         const student=followStudentOf(record);if(!student)return "";
         const talkExam=(state.exams||[]).find(item=>item.id===record.examId)||exam;
@@ -4485,21 +4492,21 @@ function seatIndexOf(index, cols) {
       +`<div class="grid four">${metric("◎",critical.specialList.length,"特控临界","线上"+critical.band.up+" / 线下"+critical.band.down,"")}${metric("◇",critical.bachelorList.length,"本科临界","线上"+critical.band.up+" / 线下"+critical.band.down,"")}${metric("✓",pending,"待谈话","按优先队列排","")}${metric("↻",done,"已谈待回看","下次考试并排比","")}</div>`
       +`<div class="grid two" style="margin-top:14px">${followCriticalCard("special",critical)}${followCriticalCard("bachelor",critical)}</div>`
       +queueHTML
-      +`<div class="card" style="margin-top:14px"><div class="card-title"><h3>跟进表</h3><small>${records.length} 条 · 已谈 ${done} 条</small></div><p class="module-field-help" style="margin:0 0 8px">名单按“先波动最大、再连续两次下滑、最后单科明显短板”排；下次考试后，同一行的总分与薄弱学科会自动和这次并排显示。</p><div class="table-wrap"><table class="table"><thead><tr><th>什么时候谈</th><th>跟谁谈</th><th>当时总分 / 薄弱学科</th><th>谈什么 · 下一步怎么办</th><th>回看（下次考试）</th><th>状态</th></tr></thead><tbody>${rowsHTML||'<tr><td colspan="6"><div class="empty" style="padding:18px">还没有跟进记录，点右上角“新增跟进”开始第一张表</div></td></tr>'}</tbody></table></div></div>`;
+      +`<div class="card" style="margin-top:14px"><div class="card-title"><h3>跟进表</h3><small>${records.length} 条 · 已谈 ${done} 条</small></div><p class="module-field-help" style="margin:0 0 8px">名单按“先波动最大、再单次下滑较大、再连续两次下滑、最后单科明显短板”排；下次考试后，同一行的总分与薄弱学科会自动和这次并排显示。</p><div class="table-wrap"><table class="table"><thead><tr><th>什么时候谈</th><th>跟谁谈</th><th>当时总分 / 薄弱学科</th><th>谈什么 · 下一步怎么办</th><th>回看（下次考试）</th><th>状态</th></tr></thead><tbody>${rowsHTML||'<tr><td colspan="6"><div class="empty" style="padding:18px">还没有跟进记录，点右上角“新增跟进”开始第一张表</div></td></tr>'}</tbody></table></div></div>`;
     }
-    function openFollowUp(id,studentId){
+    function openFollowUp(id,studentId,reason){
       const record=id?(state.followUps||[]).find(item=>String(item.id)===String(id)):null;
       const exam=record?((state.exams||[]).find(item=>item.id===record.examId)||followBaseExam()):followBaseExam();
       if(!exam)return toast("请先在成绩管理导入一次考试");
       const preset=studentId?followWeakest(exam,(state.students||[]).find(item=>item.id===studentId)):null;
-      const reasonOptions=["特控临界","本科临界","波动最大","连续两次下滑","单科短板","其他"];
+      const reasonOptions=["特控临界","本科临界","波动最大","单次下滑较大","连续两次下滑","单科短板","其他"];
       const subjects=Array.isArray(exam.subjects)?exam.subjects:[];
       const defaultMeet=new Date(Date.now()+86400000);defaultMeet.setHours(12,40,0,0);
       const meetValue=record?(record.meetAt||record.date||""):`${defaultMeet.getFullYear()}-${String(defaultMeet.getMonth()+1).padStart(2,"0")}-${String(defaultMeet.getDate()).padStart(2,"0")}T12:40`;
       const body=`<div class="form-grid">
         <div class="form-group"><label>跟谁谈</label>${studentSearchBox("fuStu",{selectedId:record?record.studentId:(studentId||""),placeholder:"输入姓名搜索…"})}</div>
         <div class="form-group"><label>什么时候谈</label><input class="input" type="datetime-local" id="fuMeet" value="${escapeHtml(meetValue)}"></div>
-        <div class="form-group"><label>从哪里来</label><select class="select" id="fuReason">${reasonOptions.map(option=>`<option ${((record&&record.reason)||(studentId?"波动最大":"特控临界"))===option?"selected":""}>${option}</option>`).join("")}</select></div>
+        <div class="form-group"><label>从哪里来</label><select class="select" id="fuReason">${reasonOptions.map(option=>`<option ${((record&&record.reason)||reason||(studentId?"波动最大":"特控临界"))===option?"selected":""}>${option}</option>`).join("")}</select></div>
         <div class="form-group"><label>薄弱学科</label><select class="select" id="fuSubject"><option value="">暂不指定</option>${subjects.map(subject=>`<option ${(record?record.subject:(preset&&preset.subject))===subject?"selected":""}>${subject}</option>`).join("")}</select></div>
         <div class="form-group full"><label>谈什么（事实与问题）</label><textarea class="textarea" id="fuIssue" placeholder="例如：物理比上次低了一截，主要丢在运动学公式的推论不熟悉">${escapeHtml(record?record.issue||"":"")}</textarea></div>
         <div class="form-group full"><label>下一步怎么办</label><textarea class="textarea" id="fuAction" placeholder="例如：每天 2 道运动学推论题，周五当面批改；两周后再看一次小测">${escapeHtml(record?record.action||"":"")}</textarea></div>
