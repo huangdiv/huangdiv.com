@@ -51,6 +51,7 @@
     .card.flat{box-shadow:none}.card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.card-title h3{margin:0;font-size:14px}.card-title small{font-size:10px;color:var(--muted)}
     .metric{position:relative;overflow:hidden;min-height:128px}.metric::after{content:"";position:absolute;width:74px;height:74px;border-radius:50%;background:var(--mint-2);right:-17px;top:-20px}.metric .mi{width:32px;height:32px;border-radius:10px;background:var(--mint);display:grid;place-items:center;color:var(--pine);font-weight:700;font-size:13px}
     .metric strong{display:block;font-size:25px;margin-top:15px;line-height:1}.metric .label{font-size:11px;color:var(--muted);margin-top:7px}.trend{font-size:9px;color:var(--pine);margin-left:5px}.trend.down{color:var(--red)}
+    .dash-grade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.grade-kpi{border:1px solid #e1ebe5;background:#f8faf7;border-radius:12px;padding:11px 12px;min-width:0}.grade-kpi-label{display:block;font-size:10px;color:#667b74;line-height:1.4}.grade-kpi-value{font-size:22px;font-weight:800;color:var(--pine);line-height:1.15;margin-top:5px;font-variant-numeric:tabular-nums}.grade-kpi-value span{font-size:10px;font-weight:600;color:var(--muted);margin-left:3px}.grade-kpi-sub{font-size:10px;color:var(--muted);line-height:1.5;margin-top:4px}
     .split{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr);gap:14px;margin-top:14px}
     .list{display:flex;flex-direction:column;gap:8px}.list-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #efede7}.list-row:last-child{border-bottom:0}
     .exam-setup-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);flex-wrap:wrap}.exam-setup-row:last-child{border-bottom:0}
@@ -58,7 +59,7 @@
     .list-row .grow{flex:1;min-width:0}.list-row strong{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.list-row small{font-size:9px;color:var(--muted)}
     .badge{border-radius:20px;padding:3px 7px;font-size:9px;background:#edf2f0;color:#54686a;white-space:nowrap}.badge.green{background:#e2f1ec;color:#176b5b}.badge.red{background:#f8e4e1;color:#b64842}.badge.amber{background:#f7eddc;color:#9b691f}.badge.blue{background:#e5edf7;color:#416791}.badge.purple{background:#ece8f6;color:#67588f}
     .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.quick{border:1px solid var(--line);background:#faf9f5;border-radius:12px;padding:11px 8px;text-align:center;font-size:10px;color:#526164}.quick:hover{background:var(--mint-2);border-color:#c8e1da;color:var(--pine)}.quick span{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#fff;margin:0 auto 7px;font-size:14px}
-    .bars{display:flex;align-items:flex-end;gap:9px;height:138px;padding-top:15px}.bar-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.bar{width:100%;max-width:30px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#71b6a5,#237765);min-height:8px;position:relative}.bar-col small{font-size:9px;color:var(--muted)}.bar-val{font-size:8px;color:#fff;writing-mode:vertical-rl;position:absolute;bottom:5px;left:50%;transform:translateX(-50%)}
+    .bars{display:flex;align-items:flex-end;gap:9px;height:138px;padding-top:15px}.bar-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.bar{width:100%;max-width:30px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#71b6a5,#237765);min-height:8px;position:relative}.bar-col small{font-size:9px;color:var(--muted)}.bar-num{font-size:10px;color:var(--pine);font-weight:700;line-height:1}
     .ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--pine) 0 86%,#e9e7df 86%);position:relative}.ring::after{content:"";position:absolute;width:78px;height:78px;border-radius:50%;background:var(--card)}.ring strong{z-index:1;font-size:20px}.ring small{z-index:1;position:absolute;top:63%;font-size:9px;color:var(--muted)}
     .ring-wrap{display:flex;align-items:center;gap:18px}.legend{flex:1}.legend div{display:flex;align-items:center;justify-content:space-between;font-size:10px;padding:5px 0}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pine);margin-right:6px}
     .tabs{display:flex;gap:4px;background:#eae7df;border-radius:12px;padding:4px;margin-bottom:14px;width:max-content;max-width:100%;overflow:auto}.tab{border:0;background:transparent;color:#6f7b7d;padding:7px 12px;border-radius:9px;font-size:11px;white-space:nowrap}.tab.active{background:#fff;color:var(--pine);font-weight:700;box-shadow:0 2px 7px rgba(30,48,51,.08)}
@@ -119,7 +120,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     .btn{font-size:13px;padding:9px 13px}.btn.sm{font-size:11px;padding:6px 9px}
     .tool-chip,.card-title small,.metric .label,.legend div,.score-line,.rule-item,.history-item small,.word-count{font-size:11px}
     .card-title h3{font-size:15px}.list-row strong{font-size:13px}.list-row small{font-size:11px}.badge{font-size:10px}
-    .quick{font-size:12px}.bar-col small,.bar-val{font-size:10px}.tab{font-size:13px}
+    .quick{font-size:12px}.bar-col small,.bar-num{font-size:10px}.tab{font-size:13px}
     .table{font-size:12px}.table th{font-size:11px}.student-cell>div>div{font-size:10px!important}
     .input,.select,.textarea{font-size:13px}.info-cell small,.teacher small,.pick-item small,.bed small{font-size:11px}.info-cell strong,.teacher strong,.pick-item strong,.bed b{font-size:13px}
     .section-label{font-size:11px}.schedule{font-size:12px}.pool-student,.seat{font-size:11px}.seat em{font-size:9px}
@@ -128,7 +129,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     .kanban-head{font-size:13px}.form-group label{font-size:12px}.modal-head h3{font-size:17px}.empty{font-size:13px}
     .card p[style*="font-size:10px"]{font-size:12px!important}.card p[style*="font-size:11px"]{font-size:13px!important}
     @media(max-width:1120px){.grid.four{grid-template-columns:repeat(2,1fr)}.teacher-grid{grid-template-columns:repeat(2,1fr)}.seat-layout{grid-template-columns:1fr}.student-pool{display:none}.dorm-grid{grid-template-columns:repeat(2,1fr)}.kanban{grid-template-columns:repeat(2,1fr)}.module-tools{grid-template-columns:repeat(2,1fr)}.ai-layout{grid-template-columns:1fr}}
-    @media(max-width:780px){.app{display:block}.sidebar{position:fixed;left:-260px;width:246px;transition:.2s}.sidebar.open{left:0}.mobile-float{display:grid;place-items:center}.content{padding:62px 13px 40px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{justify-content:flex-start}.grid.four,.grid.three,.grid.two,.split,.comment-layout,.module-tools{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}.teacher-grid,.dorm-grid,.kanban{grid-template-columns:1fr}.seat-grid{overflow:auto;justify-content:start}.seat-panel{overflow:auto}.seat-group-titles{justify-content:start}.seat{padding:2px 2px;font-size:9px}.seat em{font-size:8px;margin-top:1px}.seat-num{font-size:7px;left:3px;top:2px}.form-grid,.profile-grid{grid-template-columns:1fr}.culture-seal{display:none}}
+    @media(max-width:780px){.app{display:block}.sidebar{position:fixed;left:-260px;width:246px;transition:.2s}.sidebar.open{left:0}.mobile-float{display:grid;place-items:center}.content{padding:62px 13px 40px}.page-head{align-items:flex-start;flex-direction:column}.head-actions{justify-content:flex-start}.grid.four,.grid.three,.grid.two,.split,.comment-layout,.module-tools{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}.teacher-grid,.dorm-grid,.kanban{grid-template-columns:1fr}.seat-grid{overflow:auto;justify-content:start}.seat-panel{overflow:auto}.seat-group-titles{justify-content:start}.seat{padding:2px 2px;font-size:9px}.seat em{font-size:8px;margin-top:1px}.seat-num{font-size:7px;left:3px;top:2px}.form-grid,.profile-grid{grid-template-columns:1fr}.culture-seal{display:none}.dash-grade-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media print{.sidebar,.topbar,.page-head .head-actions,.module-tools,.tabs,.btn,.filterbar{display:none!important}.app{display:block}.content{padding:0}.card{box-shadow:none;break-inside:avoid}.main{background:#fff}}
   .ss-box{position:relative}.ss-input{width:100%}.ss-drop{position:absolute;top:calc(100% + 2px);left:0;right:0;z-index:70;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.10);max-height:240px;overflow:auto}.ss-item{padding:7px 10px;font-size:12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}.ss-item:hover{background:var(--mint-2)}.ss-item.sel{background:var(--mint-2);color:var(--pine);font-weight:600}.ss-item small{color:var(--muted);font-size:10px}.ss-empty{padding:10px;font-size:12px;color:var(--muted)}
     .seat .seat-name{font-size:17px;font-weight:700;color:#1b2422;line-height:1.15;padding:0 2px;max-width:100%;overflow:hidden;word-break:break-all}
@@ -2150,11 +2151,28 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const netScore=allPoints.reduce((s,r)=>s+(Number(r.score)||0),0);
       const moralScore=allPoints.length?clamp(50+netScore*2+allPoints.length*0.5,10,100):50;
       const moralNote=allPoints.length?`累计净${netScore>=0?"+":""}${netScore}分 · ${monthPoints.length}条本月记录`:"暂无加扣分记录";
-      // 学习表现：最近一次有成绩的考试班级均分
-      const examsOrdered=orderedExams().map(e=>analyzeExam(e)).filter(x=>x&&x.students.length);
-      const last=examsOrdered[examsOrdered.length-1]||null;
-      const studyScore=last?clamp(last.classAvg,0,100):60;
-      const studyNote=last?`最近考试「${last.exam.name}」班级均分 ${Number(last.classAvg).toFixed(1)}`:"暂无考试成绩，按基准 60 计";
+      // 学习表现：按学段口径取最近一次考试成绩
+      const lastGradeSummary=orderedExams().slice().reverse().map(exam=>dashboardGradeSummary(exam)).find(Boolean)||null;
+      let studyScore=60,studyNote="暂无考试成绩，按基准 60 计";
+      if(lastGradeSummary){
+        const summary=lastGradeSummary,examName=summary.exam.name;
+        if(summary.stage==="senior"){
+          const specialLine=summary.lines[0],bachelorLine=summary.lines[1];
+          studyScore=clamp(bachelorLine?bachelorLine.rate:0,0,100);
+          studyNote=`最近考试「${examName}」本科过线率 ${bachelorLine?bachelorLine.rate.toFixed(1):"—"}% · 特控过线率 ${specialLine?specialLine.rate.toFixed(1):"—"}%`;
+        }else if(summary.stage==="junior"){
+          const keyLine=summary.lines[0],ordinaryLine=summary.lines[1];
+          studyScore=clamp(ordinaryLine?ordinaryLine.rate:0,0,100);
+          studyNote=`最近考试「${examName}」普通高中模拟线过线率 ${ordinaryLine?ordinaryLine.rate.toFixed(1):"—"}% · 重点高中模拟线 ${keyLine?keyLine.rate.toFixed(1):"—"}%`;
+        }else if(summary.stage==="primary"){
+          const excellentLine=summary.lines.find(item=>item.kind==="excellent")||summary.lines[0],passLine=summary.lines.find(item=>item.kind==="pass")||summary.lines[1];
+          studyScore=clamp(passLine?passLine.rate:0,0,100);
+          studyNote=`最近考试「${examName}」及格率 ${passLine?passLine.rate.toFixed(1):"—"}% · 优秀率 ${excellentLine?excellentLine.rate.toFixed(1):"—"}%`;
+        }else{
+          studyScore=clamp(summary.domainAvg,0,100);
+          studyNote=`最近评估「${examName}」五大领域均分 ${summary.domainAvg.toFixed(1)}`;
+        }
+      }
       // 纪律表现：违纪处理记录 + 扣分明细
       const violation=state.footprints.filter(f=>f.type==="违纪处理").length+allPoints.filter(r=>r.type==="扣分").length;
       const disciplineScore=violation?clamp(100-violation*8,20,100):100;
@@ -2193,23 +2211,108 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const labels=dims.map((d,i)=>{const [x,y]=pt(i,labelR);return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#48555a">${escapeHtml(d.name)}<tspan dx="3" font-size="11.5" font-weight="700" fill="${d.color}">${d.score}</tspan></text>`}).join("");
       return `<svg viewBox="0 0 220 214" style="width:200px;max-width:100%" role="img" aria-label="班级综合表现雷达图">${rings}${axes}${data}${dots}${labels}</svg>`;
     }
+    function scoreText(value){
+      const num=Number(value);
+      if(!Number.isFinite(num))return "—";
+      return Math.abs(num-Math.round(num))<0.05?String(Math.round(num)):num.toFixed(1);
+    }
+    function dashboardSubjectScope(exam){return examSubjects(exam).map(subject=>String(subject)).sort().join("|")}
+    function dashboardComparableExams(){
+      const exam=currentExam();
+      if(!exam)return [];
+      const ordered=orderedExams(),index=ordered.findIndex(item=>item.id===exam.id),scope=dashboardSubjectScope(exam);
+      return ordered.filter((item,itemIndex)=>(index<0||itemIndex<=index)&&examParticipants(item).length&&dashboardSubjectScope(item)===scope);
+    }
+    function dashboardComparablePrevious(exam=currentExam()){
+      if(!exam)return null;
+      const ordered=orderedExams(),index=ordered.findIndex(item=>item.id===exam.id);
+      if(index<0)return null;
+      const scope=dashboardSubjectScope(exam);
+      for(let i=index-1;i>=0;i--){const item=ordered[i];if(examParticipants(item).length&&dashboardSubjectScope(item)===scope)return item}
+      return null;
+    }
+    function dashboardJuniorMockLines(totals){
+      const values=numericScores(totals).sort((a,b)=>b-a);
+      if(!values.length)return {key:0,ordinary:0};
+      const at=ratio=>{const index=Math.min(values.length-1,Math.max(0,Math.ceil(values.length*ratio)-1));return Math.max(0,Math.round(values[index]/5)*5)};
+      const key=at(0.25);let ordinary=at(0.6);
+      if(ordinary>=key)ordinary=Math.max(0,key-5);
+      return {key,ordinary};
+    }
+    function dashboardGradeSummary(exam=currentExam()){
+      if(!exam)return null;
+      const analysis=analyzeExam(exam);
+      if(!analysis||!analysis.students.length)return null;
+      const totals=analysis.students.map(student=>studentExamTotal(exam,student)).filter(value=>Number.isFinite(value));
+      if(!totals.length)return null;
+      const rankedStudents=analysis.students.slice().sort((a,b)=>studentExamTotal(exam,b)-studentExamTotal(exam,a)||studentExamAverage(exam,b)-studentExamAverage(exam,a));
+      const stage=currentStage(),n=totals.length;
+      const avgTotal=scoreMean(totals,1),medianTotal=scoreMedian(totals);
+      const lineStat=(label,lineName,kind,line,rateLabel)=>{const count=totals.filter(value=>value>=line).length;return {label,lineName,kind,line,count,rate:n?Number((count/n*100).toFixed(1)):0,rateLabel:rateLabel||"过线率"}};
+      let lines=[],note="";
+      if(stage==="senior"){
+        lines=[lineStat("特控过线","特控线","special",examTotalSpecialLine(exam),"过线率"),lineStat("本科过线","本科线","bachelor",examTotalBachelorLine(exam),"过线率")];
+        note="按本次考试总分线统计全体参考学生：特控线、本科线的过线人数与过线率，以及总分最高/最低/均分/中位数。";
+      }else if(stage==="junior"){
+        const mock=dashboardJuniorMockLines(totals);
+        lines=[lineStat("重点高中模拟过线","重点高中模拟线","key",mock.key,"过线率"),lineStat("普通高中模拟过线","普通高中模拟线","ordinary",mock.ordinary,"过线率")];
+        note="初中不设特控线/本科线：模拟线按班内总分位次测算（重点高中约前 25%、普通高中约前 60%，取整到 5 分），用于阶段参考，请结合本校中考录取口径复核。";
+      }else if(stage==="primary"){
+        lines=[lineStat("优秀人数","优秀线","excellent",examTotalExcellentLine(exam),"优秀率"),lineStat("及格人数","及格线","pass",examTotalPassLine(exam),"及格率")];
+        note="小学按本次考试总分优秀线与及格线统计，最高/最低/均分/中位数均为总分口径。";
+      }else{
+        note="幼儿园不设学术录取线：按五大领域综合评估的总分呈现最高、最低、均分与中位数，建议结合日常观察记录综合判断。";
+      }
+      const previous=dashboardComparablePrevious(exam);
+      const previousAvgTotal=previous?scoreMean(examParticipants(previous).map(student=>studentExamTotal(previous,student)),1):null;
+      const avgDelta=previousAvgTotal!==null&&previousAvgTotal>0?Number((avgTotal-previousAvgTotal).toFixed(1)):null;
+      return {exam,analysis,stage,n,totals,highestTotal:studentExamTotal(exam,rankedStudents[0]),lowestTotal:studentExamTotal(exam,rankedStudents[rankedStudents.length-1]),avgTotal,medianTotal,highestStudent:rankedStudents[0],lowestStudent:rankedStudents[rankedStudents.length-1],lines,note,previous,previousAvgTotal,avgDelta,domainAvg:scoreMean(totals.map(value=>value/Math.max(1,examSubjects(exam).length)),1)};
+    }
     function renderDashboard(){
-      const gradeAnalysis=analyzeExam(),avg=gradeAnalysis?.classAvg||0,gradeHistory=orderedExams().map(exam=>analyzeExam(exam)).filter(item=>item.students.length).slice(-6);
+      const gradeSummary=dashboardGradeSummary(),avg=gradeSummary?gradeSummary.avgTotal:0;
+      const gradeHistory=dashboardComparableExams().map(exam=>{
+        const analysis=analyzeExam(exam);
+        if(!analysis||!analysis.students.length)return null;
+        const totals=analysis.students.map(student=>studentExamTotal(exam,student)).filter(value=>Number.isFinite(value));
+        if(!totals.length)return null;
+        return {exam,avgTotal:scoreMean(totals,1)};
+      }).filter(Boolean).slice(-6);
+      const historyValues=gradeHistory.map(item=>item.avgTotal);
+      const historyMin=historyValues.length?Math.min(...historyValues):0,historyMax=historyValues.length?Math.max(...historyValues):0;
+      const historyHeight=value=>{if(historyValues.length<=1)return 56;const span=Math.max(1,historyMax-historyMin);return 28+Math.round((value-historyMin)/span*40)};
+      const gradeTrend=gradeSummary&&gradeSummary.avgDelta!==null?(gradeSummary.avgDelta>0?"+"+gradeSummary.avgDelta:String(gradeSummary.avgDelta)):"";
+      const gradeTrendCls=gradeSummary&&gradeSummary.avgDelta!==null&&gradeSummary.avgDelta<0?"down":"";
       const todo=state.todos.filter(t=>t.status!=="done").length;const special=state.students.filter(s=>s.special).length;
       const urgent=todo?state.todos.filter(t=>t.status!=="done"&&t.priority==="urgent").length:0;
       const pendingFollow=(state.followUps||[]).filter(f=>f.status!=="done").length;
-      const top=state.students.slice().sort((a,b)=>avgScore(b)-avgScore(a)).slice(0,5);
+      const topExam=currentExam();
+      const top=topExam?examParticipants(topExam).slice().sort((a,b)=>studentExamTotal(topExam,b)-studentExamTotal(topExam,a)||studentExamAverage(topExam,b)-studentExamAverage(topExam,a)).slice(0,5):[];
+      const gradeOverview=gradeSummary
+        ?`<div class="card" style="margin-top:14px">
+          <div class="card-title"><h3>学情总览</h3><small>${escapeHtml(gradeSummary.exam.name)}${gradeSummary.exam.date?" · "+escapeHtml(gradeSummary.exam.date):""} · ${gradeSummary.n} 人参考</small></div>
+          <div class="dash-grade-grid">
+            ${gradeSummary.lines.map(line=>`<div class="grade-kpi"><span class="grade-kpi-label">${escapeHtml(line.label)}</span><div class="grade-kpi-value">${line.count}<span>人</span></div><div class="grade-kpi-sub">${escapeHtml(line.lineName)} ${scoreText(line.line)} 分 · ${line.rateLabel} ${line.rate.toFixed(1)}%</div></div>`).join("")}
+            <div class="grade-kpi"><span class="grade-kpi-label">总分最高</span><div class="grade-kpi-value">${scoreText(gradeSummary.highestTotal)}<span>分</span></div><div class="grade-kpi-sub">${escapeHtml(gradeSummary.highestStudent?.name||"—")}</div></div>
+            <div class="grade-kpi"><span class="grade-kpi-label">总分最低</span><div class="grade-kpi-value">${scoreText(gradeSummary.lowestTotal)}<span>分</span></div><div class="grade-kpi-sub">${escapeHtml(gradeSummary.lowestStudent?.name||"—")}</div></div>
+            <div class="grade-kpi"><span class="grade-kpi-label">总分均分</span><div class="grade-kpi-value">${scoreText(gradeSummary.avgTotal)}<span>分</span></div><div class="grade-kpi-sub">${gradeSummary.avgDelta!==null?`较同科目上次 ${formatChange(gradeSummary.avgDelta)} 分`:`本次 ${gradeSummary.n} 人`}</div></div>
+            <div class="grade-kpi"><span class="grade-kpi-label">总分中位数</span><div class="grade-kpi-value">${scoreText(gradeSummary.medianTotal)}<span>分</span></div><div class="grade-kpi-sub">50% 分位 · ${gradeSummary.n} 人</div></div>
+            ${gradeSummary.stage==="kindergarten"?`<div class="grade-kpi"><span class="grade-kpi-label">五大领域均分</span><div class="grade-kpi-value">${scoreText(gradeSummary.domainAvg)}<span>分</span></div><div class="grade-kpi-sub">${examSubjects(gradeSummary.exam).length} 个领域 · 综合评估</div></div>`:""}
+          </div>
+          <p class="module-field-help" style="margin:10px 2px 0">${escapeHtml(gradeSummary.note)}</p>
+        </div>`
+        :`<div class="card" style="margin-top:14px"><div class="card-title"><h3>学情总览</h3><small>暂无考试成绩</small></div><div class="empty">创建考试并导入成绩后，将显示各学段对应的总分与过线情况。</div></div>`;
       return pageHeader("仪表盘","把今天要紧的事放在眼前，把每个孩子的变化留在记录里。",`<button class="btn" onclick="triggerImport('global')">⇧ 智能导入表格</button><button class="btn primary" onclick="openQuickRecord()">＋ 快速记录</button>`)
       +`<div class="grid four">
         ${metric("生",state.students.length,"在籍学生","本学期稳定","+0")}
-        ${metric("绩",avg,"班级总均分",currentExam()?.name||"尚未导入成绩",gradeAnalysis?.previous?((avg-gradeAnalysis.previousClassAvg)>=0?"+":"")+Number((avg-gradeAnalysis.previousClassAvg).toFixed(1)):"")}
+        ${metric("绩",avg,"总分均分",gradeSummary?gradeSummary.exam.name:"尚未导入成绩",gradeTrend,gradeTrendCls)}
         ${metric("✓",todo,"未完成待办",`含 ${urgent} 项紧急`,"")}
         ${metric("关",special,"重点关注学生",`已录入跟进 ${pendingFollow} 人`,"")}
       </div>
+      ${gradeOverview}
       <div class="split">
         <div class="card">
-          <div class="card-title"><h3>成绩走势</h3><small>最近 ${gradeHistory.length} 次考试 · 全科均分</small></div>
-          <div class="bars">${gradeHistory.length?gradeHistory.map(item=>`<div class="bar-col"><div class="bar" style="height:${Math.max(12,item.classAvg-30)}%"><span class="bar-val">${item.classAvg}</span></div><small>${escapeHtml(item.exam.name).slice(0,5)}</small></div>`).join(""):'<div class="empty">创建考试并导入成绩后显示走势</div>'}</div>
+          <div class="card-title"><h3>总分均分走势</h3><small>${gradeHistory.length?`最近 ${gradeHistory.length} 次同科目范围考试 · 总分均分`:"同一科目范围 · 总分均分"}</small></div>
+          <div class="bars">${gradeHistory.length?gradeHistory.map(item=>`<div class="bar-col"><span class="bar-num">${scoreText(item.avgTotal)}</span><div class="bar" style="height:${historyHeight(item.avgTotal)}%"></div><small>${escapeHtml(item.exam.name).slice(0,5)}</small></div>`).join(""):'<div class="empty">创建考试并导入成绩后显示走势</div>'}</div>
         </div>
         <div class="card">
           <div class="card-title"><h3>今日待办</h3><button class="btn sm" onclick="navigate('todos')">查看全部</button></div>
@@ -2231,8 +2334,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         </div>
       </div>
       <div class="card" style="margin-top:14px">
-        <div class="card-title"><h3>班级榜样</h3><small>综合成绩前 5 名</small></div>
-        <div class="table-wrap"><table class="table"><thead><tr><th>名次</th><th>学生</th><th>班级职务</th><th>总均分</th><th>德育积分</th><th>出勤率</th><th>状态</th></tr></thead><tbody>${top.map((s,i)=>`<tr><td><span class="rank ${i<3?"top":""}">${i+1}</span></td><td>${studentCell(s)}</td><td>${roleBadgeHTML(s)}</td><td><b>${avgScore(s)}</b></td><td>${s.points}</td><td>${s.attendance}%</td><td><span class="badge green">稳步成长</span></td></tr>`).join("")}</tbody></table></div>
+        <div class="card-title"><h3>班级榜样</h3><small>${topExam?`${escapeHtml(topExam.name)} · 总分前 5 名`:"暂未选择考试"}</small></div>
+        ${top.length?`<div class="table-wrap"><table class="table"><thead><tr><th>名次</th><th>学生</th><th>班级职务</th><th>总分</th><th>德育积分</th><th>出勤率</th><th>状态</th></tr></thead><tbody>${top.map((s,i)=>`<tr><td><span class="rank ${i<3?"top":""}">${i+1}</span></td><td>${studentCell(s)}</td><td>${roleBadgeHTML(s)}</td><td><b>${scoreText(studentExamTotal(topExam,s))}</b></td><td>${s.points}</td><td>${s.attendance}%</td><td><span class="badge green">稳步成长</span></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">当前考试尚未导入成绩</div>'}
       </div>`;
     }
     const ICON_MAP={"生":"♙","绩":"▥","关":"◇","全":"♙","住":"⌂","干":"♜","班":"▦","人":"♙","到":"✓","均":"∿","高":"↑","优":"★","及":"✓","换":"↻","近":"◉","模":"▦","空":"□","舍":"⌂","分":"◇","扣":"−","加":"+","零":"○","急":"!","今":"◷","周":"⌁","成":"✓"};
