@@ -353,6 +353,46 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       .group-mode-group-btn{font-size:10px;padding:3px 6px}
       .group-mode-group-btn small{font-size:9px}
     }
+    /* AI 助手增强 */
+    .ai-msg{max-width:92%;border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.75;overflow-wrap:anywhere}
+    .ai-msg.user{align-self:flex-end;background:var(--primary-soft,#e8f3ec)}
+    .ai-msg.bot{align-self:flex-start;background:#f6f8f7;border:1px solid #edf1ee;width:fit-content}
+    .ai-msg.bot.streaming{border-style:dashed}
+    .ai-msg-meta{font-size:10px;color:var(--muted);margin-bottom:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .ai-md p{margin:0 0 6px}.ai-md p:last-child{margin-bottom:0}
+    .ai-md h1,.ai-md h2,.ai-md h3,.ai-md h4{margin:8px 0 4px;line-height:1.4;font-size:13px}.ai-md h1{font-size:15px}.ai-md h2{font-size:14px}
+    .ai-md ul,.ai-md ol{margin:4px 0 6px;padding-left:20px}.ai-md li{margin:2px 0}
+    .ai-md blockquote{margin:4px 0;padding:2px 8px;border-left:3px solid #b9cfc5;color:#5c6e66;background:#f7faf8}
+    .ai-md code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#e9efec;border-radius:4px;padding:1px 4px}
+    .ai-md pre{margin:0;padding:8px 10px;overflow:auto;background:#1f2b28;color:#e8f0ec;font-size:11px;line-height:1.55;border-radius:0 0 7px 7px}
+    .ai-md pre code{background:none;padding:0;color:inherit;font-size:inherit}
+    .ai-code{margin:6px 0;border:1px solid #26342f;border-radius:7px;overflow:hidden;background:#1f2b28}
+    .ai-code-head{display:flex;justify-content:space-between;align-items:center;padding:3px 8px;background:#283733;color:#a9bdb4;font-size:10px}
+    .ai-md-table-wrap{overflow:auto;margin:6px 0;border:1px solid #dbe4df;border-radius:7px}
+    .ai-md-table{border-collapse:collapse;width:100%;font-size:11.5px}
+    .ai-md-table th,.ai-md-table td{border-bottom:1px solid #e3eae6;border-right:1px solid #eef3f0;padding:4px 7px;text-align:left;white-space:nowrap}
+    .ai-md-table th{background:#f1f6f3;font-weight:600}
+    .ai-md-table tr:last-child td{border-bottom:0}
+    .ai-md a{color:#1b7a58;text-decoration:underline}
+    .ai-mini-btn{border:0;background:#e5eeea;color:#315248;border-radius:5px;font-size:10px;padding:2px 7px;cursor:pointer}
+    .ai-mini-btn:hover{background:#d6e5df}
+    .ai-tools{margin-top:5px;border:1px dashed #cfdcd5;border-radius:7px;padding:3px 7px;background:#f8fbf9;font-size:10.5px;color:#51675f}
+    .ai-tools summary{cursor:pointer;user-select:none}
+    .ai-tools-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+    .ai-tool-chip{background:#e7f0ec;border-radius:999px;padding:1px 7px;font-size:10px}
+    .ai-think{margin-bottom:5px;border:1px solid #e4ebe7;border-radius:7px;padding:4px 8px;background:#fafcfb;font-size:10.5px;color:#5e7169}
+    .ai-think summary{cursor:pointer;font-weight:600;color:#4d6259}
+    .ai-think-body{white-space:pre-wrap;margin-top:4px;max-height:220px;overflow:auto;line-height:1.65}
+    .ai-msg-foot{display:flex;gap:6px;margin-top:5px;justify-content:flex-end}
+    .ai-attach-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+    .ai-attach-chip{display:inline-flex;align-items:center;gap:4px;max-width:210px;background:#eef4f1;border:1px solid #d8e4de;border-radius:8px;padding:2px 6px;font-size:10.5px;color:#3c554b}
+    .ai-attach-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ai-attach-chip img{width:22px;height:22px;object-fit:cover;border-radius:4px}
+    .ai-attach-chip button{border:0;background:none;color:#87968f;cursor:pointer;font-size:12px;line-height:1;padding:0 1px}
+    .ai-attach-chip button:hover{color:#b45309}
+    .ai-drop-active{border-color:#5f9c85!important;background:#f4faf7}
+    .ai-cap-bar{display:flex;gap:5px;flex-wrap:wrap;font-size:10px;color:#5d6f67;margin-top:4px}
+    .ai-cap-tag{background:#f0f5f2;border-radius:5px;padding:1px 6px}
 </style>
 </head>
 <body data-page-node-id="OVkGKndGcNsr63IJ6Cdm30">
@@ -4843,6 +4883,14 @@ let aiLastUsage = 0;
 
 let aiPreviewReject = null;
 
+let aiDraftAttachments = [];
+
+let aiStreamDraft = null;
+
+let aiStreamRaf = 0;
+
+let aiFileBusy = false;
+
 
 
 function aiSeatAddress(studentId) {
@@ -4895,7 +4943,11 @@ function aiDefaultSettings() {
 
     allowWrite: false,
 
-    rememberKey: false
+    rememberKey: false,
+
+    showReasoning: true,
+
+    extraPrompt: ""
 
   };
 
@@ -5481,7 +5533,9 @@ function aiSystemPrompt() {
 
     "3) 排名、前 N 名、最高分/最低分/均分等成绩统计类问题直接调用 examStats（一次返回完整榜单，可用 limit 指定人数），禁止逐个调用 studentProfile 或反复 searchStudents；只有需要某位学生的详细画像时才调用 studentProfile；",
 
-    "4) 同一工具同一参数在本轮内不要重复调用；拿到足够数据后立即给出最终回答，工具调用不超过 2—3 轮；5) 回答简洁、可直接用于班级管理，避免空话；6) 不要输出与班主任工作无关的内容。",
+    "4) 同一工具同一参数在本轮内不要重复调用；拿到足够数据后立即给出最终回答，工具调用不超过 2—3 轮；5) 回答简洁、可直接用于班级管理，避免空话；6) 不要输出与班主任工作无关的内容；7) 涉及多名学生或多科对比时优先用 Markdown 表格呈现，重点结论加粗；8) 用户上传的 <file> 文本附件与图片请先阅读再回答，附件同样经过本机脱敏或原样发送。",
+
+    ...(aiSettings && aiSettings.extraPrompt ? ["用户补充指令：" + aiSettings.extraPrompt] : []),
 
     "当前上下文：" + JSON.stringify(summary)
 
@@ -5498,6 +5552,20 @@ function aiBuildPayload() {
     if (item.role === "tool") return { role: "tool", tool_call_id: item.tool_call_id, content: item.content };
 
     if (item.role === "assistant" && item.tool_calls) return { role: "assistant", content: item.content || "", tool_calls: item.tool_calls };
+
+    if (item.role === "user" && item.images && item.images.length) {
+
+      const parts = [];
+
+      if (item.content) parts.push({ type: "text", text: item.content });
+
+      else parts.push({ type: "text", text: "请先阅读图片内容，再结合问题作答。" });
+
+      item.images.forEach(img => parts.push({ type: "image_url", image_url: { url: img.dataUrl } }));
+
+      return { role: "user", content: parts };
+
+    }
 
     return { role: item.role, content: item.content };
 
@@ -5525,7 +5593,36 @@ function aiBuildPayload() {
 
 /* ---------- 发送前预览（强制） ---------- */
 
-function aiPreview(payload, onSend) {
+function aiPreviewDisplayPayload(payload) {
+  const display = JSON.parse(JSON.stringify(payload));
+  const imageMap = {};
+  let imgCount = 0;
+  (display.messages || []).forEach(msg => {
+    if (Array.isArray(msg.content)) {
+      msg.content.forEach(part => {
+        if (part && part.type === "image_url" && part.image_url && typeof part.image_url.url === "string") {
+          const token = "__AI_IMAGE_" + imgCount + "__";
+          imageMap[token] = part.image_url.url;
+          part.image_url.url = token;
+          imgCount++;
+        }
+      });
+    }
+  });
+  return { display, imageMap, imgCount };
+}
+
+function aiRestorePreviewImages(value, map) {
+  if (typeof value === "string") return Object.prototype.hasOwnProperty.call(map, value) ? map[value] : value;
+  if (Array.isArray(value)) return value.map(item => aiRestorePreviewImages(item, map));
+  if (value && typeof value === "object") {
+    Object.keys(value).forEach(key => { value[key] = aiRestorePreviewImages(value[key], map); });
+    return value;
+  }
+  return value;
+}
+
+function aiPreview(payload, onSend, meta) {
   const mask = aiEnsureMask();
   const entries = mask.entries || [];
   const used = entries.filter(entry => mask.used && mask.used.has(entry.code));
@@ -5533,13 +5630,18 @@ function aiPreview(payload, onSend) {
   const rows = used.slice(0, 24).map(entry => `<tr><td style="padding:3px 6px;border-bottom:1px solid #eee"><b>${escapeHtml(entry.code)}</b></td><td style="padding:3px 6px;border-bottom:1px solid #eee">${escapeHtml(entry.type)}</td><td style="padding:3px 6px;border-bottom:1px solid #eee">${escapeHtml(aiMaskPreviewValue(entry))}</td></tr>`).join("");
   const deletedText = deleted.length ? `<p class="module-field-help" style="color:#8a5a1f">已删除：${deleted.map(([type, count]) => escapeHtml(type) + " × " + count).join("、")}</p>` : "";
   const mapBox = rows ? `<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-size:12px;color:var(--pine)">查看本次映射（${used.length} 条，原值只在本机显示）</summary><div style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#f5f7f5"><th style="text-align:left;padding:4px 6px">编码</th><th style="text-align:left;padding:4px 6px">类型</th><th style="text-align:left;padding:4px 6px">本机原值</th></tr></thead><tbody>${rows}</tbody></table>${used.length > 24 ? `<div style="padding:4px 6px;font-size:10px;color:var(--muted)">仅显示前 24 条，其余映射保存在本机内存中。</div>` : ""}</div></details>` : "";
-  const json = JSON.stringify(payload, null, 2);
+  const packed = aiPreviewDisplayPayload(payload);
+  const json = JSON.stringify(packed.display, null, 2);
+  const atts = Array.isArray(meta) ? meta : [];
+  const attBox = atts.length ? `<div class="module-field-help" style="background:#f4f8f6;border:1px solid #dbe6e0;border-radius:8px;padding:6px 8px;margin:4px 0 8px"><b>本次附件：</b>${atts.map(item => escapeHtml(item.name) + "（" + (item.kind === "image" ? "图片" : "文本") + "）").join("、")}${packed.imgCount ? '<br><b style="color:#b45309">图片以原图数据发送，无法在本地做文字脱敏，请确认图片中不含学生姓名、证件、完整成绩单等敏感信息。</b>' : ""}</div>` : "";
   openModal("发送前预览 · 已自动脱敏", `
     <p class="module-field-help">以下是即将发往 <b>${escapeHtml(aiModel().name)}</b> 的内容。系统已自动处理：能删除的身份证号、手机号、住址、家长姓名直接删除；姓名、学号、考号等需要指代学生的内容换成编码。已生成映射 ${entries.length} 条，本次用到 ${used.length} 条，映射只保存在本机内存，不随请求发送。<b>本窗口每条提问只确认一次</b>；确认后 AI 的工具查询与结果回传会在后台自动继续，并同样经过脱敏复查。</p>
     ${deletedText}
+    ${attBox}
     ${mapBox}
     <div class="form-group full"><label>请求体（可编辑；发送时会再次自动脱敏并复查）</label>
     <textarea class="input" id="aiPreviewBody" style="min-height:260px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.6">${escapeHtml(json)}</textarea></div>
+    ${packed.imgCount ? '<p class="module-field-help">图片附件位置在请求体中以 __AI_IMAGE_n__ 占位，发送时会自动还原为真实图片数据；请勿修改这些占位符。</p>' : ""}
     <p class="module-field-help" id="aiPreviewWarn"></p>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
       <button class="btn sm" onclick="aiCancelPreview()">取消本次发送</button>
@@ -5560,7 +5662,8 @@ function aiPreview(payload, onSend) {
       el("aiPreviewWarn").innerHTML = '<b style="color:#b45309">已拦截：</b>仍检测到 ' + hits.map(h => escapeHtml(h.type) + "（" + escapeHtml(h.sample) + "）").join("、") + "，请检查对应字段。";
       return;
     }
-    closeModal(); if (aiPreviewReject) aiPreviewReject = null; onSend(parsed);
+    const restored = aiRestorePreviewImages(parsed, packed.imageMap);
+    closeModal(); if (aiPreviewReject) aiPreviewReject = null; onSend(restored);
   });
 }
 
@@ -5792,13 +5895,13 @@ async function aiCall(payload, onDelta) {
 
       if (data.usage && data.usage.total_tokens) aiLastUsage += Number(data.usage.total_tokens) || 0;
 
-      return { content: message.content || "", tool_calls: message.tool_calls || null };
+      return { content: message.content || "", reasoning: message.reasoning_content || message.reasoning || "", tool_calls: message.tool_calls || null };
 
     }
 
     const reader = res.body.getReader(), decoder = new TextDecoder();
 
-    let buffer = "", content = "", calls = [];
+    let buffer = "", content = "", reasoning = "", calls = [];
 
     while (true) {
 
@@ -5830,7 +5933,15 @@ async function aiCall(payload, onDelta) {
 
         const delta = choice.delta || {};
 
-        if (delta.content) { content += delta.content; if (onDelta) onDelta(content); }
+        let changed = false;
+
+        const think = delta.reasoning_content || delta.reasoning || "";
+
+        if (think) { reasoning += think; changed = true; }
+
+        if (delta.content) { content += delta.content; changed = true; }
+
+        if (changed && onDelta) onDelta(content, reasoning);
 
         (delta.tool_calls || []).forEach(call => {
 
@@ -5850,7 +5961,7 @@ async function aiCall(payload, onDelta) {
 
     }
 
-    return { content, tool_calls: calls.length ? calls.filter(Boolean) : null };
+    return { content, reasoning, tool_calls: calls.length ? calls.filter(Boolean) : null };
 
   } catch (e) {
 
@@ -5886,6 +5997,18 @@ function aiSanitizePayload(payload) {
 
     if (typeof message.content === "string") message.content = aiMaskText(message.content);
 
+    else if (Array.isArray(message.content)) {
+
+      message.content = message.content.map(part => {
+
+        if (part && part.type === "text" && typeof part.text === "string") return Object.assign({}, part, { text: aiMaskText(part.text) });
+
+        return part;
+
+      });
+
+    }
+
     if (Array.isArray(message.tool_calls)) {
 
       message.tool_calls.forEach(call => {
@@ -5904,7 +6027,19 @@ function aiSanitizePayload(payload) {
 
 function aiVerifyPayload(payload) {
 
-  const hits = aiScanSensitive(JSON.stringify(payload));
+  const scanCopy = JSON.parse(JSON.stringify(payload));
+
+  (scanCopy.messages || []).forEach(message => {
+
+    if (Array.isArray(message.content)) {
+
+      message.content = message.content.filter(part => part && part.type === "text").map(part => String(part.text || "")).join("\n");
+
+    }
+
+  });
+
+  const hits = aiScanSensitive(JSON.stringify(scanCopy));
 
   if (hits.length) throw new Error("检测到未脱敏的敏感信息（" + hits.map(hit => hit.type).slice(0, 3).join("、") + "），已中止发送");
 
@@ -5912,19 +6047,97 @@ function aiVerifyPayload(payload) {
 
 }
 
-async function aiSend(text) {
+async function aiStreamCall(payload) {
+
+  aiStreamDraft = { content: "", reasoning: "" };
+
+  try {
+
+    const res = await aiCall(payload, (content, reasoning) => {
+
+      aiStreamDraft = { content, reasoning: aiSettings.showReasoning ? reasoning : "" };
+
+      aiScheduleStreamView();
+
+    });
+
+    if (!aiSettings.showReasoning) res.reasoning = "";
+
+    return res;
+
+  } finally {
+
+    aiStreamDraft = null;
+
+    if (aiStreamRaf) { cancelAnimationFrame(aiStreamRaf); aiStreamRaf = 0; }
+
+    aiUpdateStreamView();
+
+  }
+
+}
+
+function aiScheduleStreamView() {
+
+  if (aiStreamRaf) return;
+
+  aiStreamRaf = requestAnimationFrame(() => { aiStreamRaf = 0; aiUpdateStreamView(); });
+
+}
+
+function aiUpdateStreamView() {
+
+  const list = el("aiChatList"); if (!list) return;
+
+  list.innerHTML = aiChatHtml();
+
+  list.scrollTop = list.scrollHeight;
+
+}
+
+async function aiSend(text, attachments) {
 
   if (aiBusy) return toast("正在处理上一条，请稍候");
 
   if (!aiKeyMemory) return toast("请先在左侧填入并载入 API Key");
 
-  const input = String(text || "").trim(); if (!input) return;
+  const input = String(text || "").trim();
+
+  const atts = Array.isArray(attachments) ? attachments.slice() : [];
+
+  if (!input && !atts.length) return;
+
+  if (atts.some(att => att.kind === "image") && !aiModel().vision) return toast("当前模型未开启图片输入：请在左侧把“图片输入”设为支持，或点“探测能力”自动识别");
 
   aiEnsureMask();
 
-  const maskedInput = aiMaskText(input);
+  let userContent = input ? aiMaskText(input) : "";
 
-  aiPushMessage({ role: "user", content: maskedInput });
+  const metas = [], images = [];
+
+  atts.forEach(att => {
+
+    if (att.kind === "image") {
+
+      images.push({ name: att.name, dataUrl: att.dataUrl });
+
+      metas.push({ name: att.name, kind: "image", size: att.size || 0 });
+
+    } else {
+
+      const masked = aiMaskText(att.text || "");
+
+      userContent += (userContent ? "\n\n" : "") + `<file name="${String(att.name || "附件").replace(/"/g, "'")}" type="${String(att.ext || "text").replace(/"/g, "")}">\n${masked}\n</file>`;
+
+      metas.push({ name: att.name, kind: "text", size: att.size || 0, chars: masked.length });
+
+    }
+
+  });
+
+  aiPushMessage({ role: "user", content: userContent, displayContent: input, images: images.length ? images : null, attachments: metas.length ? metas : null });
+
+  aiDraftAttachments = [];
 
   aiBusy = true; renderPage();
 
@@ -5942,9 +6155,9 @@ async function aiSend(text) {
 
         try { safe = aiVerifyPayload(aiSanitizePayload(parsed)); } catch (e) { reject(e); return; }
 
-        aiCall(safe).then(resolve).catch(reject);
+        aiStreamCall(safe).then(resolve).catch(reject);
 
-      });
+      }, metas);
 
       if (el("aiPreviewBody")) el("aiPreviewBody").scrollTop = 0;
 
@@ -5960,7 +6173,9 @@ async function aiSend(text) {
 
       if (!result.tool_calls || !result.tool_calls.length) {
 
-        if (result.content) aiPushMessage({ role: "assistant", content: result.content });
+        if (result.content || result.reasoning) aiPushMessage({ role: "assistant", content: result.content || "", reasoning: result.reasoning || "" });
+
+        if (!result.content) aiPushMessage({ role: "assistant", content: "（模型未返回正文内容，请重试或检查模型配置）" });
 
         break;
 
@@ -5968,7 +6183,7 @@ async function aiSend(text) {
 
       if (rounds >= MAX_TOOL_ROUNDS) { needFinal = true; break; }
 
-      aiPushMessage({ role: "assistant", content: result.content || "", tool_calls: result.tool_calls });
+      aiPushMessage({ role: "assistant", content: result.content || "", reasoning: result.reasoning || "", tool_calls: result.tool_calls });
 
       let executed = 0;
 
@@ -6008,7 +6223,7 @@ async function aiSend(text) {
 
       const nextPayload = aiVerifyPayload(aiSanitizePayload(aiBuildPayload()));
 
-      result = await aiCall(nextPayload);
+      result = await aiStreamCall(nextPayload);
 
     }
 
@@ -6020,11 +6235,11 @@ async function aiSend(text) {
 
       finalPayload.messages = (finalPayload.messages || []).concat([{ role: "user", content: "请根据以上工具结果直接给出最终回答，不要再调用工具；若数据不足，请说明还缺什么。" }]);
 
-      const finalResult = await aiCall(finalPayload);
+      const finalResult = await aiStreamCall(finalPayload);
 
       const finalText = String(finalResult.content || "").trim();
 
-      aiPushMessage({ role: "assistant", content: finalText || "（已收集工具结果，但模型未返回最终答案，请换一种问法重试）" });
+      aiPushMessage({ role: "assistant", content: finalText || "（已收集工具结果，但模型未返回最终答案，请换一种问法重试）", reasoning: finalResult.reasoning || "" });
 
     }
 
@@ -6038,7 +6253,7 @@ async function aiSend(text) {
 
     else aiPushMessage({ role: "assistant", content: "请求失败：" + message.slice(0, 240) });
 
-  } finally { aiBusy = false; aiAbortCtrl = null; renderPage(); }
+  } finally { aiBusy = false; aiAbortCtrl = null; aiStreamDraft = null; renderPage(); }
 
 }
 
@@ -6084,6 +6299,478 @@ async function aiTestConnection() {
 
 
 
+/* ---------- 回答格式化与工具 ---------- */
+
+const AI_TOOL_LABELS = { classSummary: "班级概况", searchStudents: "查找学生", studentProfile: "学生画像", examStats: "考试成绩统计", seatOverview: "座位概况" };
+
+function aiToolLabel(name) { return AI_TOOL_LABELS[name] || name || "工具"; }
+
+function aiMdInline(src) {
+  const codes = [];
+  let out = escapeHtml(String(src || "")).replace(/`([^`\n]+)`/g, (m, code) => {
+    const token = "\u0001IC" + codes.length + "\u0001";
+    codes.push(code); return token;
+  });
+  out = out
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, "$1")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/__([^_\n]+)__/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>")
+    .replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+  return out.replace(/\u0001IC(\d+)\u0001/g, (m, index) => "<code>" + codes[Number(index)] + "</code>");
+}
+
+function aiRenderMarkdown(text) {
+  const raw = String(text || "").replace(/\r\n?/g, "\n");
+  const blocks = [];
+  const src = raw.replace(/```([\w+.-]*)[^\n]*\n?([\s\S]*?)```/g, (m, lang, code) => {
+    const index = blocks.length;
+    blocks.push({ lang: lang || "", code: code.replace(/\n$/, "") });
+    return "\n\u0000CODE" + index + "\u0000\n";
+  });
+  const lines = src.split("\n");
+  const out = [];
+  let para = [];
+  const flushPara = () => {
+    if (!para.length) return;
+    out.push("<p>" + para.map(line => aiMdInline(line)).join("<br>") + "</p>");
+    para = [];
+  };
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i], trim = line.trim();
+    if (!trim) { flushPara(); i++; continue; }
+    const codeMatch = trim.match(/^\u0000CODE(\d+)\u0000$/);
+    if (codeMatch) {
+      flushPara();
+      const block = blocks[Number(codeMatch[1])] || { lang: "", code: "" };
+      out.push('<div class="ai-code"><div class="ai-code-head"><span>' + escapeHtml(block.lang || "code") + '</span><button class="ai-mini-btn" onclick="aiCopyCode(this)">复制</button></div><pre><code>' + escapeHtml(block.code) + "</code></pre></div>");
+      i++; continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trim)) { flushPara(); out.push('<hr style="border:0;border-top:1px solid #dde6e1;margin:8px 0">'); i++; continue; }
+    const heading = line.match(/^\s{0,3}(#{1,4})\s+(.+)$/);
+    if (heading) {
+      flushPara();
+      const level = heading[1].length;
+      out.push("<h" + level + ">" + aiMdInline(heading[2].replace(/\s+#+$/, "")) + "</h" + level + ">");
+      i++; continue;
+    }
+    if (line.indexOf("|") >= 0 && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+      flushPara();
+      const splitRow = row => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+      const heads = splitRow(line); i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].indexOf("|") >= 0 && lines[i].trim()) { rows.push(splitRow(lines[i])); i++; }
+      out.push('<div class="ai-md-table-wrap"><table class="ai-md-table"><thead><tr>' + heads.map(cell => "<th>" + aiMdInline(cell) + "</th>").join("") + "</tr></thead><tbody>" + rows.map(row => "<tr>" + heads.map((_, ci) => "<td>" + aiMdInline(row[ci] || "") + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>");
+      continue;
+    }
+    if (/^\s*>\s?/.test(line)) {
+      flushPara();
+      const quote = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) { quote.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+      out.push("<blockquote>" + quote.map(item => aiMdInline(item)).join("<br>") + "</blockquote>");
+      continue;
+    }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) {
+      flushPara();
+      const items = [];
+      while (i < lines.length) {
+        const match = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if (!match) break;
+        items.push({ indent: match[1].length, ordered: /\d/.test(match[2]), text: match[3] });
+        i++;
+      }
+      let listHtml = "", stack = [], liOpen = false;
+      const closeItem = () => { if (liOpen) { listHtml += "</li>"; liOpen = false; } };
+      items.forEach((item, index) => {
+        const prev = index ? items[index - 1] : null;
+        if (!stack.length) {
+          listHtml += item.ordered ? "<ol>" : "<ul>";
+          stack.push({ indent: item.indent, ordered: item.ordered });
+        } else if (item.indent > prev.indent) {
+          listHtml += item.ordered ? "<ol>" : "<ul>";
+          stack.push({ indent: item.indent, ordered: item.ordered });
+        } else if (item.indent < prev.indent) {
+          while (stack.length > 1 && item.indent < stack[stack.length - 1].indent) {
+            closeItem();
+            listHtml += stack.pop().ordered ? "</ol>" : "</ul>";
+            liOpen = true;
+          }
+          closeItem();
+          if (stack[stack.length - 1] && item.ordered !== stack[stack.length - 1].ordered) {
+            listHtml += stack.pop().ordered ? "</ol>" : "</ul>";
+            listHtml += item.ordered ? "<ol>" : "<ul>";
+            stack.push({ indent: item.indent, ordered: item.ordered });
+          }
+        } else {
+          closeItem();
+          if (item.ordered !== stack[stack.length - 1].ordered) {
+            listHtml += stack.pop().ordered ? "</ol>" : "</ul>";
+            listHtml += item.ordered ? "<ol>" : "<ul>";
+            stack.push({ indent: item.indent, ordered: item.ordered });
+          }
+        }
+        listHtml += "<li>" + aiMdInline(item.text);
+        liOpen = true;
+      });
+      while (stack.length) {
+        closeItem();
+        listHtml += stack.pop().ordered ? "</ol>" : "</ul>";
+        if (stack.length) liOpen = true;
+      }
+      out.push(listHtml);
+      continue;
+    }
+    para.push(line); i++;
+  }
+  flushPara();
+  return out.join("");
+}
+
+function aiCopyText(text, okMessage) {
+  const value = String(text || "");
+  if (!value) return;
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(value).then(() => toast(okMessage || "已复制"), () => { fallbackCopy(value); toast(okMessage || "已复制"); });
+  else { fallbackCopy(value); toast(okMessage || "已复制"); }
+}
+
+function aiCopyCode(btn) {
+  const code = btn && btn.closest ? btn.closest(".ai-code") : null;
+  const node = code ? code.querySelector("code") : null;
+  aiCopyText(node ? node.innerText : "", "代码已复制");
+}
+
+function aiCopyMessage(btn) {
+  const index = Number(btn && btn.getAttribute ? btn.getAttribute("data-idx") : -1);
+  const item = aiChat[index];
+  if (item && item.content) aiCopyText(aiUnmaskText(item.content), "回答已复制");
+}
+
+function aiDownloadText(content, type, name) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+function aiExportChat() {
+  if (!aiChat.length) return toast("还没有对话可导出");
+  const lines = ["# AI 对话导出", "", "导出时间：" + new Date().toLocaleString("zh-CN"), ""];
+  aiChat.forEach(item => {
+    if (item.role === "user") {
+      const text = aiUnmaskText(item.displayContent != null ? item.displayContent : (item.content || ""));
+      lines.push("## 我", "", text || "（仅附件）");
+      if (item.attachments && item.attachments.length) lines.push("", "附件：" + item.attachments.map(a => a.name).join("、"));
+      lines.push("");
+    } else if (item.role === "assistant") {
+      const text = aiUnmaskText(item.content || "");
+      if (!text) return;
+      lines.push("## AI 助手", "", text, "");
+    }
+  });
+  aiDownloadText(lines.join("\n"), "text/markdown;charset=utf-8", "AI对话_" + new Date().toISOString().slice(0, 10) + ".md");
+  toast("已导出 Markdown 对话");
+}
+
+/* ---------- 附件读取（文本 / 图片 / DOCX / XLSX / PPTX） ---------- */
+
+function aiAttachmentId() { return "att_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function aiDecodeTextBuffer(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  const bad = (text.match(/\uFFFD/g) || []).length;
+  if (bad > Math.max(3, text.length * 0.01)) {
+    try { const gbk = new TextDecoder("gbk").decode(bytes); if (gbk && (gbk.match(/\uFFFD/g) || []).length < bad) text = gbk; } catch (e) { }
+  }
+  return text;
+}
+
+function aiXmlDecode(value) {
+  return String(value || "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => { try { return String.fromCodePoint(parseInt(h, 16)); } catch (e) { return m; } })
+    .replace(/&#(\d+);/g, (m, d) => { try { return String.fromCodePoint(Number(d)); } catch (e) { return m; } })
+    .replace(/&amp;/g, "&");
+}
+
+function aiXmlText(xml) {
+  return aiXmlDecode(String(xml || "")
+    .replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>/g, "\n")
+    .replace(/<\/w:p>/g, "\n").replace(/<\/a:p>/g, "\n")
+    .replace(/<[^>]+>/g, ""))
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function aiZipEntries(buffer) {
+  const u8 = new Uint8Array(buffer), dv = new DataView(buffer);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("不是有效的 Office 文件（缺少 ZIP 结构）");
+  const count = dv.getUint16(eocd + 10, true), offset = dv.getUint32(eocd + 16, true);
+  const entries = {};
+  let p = offset;
+  for (let i = 0; i < count; i++) {
+    if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), compSize = dv.getUint32(p + 20, true), nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true), localOffset = dv.getUint32(p + 42, true);
+    const name = new TextDecoder("utf-8").decode(u8.subarray(p + 46, p + 46 + nameLen));
+    entries[name] = { method, compSize, localOffset };
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+async function aiZipText(buffer, entries, name) {
+  const entry = entries[name];
+  if (!entry) return "";
+  const dv = new DataView(buffer), u8 = new Uint8Array(buffer), lh = entry.localOffset;
+  if (lh + 30 > u8.length || dv.getUint32(lh, true) !== 0x04034b50) return "";
+  const nameLen = dv.getUint16(lh + 26, true), extraLen = dv.getUint16(lh + 28, true);
+  const start = lh + 30 + nameLen + extraLen;
+  const data = u8.subarray(start, start + entry.compSize);
+  if (entry.method === 0) return new TextDecoder("utf-8").decode(data);
+  if (entry.method === 8) {
+    if (typeof DecompressionStream === "undefined") throw new Error("当前浏览器不支持 Office 解压，请另存为 TXT");
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new TextDecoder("utf-8").decode(await new Response(stream).arrayBuffer());
+  }
+  throw new Error("不支持的 Office 压缩格式");
+}
+
+function aiMakeTextAttachment(name, ext, size, text, note) {
+  text = String(text || "").replace(/\r\n?/g, "\n").replace(/\u0000/g, "").trim();
+  let truncated = false;
+  if (text.length > 60000) { text = text.slice(0, 60000); truncated = true; }
+  if (!text) throw new Error("没有读到可用的文字内容");
+  return { id: aiAttachmentId(), name, kind: "text", ext, size, text, chars: text.length, truncated, note: note || "" };
+}
+
+function aiColIndex(col) {
+  let n = 0;
+  for (const ch of String(col || "")) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return Math.max(0, n - 1);
+}
+
+async function aiReadImage(file, name, ext) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error("图片读取失败"));
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1600, scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        let dataUrl = fr.result;
+        if (scale < 1 || file.size > 2 * 1024 * 1024) {
+          const cv = document.createElement("canvas");
+          cv.width = Math.max(1, Math.round(img.width * scale)); cv.height = Math.max(1, Math.round(img.height * scale));
+          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          dataUrl = cv.toDataURL(/png/i.test(ext) ? "image/png" : "image/jpeg", 0.86);
+          if (dataUrl.length > 4 * 1024 * 1024) dataUrl = cv.toDataURL("image/jpeg", 0.78);
+        }
+        const mime = (dataUrl.match(/^data:([^;]+)/) || [])[1] || file.type || "image/png";
+        resolve({ id: aiAttachmentId(), name, kind: "image", ext, mime, size: Math.round(dataUrl.length * 0.75), dataUrl });
+      };
+      img.onerror = () => reject(new Error("图片解析失败"));
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+async function aiReadDocx(file, name) {
+  const buffer = await file.arrayBuffer(), entries = aiZipEntries(buffer);
+  if (!entries["word/document.xml"]) throw new Error("不是有效的 DOCX 文档");
+  const xml = await aiZipText(buffer, entries, "word/document.xml");
+  return aiMakeTextAttachment(name, "docx", file.size, aiXmlText(xml), "Word 文本提取");
+}
+
+async function aiReadPptx(file, name) {
+  const buffer = await file.arrayBuffer(), entries = aiZipEntries(buffer);
+  const slides = Object.keys(entries).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+  if (!slides.length) throw new Error("不是有效的 PPTX 文件");
+  const parts = [];
+  for (let i = 0; i < slides.length && i < 60; i++) {
+    const text = aiXmlText(await aiZipText(buffer, entries, slides[i]));
+    if (text) parts.push("--- 第 " + (i + 1) + " 页 ---\n" + text);
+  }
+  return aiMakeTextAttachment(name, "pptx", file.size, parts.join("\n\n"), "PPT 文本提取");
+}
+
+async function aiReadXlsx(file, name) {
+  const buffer = await file.arrayBuffer(), entries = aiZipEntries(buffer);
+  const sharedXml = entries["xl/sharedStrings.xml"] ? await aiZipText(buffer, entries, "xl/sharedStrings.xml") : "";
+  const shared = [];
+  sharedXml.replace(/<si>([\s\S]*?)<\/si>/g, (m, si) => {
+    let text = "";
+    si.replace(/<t[^>]*>([\s\S]*?)<\/t>/g, (mm, t) => { text += aiXmlDecode(t); return ""; });
+    shared.push(text); return "";
+  });
+  const sheets = Object.keys(entries).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+  if (!sheets.length) throw new Error("未找到 Excel 工作表");
+  const out = [];
+  let rowTotal = 0;
+  for (let si = 0; si < sheets.length; si++) {
+    if (rowTotal >= 300) { out.push("[其余工作表已省略]"); break; }
+    const xml = await aiZipText(buffer, entries, sheets[si]);
+    const rows = [];
+    xml.replace(/<row[^>]*>([\s\S]*?)<\/row>/g, (m, rowXml) => {
+      if (rowTotal >= 300) return "";
+      const cells = [];
+      rowXml.replace(/<c([^>]*)>([\s\S]*?)<\/c>|<c([^>]*)\/>/g, (mm, attrs, inner, selfAttrs) => {
+        attrs = attrs != null && attrs !== "" ? attrs : (selfAttrs || "");
+        inner = inner || "";
+        const type = (attrs.match(/\bt="([^"]+)"/) || [])[1] || "";
+        const col = (attrs.match(/\br="([A-Z]+)\d+"/) || [])[1] || "";
+        let value = "";
+        if (type === "inlineStr") {
+          const tm = inner.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+          value = tm ? aiXmlDecode(tm[1]) : "";
+        } else {
+          const vm = inner.match(/<v[^>]*>([\s\S]*?)<\/v>/);
+          const rawValue = vm ? aiXmlDecode(vm[1]) : "";
+          if (type === "s") value = shared[Number(rawValue)] || "";
+          else if (type === "b") value = rawValue === "1" ? "TRUE" : "FALSE";
+          else value = rawValue;
+        }
+        const index = aiColIndex(col);
+        while (cells.length < index) cells.push("");
+        cells[index] = value;
+        return "";
+      });
+      if (cells.some(cell => String(cell).trim() !== "")) { rows.push(cells.join("\t")); rowTotal++; }
+      return "";
+    });
+    out.push("### 工作表 " + (si + 1) + "\n" + rows.join("\n"));
+  }
+  return aiMakeTextAttachment(name, "xlsx", file.size, out.join("\n\n"), "Excel 文本提取（最多 300 行）");
+}
+
+async function aiReadAttachment(file) {
+  const name = file.name || "未命名文件";
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  if (file.size > 20 * 1024 * 1024) throw new Error("文件超过 20MB");
+  if (/^image\//.test(file.type) || /^(png|jpe?g|webp|gif|bmp)$/.test(ext)) return aiReadImage(file, name, ext);
+  const textExts = "txt,md,markdown,csv,tsv,json,jsonl,xml,html,htm,yml,yaml,log,ini,cfg,py,js,ts,css,sql,java,c,cpp,h,cs,go,rs,vue,jsx,tsx,sh,bat,ps1,tex".split(",");
+  if (textExts.includes(ext) || /^text\//.test(file.type) || file.type === "application/json") {
+    const text = aiDecodeTextBuffer(await file.arrayBuffer());
+    return aiMakeTextAttachment(name, ext || "txt", file.size, text, "");
+  }
+  if (ext === "docx") return aiReadDocx(file, name);
+  if (ext === "xlsx") return aiReadXlsx(file, name);
+  if (ext === "pptx") return aiReadPptx(file, name);
+  if (["pdf", "doc", "xls", "ppt"].includes(ext)) throw new Error("暂不支持 ." + ext + " 直接解析，请先另存为 DOCX/XLSX/PPTX 或 TXT/截图");
+  throw new Error("不支持的文件类型 ." + (ext || "未知"));
+}
+
+function aiAttachmentsHtml() {
+  if (!aiDraftAttachments.length) return "";
+  return aiDraftAttachments.map(att => {
+    const meta = att.kind === "image" ? Math.max(1, Math.round((att.size || 0) / 1024)) + "KB" : (att.chars || 0) + "字" + (att.truncated ? "·已截断" : "");
+    const thumb = att.kind === "image" ? `<img src="${att.dataUrl}" alt="">` : "📄";
+    return `<span class="ai-attach-chip" title="${escapeHtml(att.note || att.name)}">${thumb}<span>${escapeHtml(att.name)}</span><small style="color:#7c8d85">${escapeHtml(meta)}</small><button title="移除附件" onclick="aiRemoveAttachment('${att.id}')">×</button></span>`;
+  }).join("");
+}
+
+function aiRefreshAttachments() {
+  const bar = el("aiAttachmentBar");
+  if (bar) bar.innerHTML = aiAttachmentsHtml();
+}
+
+function aiRemoveAttachment(id) {
+  aiDraftAttachments = aiDraftAttachments.filter(att => att.id !== id);
+  aiRefreshAttachments();
+}
+
+async function aiHandleFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  if (aiFileBusy) return toast("正在读取上一个附件，请稍候");
+  const files = Array.from(fileList);
+  const room = 4 - aiDraftAttachments.length;
+  if (room <= 0) return toast("最多同时添加 4 个附件");
+  aiFileBusy = true;
+  toast("正在读取附件…");
+  try {
+    for (const file of files.slice(0, room)) {
+      try {
+        const att = await aiReadAttachment(file);
+        if (!att) continue;
+        if (att.kind === "image" && !aiModel().vision) { toast("当前模型未开启图片输入，已跳过图片 " + file.name + "（可先在左侧开启）"); continue; }
+        if (att.kind === "text") {
+          const total = aiDraftAttachments.filter(item => item.kind === "text").reduce((sum, item) => sum + (item.text || "").length, 0) + (att.text || "").length;
+          if (total > 180000) { toast("文本附件总字数超过 18 万字符，已跳过 " + file.name); continue; }
+        }
+        aiDraftAttachments.push(att);
+      } catch (err) {
+        console.error(err);
+        toast("读取失败 " + file.name + "：" + String((err && err.message) || err).slice(0, 60));
+      }
+    }
+  } finally { aiFileBusy = false; aiRefreshAttachments(); }
+  if (files.length > room) toast("最多 4 个附件，超出部分已忽略");
+}
+
+function aiHandleDrop(event) {
+  if (event && event.preventDefault) event.preventDefault();
+  const zone = el("aiDropZone"); if (zone) zone.classList.remove("ai-drop-active");
+  const files = event && event.dataTransfer && event.dataTransfer.files;
+  if (files && files.length) aiHandleFiles(files);
+}
+
+/* ---------- 模型能力发现 ---------- */
+
+function aiModelsUrls(model) {
+  const base = String((model && model.base) || "").trim().replace(/\/+$/, "");
+  if (!base) return [];
+  if (/\/chat\/completions$/i.test(base)) return [base.replace(/\/chat\/completions$/i, "/models")];
+  if (/\/v\d+(?:beta\d*)?$/i.test(base)) return [base + "/models"];
+  return [base + "/v1/models", base + "/models"];
+}
+
+function aiContextLabel(value) {
+  const n = Number(value) || 0;
+  if (!n) return "未探测";
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+  return Math.round(n / 1000) + "K";
+}
+
+async function aiProbeModel() {
+  if (!aiKeyMemory) return toast("请先填入 Key 并载入会话");
+  const model = aiModel(), urls = aiModelsUrls(model);
+  if (!urls.length) return toast("请先填写 Base URL");
+  let target = null, message = "";
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { headers: { "Authorization": "Bearer " + aiKeyMemory } });
+      if (!res.ok) { message = "HTTP " + res.status; continue; }
+      const data = await res.json();
+      const list = Array.isArray(data && data.data) ? data.data : (Array.isArray(data && data.models) ? data.models : []);
+      const wanted = String(model.model || "").toLowerCase();
+      target = list.find(item => String(item.id || item.name || item.model || "").toLowerCase() === wanted) || null;
+      if (!target) { message = "模型列表中没有 " + model.model; continue; }
+      break;
+    } catch (e) { message = aiChatErrorText(e, model); }
+  }
+  if (!target) return toast("探测失败：" + (message || "服务未返回 /models 列表，可手动设置能力"));
+  const pick = (...values) => { for (const value of values) { if (value !== undefined && value !== null) return value; } return undefined; };
+  const caps = [];
+  let toolFlag = pick(target.tools, target.supports_tool_call, target.tool_call, target.capabilities && target.capabilities.tool_calls, target.features && target.features.tools, Array.isArray(target.capabilities && target.capabilities.tools) ? target.capabilities.tools.length > 0 : undefined);
+  if (Array.isArray(toolFlag)) toolFlag = toolFlag.length > 0;
+  if (toolFlag !== undefined) { model.tools = !!toolFlag; caps.push("工具调用" + (model.tools ? "✓" : "×")); }
+  let visionFlag = pick(target.vision, target.supports_images, target.supports_vision, target.capabilities && target.capabilities.vision);
+  const modalities = pick(target.architecture && target.architecture.input_modalities, target.input_modalities, target.modalities && target.modalities.input);
+  if (visionFlag === undefined && Array.isArray(modalities)) visionFlag = modalities.some(item => /image|vision/i.test(String(item)));
+  if (visionFlag !== undefined) { model.vision = !!visionFlag; caps.push("图片输入" + (model.vision ? "✓" : "×")); }
+  const context = Number(pick(target.context_length, target.context_window && target.context_window.default, target.context_window, target.contextWindow, target.max_context_length, target.max_input_tokens));
+  if (context > 0) { model.contextLength = context; caps.push("上下文 " + aiContextLabel(context)); }
+  const maxOut = Number(pick(target.max_output_tokens, target.max_completion_tokens));
+  if (maxOut > 0) model.maxOutput = maxOut;
+  aiSaveSettings(); renderPage();
+  toast(caps.length ? "探测成功：" + caps.join(" · ") : "已连接，但未返回可识别能力字段，可手动设置");
+}
+
 /* ---------- 页面 ---------- */
 
 function renderAiPage() {
@@ -6102,7 +6789,7 @@ function renderAiPage() {
 
   return `
 
-  <div class="page-head"><div><h1>AI 助手</h1><p>用对话方式识别原始数据、查询班级情况、生成评语与画像。所有学生信息在发出前统一脱敏，每次发送都会先给你看一遍。</p></div>
+  <div class="page-head"><div><h1>AI 助手</h1><p>用对话方式识别原始数据、查询班级情况、生成评语与画像。支持常见文本 / Office / 图片附件，所有学生信息在发出前统一脱敏，每次发送都会先给你看一遍。</p></div>
 
     <div class="actions"><button class="btn" onclick="aiShowHelp()">使用说明</button><button class="btn" onclick="aiClearAll()">清除 AI 数据</button></div></div>
 
@@ -6126,6 +6813,26 @@ function renderAiPage() {
 
         <div class="form-group"><label>模型名</label><input class="input" value="${escapeHtml(model.model)}" placeholder="如 deepseek-chat" onchange="aiUpdateModel('model',this.value)"></div>
 
+        <div class="form-group full"><div class="ai-cap-bar" style="margin-top:0">
+
+          <span class="ai-cap-tag">上下文 ${escapeHtml(aiContextLabel(model.contextLength))}</span>
+
+          <span class="ai-cap-tag">${model.tools ? "工具调用 ✓" : "工具调用 ×"}</span>
+
+          <span class="ai-cap-tag">${model.vision ? "图片输入 ✓" : "图片输入 ×"}</span>
+
+          ${model.maxOutput ? `<span class="ai-cap-tag">最大输出 ${escapeHtml(aiContextLabel(model.maxOutput))}</span>` : ""}
+
+        </div></div>
+
+        <div class="form-group"><label>工具调用能力</label><select class="select" onchange="aiUpdateModel('tools',this.value==='1')">
+
+          <option value="1" ${model.tools ? "selected" : ""}>支持</option><option value="0" ${!model.tools ? "selected" : ""}>关闭</option></select></div>
+
+        <div class="form-group"><label>图片输入能力</label><select class="select" onchange="aiUpdateModel('vision',this.value==='1')">
+
+          <option value="1" ${model.vision ? "selected" : ""}>支持</option><option value="0" ${!model.vision ? "selected" : ""}>不支持</option></select></div>
+
         <div class="form-group full"><label>API Key ${keyState}</label>
 
           <input class="input" type="password" id="aiKeyInput" placeholder="${stored ? "已加密保存，可输入口令解锁或重新填入" : "sk-..."}">
@@ -6146,13 +6853,19 @@ function renderAiPage() {
 
         <div class="form-group"><label>温度 temperature</label><input class="input" type="number" step="0.1" min="0" max="2" value="${aiSettings.temperature}" onchange="aiSettings.temperature=Number(this.value)||0.3;aiSaveSettings()"></div>
 
-        <div class="form-group"><label>最大输出 tokens</label><input class="input" type="number" min="100" max="8000" value="${aiSettings.maxTokens}" onchange="aiSettings.maxTokens=Number(this.value)||1200;aiSaveSettings()"></div>
+        <div class="form-group"><label>最大输出 tokens</label><input class="input" type="number" min="100" max="32000" value="${aiSettings.maxTokens}" onchange="aiSettings.maxTokens=Number(this.value)||1200;aiSaveSettings()"></div>
+
+        <div class="form-group"><label>Top P</label><input class="input" type="number" step="0.05" min="0" max="1" value="${aiSettings.topP ?? 1}" onchange="aiSettings.topP=Math.min(1,Math.max(0,Number(this.value)||1));aiSaveSettings()"></div>
 
         <div class="form-group"><label>超时（秒）</label><input class="input" type="number" min="10" max="300" value="${aiSettings.timeout}" onchange="aiSettings.timeout=Number(this.value)||90;aiSaveSettings()"></div>
 
         <div class="form-group"><label>流式输出</label><select class="select" onchange="aiSettings.stream=this.value==='1';aiSaveSettings()">
 
           <option value="1" ${aiSettings.stream ? "selected" : ""}>开启</option><option value="0" ${!aiSettings.stream ? "selected" : ""}>关闭</option></select></div>
+
+        <div class="form-group"><label>显示思考过程</label><select class="select" onchange="aiSettings.showReasoning=this.value==='1';aiSaveSettings();renderPage()">
+
+          <option value="1" ${aiSettings.showReasoning !== false ? "selected" : ""}>显示（折叠）</option><option value="0" ${aiSettings.showReasoning === false ? "selected" : ""}>不显示</option></select></div>
 
         <div class="form-group full"><label>脱敏级别（只升不降）</label>
 
@@ -6166,9 +6879,15 @@ function renderAiPage() {
 
           </select></div>
 
+        <div class="form-group full"><label>补充系统指令（可选，会拼在默认规则后）</label>
+
+          <textarea class="textarea" style="min-height:52px;font-size:11.5px" placeholder="例如：回答控制在 200 字内，多给可执行的谈话建议" onchange="aiSettings.extraPrompt=this.value;aiSaveSettings()">${escapeHtml(aiSettings.extraPrompt || "")}</textarea></div>
+
         <div class="form-group full"><div style="display:flex;gap:6px;flex-wrap:wrap">
 
           <button class="btn sm" onclick="aiTestConnection()">测试连接</button>
+
+          <button class="btn sm" onclick="aiProbeModel()">探测能力</button>
 
           <button class="btn sm" onclick="aiAddModel()">＋ 自定义模型</button>
 
@@ -6184,23 +6903,27 @@ function renderAiPage() {
 
     <div class="card" style="min-height:520px;display:flex;flex-direction:column">
 
-      <div class="card-title"><h3>对话</h3><small>${escapeHtml(model.name)} · ${aiBusy ? "生成中…" : "就绪"}</small></div>
+      <div class="card-title"><h3>对话</h3><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><small>${escapeHtml(model.name)} · ${aiBusy ? "生成中…" : "就绪"}</small><button class="btn sm" onclick="aiExportChat()">导出</button><button class="btn sm" onclick="aiClearChat()">清空</button></div></div>
 
-      <div id="aiChatList" style="flex:1;overflow:auto;max-height:420px;display:flex;flex-direction:column;gap:8px;padding:4px">${aiChatHtml()}</div>
+      <div id="aiChatList" style="flex:1;overflow:auto;max-height:430px;display:flex;flex-direction:column;gap:8px;padding:4px">${aiChatHtml()}</div>
 
-      <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px">
+      <div id="aiDropZone" style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px" ondragover="event.preventDefault();this.classList.add('ai-drop-active')" ondragleave="this.classList.remove('ai-drop-active')" ondrop="aiHandleDrop(event)">
 
-        <textarea class="textarea" id="aiInput" placeholder="例如：本次月考班级总分前五是谁？也可以粘贴成绩文本让我整理" style="width:100%;min-height:104px;line-height:1.8"></textarea>
+        <textarea class="textarea" id="aiInput" placeholder="输入问题，或添加/拖入 txt、md、csv、json、docx、xlsx、pptx、图片等附件" style="width:100%;min-height:104px;line-height:1.8"></textarea>
+
+        <div id="aiAttachmentBar" class="ai-attach-bar">${aiAttachmentsHtml()}</div>
+
+        <input type="file" id="aiFileInput" multiple hidden accept=".txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.xml,.html,.htm,.yml,.yaml,.log,.ini,.cfg,.py,.js,.ts,.css,.sql,.java,.c,.cpp,.h,.cs,.go,.rs,.vue,.jsx,.tsx,.sh,.bat,.ps1,.tex,.docx,.xlsx,.pptx,image/*" onchange="aiHandleFiles(this.files);this.value=''">
 
         <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
 
-          <button class="btn primary" onclick="aiSendFromInput()">发送（先预览）</button>
+          <button class="btn primary" onclick="aiSendFromInput()" ${aiBusy ? "disabled" : ""}>发送（先预览）</button>
+
+          <button class="btn sm" onclick="el('aiFileInput').click()" ${aiBusy || aiFileBusy ? "disabled" : ""}>＋ 附件</button>
 
           ${aiBusy ? '<button class="btn danger" onclick="aiStop()">停止</button>' : ""}
 
-          <button class="btn sm" onclick="aiChat=[];renderPage()">清空对话</button>
-
-          <span class="module-field-help" style="margin:0">发送前预览一次：确认后自动完成工具查询并作答</span>
+          <span class="module-field-help" style="margin:0">${aiFileBusy ? "正在读取附件…" : "发送前预览一次：确认后自动完成工具查询并作答"}</span>
 
         </div>
 
@@ -6212,41 +6935,83 @@ function renderAiPage() {
 
 }
 
+function aiMessageHtml(item, idx, streaming) {
+  if (item.role === "user") {
+    const shown = aiUnmaskText(item.displayContent != null ? item.displayContent : (item.content || ""));
+    const imgs = Array.isArray(item.images) && item.images.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">${item.images.map(img => `<img src="${img.dataUrl}" alt="" style="max-width:110px;max-height:90px;border-radius:6px;border:1px solid #d9e3de;object-fit:cover">`).join("")}</div>` : "";
+    const atts = Array.isArray(item.attachments) && item.attachments.length ? `<div class="ai-msg-meta" style="margin:3px 0 0">📎 ${item.attachments.map(att => escapeHtml(att.name)).join("、")}</div>` : "";
+    return `<div class="ai-msg user">${imgs}${shown ? escapeHtml(shown).replace(/\n/g, "<br>") : ""}${atts}</div>`;
+  }
+  const callNames = (item.tool_calls || []).map(call => call && call.function && call.function.name || "工具");
+  const callsHtml = callNames.length ? `<details class="ai-tools"><summary>调用工具 ${callNames.length} 次：${callNames.map(aiToolLabel).map(escapeHtml).join("、")}</summary><div class="ai-tools-list">${callNames.map(name => `<span class="ai-tool-chip">${escapeHtml(aiToolLabel(name))} <small>${escapeHtml(name)}</small></span>`).join("")}</div></details>` : "";
+  const showThink = aiSettings.showReasoning !== false && item.reasoning;
+  const reasoning = showThink ? `<details class="ai-think"><summary>思考过程（${String(item.reasoning).length} 字）</summary><div class="ai-think-body">${escapeHtml(item.reasoning)}</div></details>` : "";
+  const raw = aiUnmaskText(item.content || "");
+  let body = raw ? `<div class="ai-md">${aiRenderMarkdown(raw)}</div>` : "";
+  if (streaming) {
+    if (!raw && !showThink) body = '<div style="color:var(--muted)">正在思考…</div>';
+    else if (raw) body += '<span style="color:#6d8f80;margin-left:2px">▍</span>';
+  }
+  const foot = (!streaming && idx != null && raw) ? `<div class="ai-msg-foot"><button class="ai-mini-btn" onclick="aiCopyMessage(this)" data-idx="${idx}">复制回答</button></div>` : "";
+  if (!body && !callsHtml && !reasoning) return "";
+  return `<div class="ai-msg bot${streaming ? " streaming" : ""}">${reasoning}${body}${callsHtml}${foot}</div>`;
+}
+
 function aiChatHtml() {
 
   if (!aiMask) aiEnsureMask();
 
-  if (!aiChat.length) return '<div class="empty" style="padding:18px">还没有对话。建议先点“测试连接”，再问一句“本次考试班级概况”。</div>';
+  let html = aiChat.map((item, index) => item.role === "tool" ? "" : aiMessageHtml(item, index, false)).join("");
 
-  return aiChat.filter(item => item.role !== "tool").map(item => {
+  if (aiStreamDraft) html += aiMessageHtml({ role: "assistant", content: aiStreamDraft.content, reasoning: aiStreamDraft.reasoning }, null, true);
 
-    const mine = item.role === "user";
+  return html || '<div class="empty" style="padding:18px">还没有对话。建议先点“测试连接”，再问一句“本次考试班级概况”，或添加附件让 AI 帮你整理。</div>';
 
-    const text = escapeHtml(aiUnmaskText(item.content || "")).replace(/\n/g, "<br>");
+}
 
-    const calls = (item.tool_calls || []).map(call => `<div style="font-size:10px;color:var(--muted);margin-top:4px">↳ 调用 ${escapeHtml(call.function.name)}</div>`).join("");
+function aiClearChat() {
 
-    if (!text && !calls) return "";
+  aiChat = []; aiDraftAttachments = []; aiStreamDraft = null;
 
-    return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:86%;background:${mine ? "var(--primary-soft,#e8f3ec)" : "#f6f8f7"};border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.7">${text}${calls}</div>`;
-
-  }).join("");
+  renderPage();
 
 }
 
 function aiSendFromInput() {
 
+  if (aiBusy) return toast("正在处理上一条，请稍候");
+
+  if (!aiKeyMemory) return toast("请先在左侧填入并载入 API Key");
+
+  if (aiFileBusy) return toast("正在读取附件，请稍候");
+
   const box = el("aiInput"); if (!box) return;
 
-  const text = box.value; box.value = "";
+  const text = box.value;
 
-  aiSend(text);
+  if (!text.trim() && !aiDraftAttachments.length) return toast("请输入问题或添加附件");
+
+  box.value = "";
+
+  aiSend(text, aiDraftAttachments);
 
 }
 
 function aiUpdateModel(field, value) {
 
-  const model = aiModel(); model[field] = String(value || "").trim(); aiSaveSettings(); toast("已更新 " + field); renderPage();
+  const model = aiModel();
+
+  if (typeof value === "boolean") model[field] = value;
+
+  else model[field] = String(value || "").trim();
+
+  aiSaveSettings();
+
+  const labels = { base: "Base URL", model: "模型名", tools: "工具调用能力", vision: "图片输入能力" };
+
+  toast("已更新 " + (labels[field] || field));
+
+  renderPage();
 
 }
 
@@ -6258,17 +7023,19 @@ function aiAddModel() {
 
     <div class="form-group full"><label>Base URL</label><input class="input" id="aiNewBase" placeholder="如 https://your-worker.example.com/v1 或 http://127.0.0.1:7864/v1"></div>
 
-    <div class="form-group"><label>模型名</label><input class="input" id="aiNewModel" placeholder="如 deepseek-chat 或 cn:hy4flash-free"></div>
+    <div class="form-group full"><label>模型名</label><input class="input" id="aiNewModel" placeholder="如 deepseek-chat 或 cn:hy4flash-free"></div>
 
-    <div class="form-group"><label>能力</label><select class="select" id="aiNewTools"><option value="1">支持工具调用</option><option value="0">仅纯文本</option></select></div>
+    <div class="form-group"><label>工具调用</label><select class="select" id="aiNewTools"><option value="1">支持工具调用</option><option value="0">仅纯文本</option></select></div>
 
-  </div><p class="module-field-help">Base URL 一般以 /v1 结尾（未写 /v1 时会自动尝试补全）；需兼容 OpenAI 的 /chat/completions。本机 wb2api（127.0.0.1:7863）未开启跨域，网页直接填它会报 405/CORS：请先双击 D:\edu\启动AI本地代理.cmd，再填 http://127.0.0.1:7864/v1。</p>`, "添加", () => {
+    <div class="form-group"><label>图片输入</label><select class="select" id="aiNewVision"><option value="0">不支持图片</option><option value="1">支持图片输入</option></select></div>
+
+  </div><p class="module-field-help">Base URL 一般以 /v1 结尾（未写 /v1 时会自动尝试补全）；需兼容 OpenAI 的 /chat/completions。添加后可点“探测能力”自动读取 /models 中的上下文长度、工具与图片能力。本机 wb2api（127.0.0.1:7863）未开启跨域，网页直接填它会报 405/CORS：请先双击 D:\edu\启动AI本地代理.cmd，再填 http://127.0.0.1:7864/v1。</p>`, "添加", () => {
 
     const name = cleanCell(el("aiNewName")?.value || ""); const base = cleanCell(el("aiNewBase")?.value || ""); const modelName = cleanCell(el("aiNewModel")?.value || "");
 
     if (!name || !base || !modelName) return toast("名称、Base URL、模型名都要填");
 
-    const item = { id: "custom-" + Date.now().toString(36), name, base, model: modelName, tools: el("aiNewTools")?.value === "1", vision: false, cors: true };
+    const item = { id: "custom-" + Date.now().toString(36), name, base, model: modelName, tools: el("aiNewTools")?.value === "1", vision: el("aiNewVision")?.value === "1", cors: true };
 
     aiSettings.models.push(item); aiSettings.currentId = item.id; aiSaveSettings(); closeModal(); renderPage(); toast("已添加并切换");
 
@@ -6320,9 +7087,13 @@ function aiShowHelp() {
 
     <p><b>3. Key 放哪</b><br>默认只在内存，刷新即失效。选“口令加密保存”才会写进本机，且不进备份文件。公共电脑建议用完点“清除 AI 数据”。</p>
 
-    <p><b>4. 现在能做什么</b><br>问班级概况、查学生、看考试成绩统计、看座位概况。让模型算数字的请求会被拒绝并改用本地函数，避免它编。</p>
+    <p><b>4. 现在能做什么</b><br>问班级概况、查学生、看考试成绩统计、看座位概况。让模型算数字的请求会被拒绝并改用本地函数，避免它编。回答支持 Markdown（标题、列表、表格、代码块可复制）与思考过程折叠展示，可一键复制回答或导出 Markdown 对话。</p>
 
-    <p><b>5. 连不上怎么办</b><br>先点“测试连接”，并确认 Base URL 以 /v1 结尾。若连的是本机服务（127.0.0.1:7863 等）且页面是在线打开，浏览器会先发 OPTIONS 预检，本机服务若不支持跨域会报 405 / CORS：请启动本地跨域代理（D:\edu\启动AI本地代理.cmd），把 Base URL 改成 http://127.0.0.1:7864/v1 再试。其他服务若提示 CORS，说明它不允许浏览器直连，同样需要可跨域的代理地址。</p>
+    <p><b>5. 附件怎么发</b><br>输入框下方“＋ 附件”或直接拖入文件，支持 txt/md/csv/json/代码等文本、DOCX/XLSX/PPTX（本地提取文字）与图片（需模型支持图片输入，自动压缩至 1600px 内）。文本附件同样自动脱敏；图片以原图数据发送、无法做文字脱敏，发送前预览会再次提醒。PDF/旧版 DOC/XLS 请先转存为 DOCX/XLSX/TXT 或截图。</p>
+
+    <p><b>6. 模型配置</b><br>可手动开关工具调用与图片输入能力，点“探测能力”会自动读取 /models 的上下文长度、工具、图片与最大输出信息；“显示思考过程”控制 reasoning 内容是否折叠展示；可填写“补充系统指令”微调回答风格，并调整 Top P、温度、最大输出与超时。</p>
+
+    <p><b>7. 连不上怎么办</b><br>先点“测试连接”，并确认 Base URL 以 /v1 结尾。若连的是本机服务（127.0.0.1:7863 等）且页面是在线打开，浏览器会先发 OPTIONS 预检，本机服务若不支持跨域会报 405 / CORS：请启动本地跨域代理（D:\edu\启动AI本地代理.cmd），把 Base URL 改成 http://127.0.0.1:7864/v1 再试。其他服务若提示 CORS，说明它不允许浏览器直连，同样需要可跨域的代理地址。</p>
 
   </div>`, "知道了", () => closeModal());
 
