@@ -1167,6 +1167,10 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function classDataSignature(){
       try{
         const parts=CLASS_KEYS.filter(k=>k!=="selectedCommentStudent"&&k!=="activeExamId").map(k=>{
+          if(k==="students"&&Array.isArray(state.students)){
+            /* 切换考试时 students[].scores 只是当前考试的镜像，不算用户改动；真实成绩在 exams 中 */
+            return JSON.stringify(state.students.map(item=>{const copy=Object.assign({},item);delete copy.scores;return copy}));
+          }
           if(k==="moduleTools"){
             const tools=state.moduleTools&&typeof state.moduleTools==="object"?state.moduleTools:{},compact={};
             Object.keys(tools).forEach(page=>{if((tools[page]||[]).length)compact[page]=tools[page]});
