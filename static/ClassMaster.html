@@ -5145,13 +5145,15 @@ const AI_TOOLS = [
 
     name: "searchStudents", scope: "individual",
 
-    description: "按姓名关键词或编码（S01）查找学生，返回编码、性别、小组、最近一次考试总分与班排。",
+    description: "按姓名关键词或编码（S01）查找单个/少量学生，返回编码、性别、小组、最近一次考试总分与班排。仅用于按条件找人，不要用它查排名或遍历全班；排名/前几名请直接调用 examStats。",
 
-    parameters: { type: "object", properties: { keyword: { type: "string", description: "姓名关键词或 S 编码" } }, required: ["keyword"] },
+    parameters: { type: "object", properties: { keyword: { type: "string", description: "姓名关键词或 S 编码，不能为空" } }, required: ["keyword"] },
 
     run: args => {
 
-      const keyword = args && args.keyword ? String(args.keyword) : "";
+      const keyword = args && args.keyword ? String(args.keyword).trim() : "";
+
+      if (!keyword) return { error: "请提供姓名关键词或 S 编码；查询排名或前几名请调用 examStats" };
 
       const exam = currentExam();
 
@@ -5183,7 +5185,7 @@ const AI_TOOLS = [
 
     name: "studentProfile", scope: "individual",
 
-    description: "获取单个学生的画像数据：最近三次考试总分与班排趋势、积分、座位、评语条数。参数用 S 编码。",
+    description: "获取单个学生的画像数据：最近三次考试总分与班排趋势、积分、座位、评语条数。参数用 S 编码。仅在某位学生需要详细画像时调用，不要批量遍历全班。",
 
     parameters: { type: "object", properties: { code: { type: "string", description: "学生编码，如 S03" } }, required: ["code"] },
 
@@ -5221,11 +5223,11 @@ const AI_TOOLS = [
 
     name: "examStats", scope: "aggregate",
 
-    description: "获取本次考试的分科统计：各科班均、最高、最低、及格率。",
+    description: "获取本次考试概况与榜单：参考人数、平均总分/最高/最低总分，按班级排名从高到低的前 N 名学生（编码、姓名、总分、班排、年级排名、均分），以及各科班均、最高、最低、及格率。问“前几名是谁/最高分/排名”等直接调用本工具（一次给全榜），不要逐个调用 studentProfile。",
 
-    parameters: { type: "object", properties: {}, required: [] },
+    parameters: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 30, description: "返回前多少名学生，默认 10，最多 30" } }, required: [] },
 
-    run: () => {
+    run: args => {
 
       const exam = currentExam();
 
@@ -5235,13 +5237,53 @@ const AI_TOOLS = [
 
       if (!analysis) return { error: "暂无成绩数据" };
 
+      const allStudents = aiToolStudents();
+
+      const codeOf = student => {
+
+        const index = allStudents.findIndex(item => item.id === student.id);
+
+        return index >= 0 ? "S" + String(index + 1).padStart(2, "0") : student.id;
+
+      };
+
+      const limit = Math.max(1, Math.min(30, Math.floor(Number(args && args.limit) || 10)));
+
+      const top = (analysis.ranked || []).slice(0, limit).map((student, index) => ({
+
+        position: index + 1,
+
+        code: codeOf(student),
+
+        name: student.name,
+
+        total: studentExamTotal(exam, student),
+
+        classRank: rankInExam(exam, student.id),
+
+        gradeRank: gradeRankInExam(exam, student),
+
+        avg: studentExamAverage(exam, student),
+
+        scores: analysis.subjects.reduce((bag, subject) => { bag[subject] = examSubjectValue(exam, student, subject); return bag; }, {})
+
+      }));
+
       return {
 
-        exam: exam.name,
+        exam: exam.name, date: exam.date || "",
+
+        studentCount: analysis.students.length,
+
+        totalStats: { avgTotal: Number(analysis.avgTotal || 0).toFixed(1), maxTotal: analysis.highestTotal, minTotal: analysis.lowestTotal },
+
+        top,
+
+        topNote: "top 按班级排名（classRank）升序排列；gradeRank 为年级排名（无则为 —）。",
 
         subjects: analysis.subjects.map(subject => {
 
-          const stat = (analysis.subjectStats || {})[subject] || {};
+          const stat = (analysis.subjectStats || []).find(item => item.subject === subject) || {};
 
           return { subject, avg: Number(stat.avg || 0).toFixed(1), max: stat.max, min: stat.min, passRate: stat.passRate };
 
@@ -5437,7 +5479,9 @@ function aiSystemPrompt() {
 
     "规则：1) 学生只用编码表示（S01、S02…；N/E/I/P/A/G 开头的是学号/考号/身份证/手机号/住址/家长代号），不要追问真实值；2) 任何数字都必须调用工具获得，禁止自行计算或推测，拿不到就直说；",
 
-    "3) 回答简洁、可直接用于班级管理，避免空话；4) 不要输出与班主任工作无关的内容。",
+    "3) 排名、前 N 名、最高分/最低分/均分等成绩统计类问题直接调用 examStats（一次返回完整榜单，可用 limit 指定人数），禁止逐个调用 studentProfile 或反复 searchStudents；只有需要某位学生的详细画像时才调用 studentProfile；",
+
+    "4) 同一工具同一参数在本轮内不要重复调用；拿到足够数据后立即给出最终回答，工具调用不超过 2—3 轮；5) 回答简洁、可直接用于班级管理，避免空话；6) 不要输出与班主任工作无关的内容。",
 
     "当前上下文：" + JSON.stringify(summary)
 
@@ -5491,7 +5535,7 @@ function aiPreview(payload, onSend) {
   const mapBox = rows ? `<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-size:12px;color:var(--pine)">查看本次映射（${used.length} 条，原值只在本机显示）</summary><div style="max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px"><table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="background:#f5f7f5"><th style="text-align:left;padding:4px 6px">编码</th><th style="text-align:left;padding:4px 6px">类型</th><th style="text-align:left;padding:4px 6px">本机原值</th></tr></thead><tbody>${rows}</tbody></table>${used.length > 24 ? `<div style="padding:4px 6px;font-size:10px;color:var(--muted)">仅显示前 24 条，其余映射保存在本机内存中。</div>` : ""}</div></details>` : "";
   const json = JSON.stringify(payload, null, 2);
   openModal("发送前预览 · 已自动脱敏", `
-    <p class="module-field-help">以下是即将发往 <b>${escapeHtml(aiModel().name)}</b> 的内容。系统已自动处理：能删除的身份证号、手机号、住址、家长姓名直接删除；姓名、学号、考号等需要指代学生的内容换成编码。已生成映射 ${entries.length} 条，本次用到 ${used.length} 条，映射只保存在本机内存，不随请求发送。</p>
+    <p class="module-field-help">以下是即将发往 <b>${escapeHtml(aiModel().name)}</b> 的内容。系统已自动处理：能删除的身份证号、手机号、住址、家长姓名直接删除；姓名、学号、考号等需要指代学生的内容换成编码。已生成映射 ${entries.length} 条，本次用到 ${used.length} 条，映射只保存在本机内存，不随请求发送。<b>本窗口每条提问只确认一次</b>；确认后 AI 的工具查询与结果回传会在后台自动继续，并同样经过脱敏复查。</p>
     ${deletedText}
     ${mapBox}
     <div class="form-group full"><label>请求体（可编辑；发送时会再次自动脱敏并复查）</label>
@@ -5748,6 +5792,40 @@ function aiPushMessage(message) {
 
 }
 
+function aiSanitizePayload(payload) {
+
+  const safe = JSON.parse(JSON.stringify(payload));
+
+  (safe.messages || []).forEach(message => {
+
+    if (typeof message.content === "string") message.content = aiMaskText(message.content);
+
+    if (Array.isArray(message.tool_calls)) {
+
+      message.tool_calls.forEach(call => {
+
+        if (call && call.function && typeof call.function.arguments === "string") call.function.arguments = aiMaskText(call.function.arguments);
+
+      });
+
+    }
+
+  });
+
+  return safe;
+
+}
+
+function aiVerifyPayload(payload) {
+
+  const hits = aiScanSensitive(JSON.stringify(payload));
+
+  if (hits.length) throw new Error("检测到未脱敏的敏感信息（" + hits.map(hit => hit.type).slice(0, 3).join("、") + "），已中止发送");
+
+  return payload;
+
+}
+
 async function aiSend(text) {
 
   if (aiBusy) return toast("正在处理上一条，请稍候");
@@ -5766,39 +5844,101 @@ async function aiSend(text) {
 
   try {
 
-    for (let step = 0; step < 6; step++) {
+    let result = await new Promise((resolve, reject) => {
 
-      const payload = aiBuildPayload();
+      aiPreviewReject = reject;
 
-      const result = await new Promise((resolve, reject) => {
+      const firstPayload = aiVerifyPayload(aiSanitizePayload(aiBuildPayload()));
 
-        aiPreviewReject = reject;
+      aiPreview(firstPayload, parsed => {
 
-        aiPreview(payload, parsed => aiCall(parsed).then(resolve).catch(reject));
+        let safe;
 
-        if (el("aiPreviewBody")) el("aiPreviewBody").scrollTop = 0;
+        try { safe = aiVerifyPayload(aiSanitizePayload(parsed)); } catch (e) { reject(e); return; }
+
+        aiCall(safe).then(resolve).catch(reject);
 
       });
 
-      if (result.content) aiPushMessage({ role: "assistant", content: result.content });
+      if (el("aiPreviewBody")) el("aiPreviewBody").scrollTop = 0;
 
-      if (!result.tool_calls || !result.tool_calls.length) break;
+    });
+
+    const MAX_TOOL_ROUNDS = 4, MAX_CALLS_PER_ROUND = 8;
+
+    const toolCache = new Map();
+
+    let rounds = 0, needFinal = false;
+
+    while (true) {
+
+      if (!result.tool_calls || !result.tool_calls.length) {
+
+        if (result.content) aiPushMessage({ role: "assistant", content: result.content });
+
+        break;
+
+      }
+
+      if (rounds >= MAX_TOOL_ROUNDS) { needFinal = true; break; }
 
       aiPushMessage({ role: "assistant", content: result.content || "", tool_calls: result.tool_calls });
 
-      result.tool_calls.forEach(call => {
+      let executed = 0;
+
+      result.tool_calls.forEach((call, index) => {
 
         let args = {};
 
         try { args = JSON.parse(call.function.arguments || "{}"); } catch (e) { args = {}; }
 
-        const output = aiRunTool(call.function.name, args);
+        const key = call.function.name + "|" + JSON.stringify(args);
+
+        let output;
+
+        if (toolCache.has(key)) {
+
+          output = Object.assign({}, toolCache.get(key), { cached: true, note: "本轮已查询过相同内容，请勿重复调用，直接使用上述结果作答" });
+
+        } else if (index >= MAX_CALLS_PER_ROUND) {
+
+          output = { skipped: true, message: "单轮工具调用数量过多，已跳过；请改用 examStats 等汇总工具或直接基于已有结果作答" };
+
+        } else {
+
+          output = aiRunTool(call.function.name, args);
+
+          toolCache.set(key, output); executed++;
+
+        }
 
         aiPushMessage({ role: "tool", tool_call_id: call.id, content: aiMaskText(JSON.stringify(output)) });
 
       });
 
-      if (step === 5) aiPushMessage({ role: "assistant", content: "（工具调用已达上限，先处理到这里）" });
+      rounds++;
+
+      if (!executed) { needFinal = true; break; }
+
+      const nextPayload = aiVerifyPayload(aiSanitizePayload(aiBuildPayload()));
+
+      result = await aiCall(nextPayload);
+
+    }
+
+    if (needFinal) {
+
+      const finalPayload = aiVerifyPayload(aiSanitizePayload(aiBuildPayload()));
+
+      delete finalPayload.tools; delete finalPayload.tool_choice;
+
+      finalPayload.messages = (finalPayload.messages || []).concat([{ role: "user", content: "请根据以上工具结果直接给出最终回答，不要再调用工具；若数据不足，请说明还缺什么。" }]);
+
+      const finalResult = await aiCall(finalPayload);
+
+      const finalText = String(finalResult.content || "").trim();
+
+      aiPushMessage({ role: "assistant", content: finalText || "（已收集工具结果，但模型未返回最终答案，请换一种问法重试）" });
 
     }
 
@@ -5964,7 +6104,7 @@ function renderAiPage() {
 
           <button class="btn sm" onclick="aiChat=[];renderPage()">清空对话</button>
 
-          <span class="module-field-help" style="margin:0">发送即预览：你能看到将要发出的每一个字</span>
+          <span class="module-field-help" style="margin:0">发送前预览一次：确认后自动完成工具查询并作答</span>
 
         </div>
 
@@ -6078,7 +6218,7 @@ function aiShowHelp() {
 
   openModal("AI 助手 · 使用说明", `<div style="font-size:12.5px;line-height:1.9">
 
-    <p><b>1. 数据怎么保护的</b><br>发出前系统自动处理：能删除的身份证号、手机号、住址、家长姓名直接删除；姓名、学号、考号等需要指代学生的内容自动换成 S01、N01、E01…。映射由系统维护，只存在本机内存；预览里可核对原值与编码，确认后才发送。AI 返回的编码会在本机换回真实值，写回数据前还会反向映射并再次请你确认。</p>
+    <p><b>1. 数据怎么保护的</b><br>发出前系统自动处理：能删除的身份证号、手机号、住址、家长姓名直接删除；姓名、学号、考号等需要指代学生的内容自动换成 S01、N01、E01…。映射由系统维护，只存在本机内存；预览里可核对原值与编码，确认后才发送。每条提问发送前只预览确认一次，后续工具结果回传在后台自动继续并同样做脱敏复查。AI 返回的编码会在本机换回真实值，写回数据前还会反向映射并再次请你确认。</p>
 
     <p><b>2. 三档级别</b><br>标准档：去身份、留数值，适合日常；严格档：只发人数、均分这类聚合值；最小必要档：逐项勾选要发的字段，默认全不勾。</p>
 
