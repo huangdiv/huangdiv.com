@@ -285,6 +285,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     .seat-zone-cell:hover{border-color:#2f6f5e}
     .seat-zone-cell.on.prefer{background:#e5f1ed;border-color:#2f6f5e;color:#1f5245;font-weight:600}
     .seat-zone-cell.on.avoid{background:#fdecec;border-color:#c25b5b;color:#8f2f2f;font-weight:600}
+    .seat-print-head{display:none}
     @media print{
       html,body{margin:0!important;padding:0!important;background:#fff!important}
       body *{visibility:hidden}
@@ -293,12 +294,15 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       .seat-layout{display:block}
       .seat-mode-bar,.seat-mode-banner,.seat-mode-note,.seat-del,.student-pool,.seat-side{display:none!important}
       .seat-panel .card-title,.seat-panel h3,.seat-panel .page-head{display:none!important}
+      .seat-print-head{display:block!important;text-align:center;margin:0 0 2mm}
+      .seat-print-head strong{display:block;font-size:17pt;letter-spacing:.5px;line-height:1.2}
+      .seat-print-head span{display:block;font-size:10.5pt;color:#333;margin-top:.8mm}
       .podium{padding:1.2mm 0!important;font-size:12pt!important;margin:0 0 1.5mm!important;border-radius:2mm!important}
       .seat-group-titles{gap:1mm!important;margin-bottom:1mm!important}
       .seat-group-title{font-size:9pt!important;padding:.8mm 0!important;border-radius:1.5mm!important}
       .seat-grid{--seat-min:0!important;gap:1mm!important;grid-auto-rows:19mm!important;justify-content:center!important;overflow:visible!important}
-      .seat{aspect-ratio:auto!important;height:19mm!important;min-height:0!important;padding:1mm .5mm 3mm!important;border-radius:1.5mm!important;break-inside:avoid!important}
-      .seat .seat-name{font-size:11pt!important;line-height:1.02!important}
+      .seat{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;aspect-ratio:auto!important;height:19mm!important;min-height:0!important;padding:.6mm .4mm!important;border-radius:1.5mm!important;break-inside:avoid!important}
+      .seat .seat-name{font-size:var(--seat-print-name,14pt)!important;line-height:1.05!important;white-space:nowrap!important;word-break:keep-all!important;padding:0!important;text-align:center!important;max-width:100%!important}
       .seat .seat-name.empty{font-size:9pt!important}
       .seat-num{font-size:5.5pt!important;left:1mm!important;top:.5mm!important}
       .seat .seat-icons{font-size:7pt!important;left:1mm!important;bottom:.5mm!important;max-width:calc(100% - 8mm)!important}
@@ -1099,6 +1103,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(!("moduleTools" in data))state.moduleTools={};
       state.moduleTools=normalizeModuleTools(state.moduleTools||{});
       state.followUps=Array.isArray(state.followUps)?state.followUps:[];
+      if(!("followUps" in data))state.followUps=[];
+      syncFollowFootprints();
       normalizeAcademicData(state,id==="class-demo");
       normalizeGradeData(state,false,id==="class-demo");
       return true;
@@ -1325,7 +1331,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     let _gradeMemoVer=0;
     const _examScoresMemo=new Map();
     function invalidateGradeCaches(){_gradeMemoVer++;_examScoresMemo.clear();}
-    const save=()=>{try{invalidateGradeCaches();maybeForkBuiltin();syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
+    const save=()=>{try{invalidateGradeCaches();syncFollowFootprints();maybeForkBuiltin();syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
     function toast(msg){const t=el("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),2200)}
     function openModal(title,body,confirm="保存",action=null,wide=false){el("modalTitle").textContent=title;el("modalBody").innerHTML=body;el("modalConfirm").textContent=confirm;modalAction=action;el("modalConfirm").onclick=()=>{if(modalAction)modalAction();else closeModal()};const box=document.querySelector(".modal");if(box)box.style.width=wide?"min(1060px,96vw)":"";el("modalBackdrop").classList.add("show")}
     function closeModal(){el("modalBackdrop").classList.remove("show");modalAction=null}
@@ -2035,6 +2041,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       openModal("待办提醒设置",`<div class="form-grid"><div class="form-group"><label>提前提醒</label><select class="select" id="remindAdvance"><option value="10" ${r.advance==="10"?"selected":""}>提前 10 分钟</option><option value="30" ${r.advance==="30"?"selected":""}>提前 30 分钟</option><option value="60" ${r.advance==="60"?"selected":""}>提前 1 小时</option><option value="1440" ${r.advance==="1440"?"selected":""}>提前 1 天</option></select></div><div class="form-group"><label>每日汇总</label><select class="select" id="remindDaily"><option value="true" ${r.dailySummary?"selected":""}>开启</option><option value="false" ${!r.dailySummary?"selected":""}>关闭</option></select></div><div class="form-group"><label>逾期重复提醒</label><select class="select" id="remindOverdue"><option value="true" ${r.overdueRepeat?"selected":""}>开启</option><option value="false" ${!r.overdueRepeat?"selected":""}>关闭</option></select></div><div class="form-group"><label>提示音</label><select class="select" id="remindSound"><option value="false" ${!r.sound?"selected":""}>静音</option><option value="true" ${r.sound?"selected":""}>开启</option></select></div></div>`,"保存设置",()=>{Object.assign(r,{advance:el("remindAdvance").value,dailySummary:el("remindDaily").value==="true",overdueRepeat:el("remindOverdue").value==="true",sound:el("remindSound").value==="true"});save();closeModal();toast("提醒设置已保存")});
     }
     function renderPage(){
+      syncFollowFootprints();
       const custom=state.customPages.find(x=>x.id===state.page);
       const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
       el("workspace").innerHTML=custom?renderCustom(custom):(map[state.page]||renderDashboard)();
@@ -2970,6 +2977,11 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function seatBoardHtml(){
       const cfg=state.seatConfig,cols=seatCols(),rows=seatRows(),L=seatGridLayout(cfg);
       const seatMax=Math.max(16,Math.floor((279-(cols-1))/cols));
+      const printNow=new Date(),printDate=`${printNow.getFullYear()}年${printNow.getMonth()+1}月${printNow.getDate()}日`;
+      const seatedIds=new Set(state.seatOrder.filter(Boolean));
+      const maxNameLen=Math.max(2,...state.students.filter(s=>seatedIds.has(s.id)&&s.name).map(s=>String(s.name).length));
+      const fitNameMm=(Math.max(16,Math.floor((279-(cols-1))/cols))-2)/maxNameLen;
+      const printNamePt=Math.max(9,Math.floor(Math.min(6.6,fitNameMm)*72/25.4*2)/2);
       const sg=cfg.mode==="small"?seatSmallGroups(cfg):null,parts=sg?sg.parts:0;
       const ranks=seatRankMap();
       const per=Math.max(1,Number(cfg.colsPerGroup)||1);
@@ -2980,7 +2992,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         const sub=sg&&sg.map.has(idx)?sg.map.get(idx):-1,subName=sub>=0?["A","B","C"][sub]:"";
         const rank=s?ranks[id]:0;
         const modeClass=seatMode==="group"?(SEAT_GROUP_SELECTED.has(id)?"group-selected":(SEAT_GROUP_FOCUS&&s&&s.group===SEAT_GROUP_FOCUS?"group-highlight":"")):seatMode==="checkin"&&s?(s.seatChecked?"checked-in":"not-checked-in"):seatMode==="normal"&&s&&SEAT_PICKED.has(id)?"picked":"";return `<div class="seat ${s?"occupied group-tone-"+seatGroupTone(s):""} ${modeClass} ${sub>=0?"small-"+subName.toLowerCase():""}" style="grid-column:${L.lineOf[pc]}" data-seat="${idx}" draggable="${!!(s&&seatMode==="normal")}" ondragstart="seatDragStart(event,${idx})" ondragover="event.preventDefault()" ondragenter="seatDragEnter(event)" ondragleave="seatDragLeave(event)" ondrop="seatDrop(event,${idx})" onclick="seatTap(${idx})" title="${s?escapeHtml(seatSeatTip(s)):"空座"}"><span class="seat-num">${lr+1}排${lc+1}列</span>${s?`<span class="seat-name">${escapeHtml(s.name)}</span>${seatIconsHtml(s)}${rank?`<span class="seat-rank" title="本次考试班级第 ${rank} 名">${rank}</span>`:""}<button class="seat-del" title="移出座位（回到未排座）" onclick="event.stopPropagation();seatUnassign(${idx})">×</button>`:`<span class="seat-name empty">${poolTapId?"点此安排":"空"}</span>`}</div>`}).join("")).join("");
-      return `${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""} mode-${seatMode}" style="grid-template-columns:${L.template};--seat-max:${seatMax}mm">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中左侧学生，点击任意空座位完成安排</div>':SEAT_PICKED.size?`<div class="seat-mode-note">已点选 ${SEAT_PICKED.size} 名学生，可在右上方统计栏复制名单；再次点击座位取消选择</div>`:'<div class="seat-mode-note">拖动两个座位即可换位 · 连续点击座位可多选学生 · 点 hover 出现的 × 移出座位</div>'}`;
+      return `<div class="seat-print-head"><strong>${escapeHtml(state.classInfo.name||"")} 座位表</strong><span>${printDate}</span></div>${cfg.podium==="top"?'<div class="podium">📍 讲 台 📍</div>':""}${cfg.mode==="single"?`<div class="seat-mode-note">单人单桌 · ${cols} 列 × ${rows} 排</div>`:titles}<div class="seat-grid ${cfg.mode==="single"?"single-mode":""} mode-${seatMode}" style="grid-template-columns:${L.template};--seat-max:${seatMax}mm;--seat-print-name:${printNamePt}pt">${cells}</div>${cfg.podium==="bottom"?'<div class="podium bottom">📍 讲 台 📍</div>':""}${poolTapId?'<div class="seat-mode-note">已选中左侧学生，点击任意空座位完成安排</div>':SEAT_PICKED.size?`<div class="seat-mode-note">已点选 ${SEAT_PICKED.size} 名学生，可在右上方统计栏复制名单；再次点击座位取消选择</div>`:'<div class="seat-mode-note">拖动两个座位即可换位 · 连续点击座位可多选学生 · 点 hover 出现的 × 移出座位</div>'}`;
     }
     function setSeatMode(mode){
       if(["normal","checkin","group"].indexOf(mode)<0)mode="normal";
@@ -4338,7 +4350,30 @@ function seatIndexOf(index, cols) {
       const all=[...parts,...cdParts,new Uint8Array(eocd.buffer)],len=all.reduce((a,b)=>a+b.length,0),out=new Uint8Array(len);let p=0;
       all.forEach(a=>{out.set(a,p);p+=a.length});return out;
     }
-    function deleteFootprint(id){if(!confirm("确定删除这条工作记录吗？"))return;state.footprints=state.footprints.filter(x=>String(x.id)!==String(id));save();renderPage();toast("记录已删除")}
+    function syncFollowFootprints(){
+      if(!Array.isArray(state.footprints))state.footprints=[];
+      const followUps=Array.isArray(state.followUps)?state.followUps:[];
+      const followIds=new Set(followUps.map(item=>String(item.id)));
+      state.footprints=state.footprints.filter(fp=>!fp.followId||followIds.has(String(fp.followId)));
+      followUps.forEach(fu=>{
+        const student=followStudentOf(fu)||{};
+        const reason=String(fu.reason||"临界生");
+        const title=reason==="其他"?"个别谈话":reason+(fu.subject?"（"+fu.subject+"）":"")+"跟进谈话";
+        const detail=[fu.issue,fu.action?"下一步："+fu.action:"",fu.result?"回看："+fu.result:""].filter(Boolean).join(" ");
+        const value={type:"谈话记录",date:String(fu.meetAt||fu.date||"").slice(0,10),student:student.name||"—",title,detail:detail||"已记录一次跟进谈话。"};
+        const fp=state.footprints.find(item=>item.followId&&String(item.followId)===String(fu.id));
+        if(fp)Object.assign(fp,value);
+        else state.footprints.push(Object.assign({id:"fp-fu-"+fu.id,followId:fu.id,attachments:[]},value));
+      });
+      state.footprints.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+    }
+    function deleteFootprint(id){
+      const rec=state.footprints.find(x=>String(x.id)===String(id));
+      if(!confirm(rec&&rec.followId?"这条谈话记录来自临界生跟进，删除后跟进表中的对应记录也会一并删除。确定删除吗？":"确定删除这条工作记录吗？"))return;
+      state.footprints=state.footprints.filter(x=>String(x.id)!==String(id));
+      if(rec&&rec.followId&&Array.isArray(state.followUps))state.followUps=state.followUps.filter(x=>String(x.id)!==String(rec.followId));
+      save();renderPage();toast("记录已删除")
+    }
     function renderFootprints(){
       const tab=state.subtabs.footprints;const tabs=[["all","全部记录"],["谈话记录","谈话记录"],["家访记录","家访记录"],["违纪处理","违纪处理"],["文件上传","上传文件"]];
       const rows=state.footprints.filter(x=>tab==="all"||x.type===tab);
@@ -4357,6 +4392,7 @@ function seatIndexOf(index, cols) {
     }
     function openFootprint(editId){
       const rec=editId?state.footprints.find(x=>String(x.id)===String(editId)):null;
+      if(rec&&rec.followId){toast("这条记录来自临界生跟进，正在打开跟进记录");return openFollowUp(rec.followId);}
       const stu=rec?state.students.find(s=>s.name===rec.student):null;
       const atts=rec?fpAttachments(rec):[];
       const typeOpts=["谈话记录","家访记录","违纪处理","其他记录"].map(t=>`<option ${rec&&rec.type===t?"selected":""}>${t}</option>`).join("")+(rec&&!["谈话记录","家访记录","违纪处理","其他记录"].includes(rec.type)?`<option selected>${escapeHtml(rec.type)}</option>`:"");
