@@ -5678,11 +5678,87 @@ function aiPolishCopy() {
 
 /* ---------- 网络：流式 + 非流式 ---------- */
 
+function aiIsLocalBase(base) {
+
+  try {
+
+    const host = new URL(String(base || ""), location.href).hostname.toLowerCase();
+
+    return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
+
+  } catch (e) { return false; }
+
+}
+
+function aiChatUrls(model) {
+
+  const base = String((model && model.base) || "").trim().replace(/\/+$/, "");
+
+  if (!base) return [];
+
+  if (/\/chat\/completions$/i.test(base)) return [base];
+
+  const urls = [base + "/chat/completions"];
+
+  if (!/\/v\d+(?:beta\d*)?$/i.test(base)) urls.push(base + "/v1/chat/completions");
+
+  return urls;
+
+}
+
+async function aiChatFetch(model, options) {
+
+  const urls = aiChatUrls(model);
+
+  let lastRes = null, lastErr = null;
+
+  for (let i = 0; i < urls.length; i++) {
+
+    try {
+
+      const res = await fetch(urls[i], options);
+
+      if (res.ok || i === urls.length - 1 || (res.status !== 404 && res.status !== 405)) return res;
+
+      try { if (res.body && res.body.cancel) res.body.cancel(); } catch (e) { }
+
+      lastRes = res;
+
+    } catch (e) {
+
+      if (e && e.name === "AbortError") throw e;
+
+      lastErr = e;
+
+      if (/Failed to fetch|NetworkError|Load failed/i.test(String(e && e.message || e))) break;
+
+    }
+
+  }
+
+  if (lastRes) return lastRes;
+
+  throw lastErr || new Error("请求失败");
+
+}
+
+function aiChatErrorText(error, model) {
+
+  const message = String(error && error.message || error || "");
+
+  if (/Failed to fetch|NetworkError|Load failed|CORS/i.test(message) && aiIsLocalBase(model && model.base) && location.protocol !== "file:") {
+
+    return "无法直连本机模型：该服务未允许浏览器跨域（或未启动）。请启动本地跨域代理，并把 Base URL 改为 http://127.0.0.1:7864/v1";
+
+  }
+
+  return message;
+
+}
+
 async function aiCall(payload, onDelta) {
 
   const model = aiModel();
-
-  const url = String(model.base || "").replace(/\/+$/, "") + "/chat/completions";
 
   const ctrl = new AbortController(); aiAbortCtrl = ctrl;
 
@@ -5690,7 +5766,7 @@ async function aiCall(payload, onDelta) {
 
   try {
 
-    const res = await fetch(url, {
+    const res = await aiChatFetch(model, {
 
       method: "POST",
 
@@ -5775,6 +5851,16 @@ async function aiCall(payload, onDelta) {
     }
 
     return { content, tool_calls: calls.length ? calls.filter(Boolean) : null };
+
+  } catch (e) {
+
+    if (e && e.name === "AbortError") throw e;
+
+    const message = aiChatErrorText(e, model);
+
+    if (message !== String(e && e.message || e)) throw new Error(message);
+
+    throw e;
 
   } finally { clearTimeout(timer); aiAbortCtrl = null; }
 
@@ -5944,7 +6030,7 @@ async function aiSend(text) {
 
   } catch (e) {
 
-    const message = String(e.message || e);
+    const message = aiChatErrorText(e, aiModel());
 
     if (message.indexOf("已停止") >= 0) toast("已停止本次请求");
 
@@ -5968,7 +6054,7 @@ async function aiTestConnection() {
 
   try {
 
-    const res = await fetch(String(model.base).replace(/\/+$/, "") + "/chat/completions", {
+    const res = await aiChatFetch(model, {
 
       method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + aiKeyMemory },
 
@@ -5980,9 +6066,19 @@ async function aiTestConnection() {
 
     if (res.ok) return toast("连接成功 · " + model.name + " · " + ms + "ms");
 
-    toast("连接失败：HTTP " + res.status + "（Key 或模型名可能有误）");
+    if (res.status === 404 || res.status === 405) {
 
-  } catch (e) { toast("连接失败：" + String(e.message || e).slice(0, 120) + "（可能是 CORS 或网络）"); }
+      toast("连接失败：HTTP " + res.status + "（请检查 Base URL 是否以 /v1 结尾；本机 127.0.0.1:7863 请改用本地跨域代理 http://127.0.0.1:7864/v1）");
+
+      return;
+
+    }
+
+    const text = await res.text().catch(() => "");
+
+    toast("连接失败：HTTP " + res.status + (text ? " · " + text.slice(0, 80) : "（Key 或模型名可能有误）"));
+
+  } catch (e) { toast("连接失败：" + aiChatErrorText(e, model).slice(0, 160)); }
 
 }
 
@@ -6160,13 +6256,13 @@ function aiAddModel() {
 
     <div class="form-group full"><label>名称</label><input class="input" id="aiNewName" placeholder="如 我的代理 · DeepSeek"></div>
 
-    <div class="form-group full"><label>Base URL</label><input class="input" id="aiNewBase" placeholder="https://your-worker.example.com/v1"></div>
+    <div class="form-group full"><label>Base URL</label><input class="input" id="aiNewBase" placeholder="如 https://your-worker.example.com/v1 或 http://127.0.0.1:7864/v1"></div>
 
-    <div class="form-group"><label>模型名</label><input class="input" id="aiNewModel" placeholder="deepseek-chat"></div>
+    <div class="form-group"><label>模型名</label><input class="input" id="aiNewModel" placeholder="如 deepseek-chat 或 cn:hy4flash-free"></div>
 
     <div class="form-group"><label>能力</label><select class="select" id="aiNewTools"><option value="1">支持工具调用</option><option value="0">仅纯文本</option></select></div>
 
-  </div><p class="module-field-help">若使用自建代理，请在 Base URL 填代理地址（需兼容 OpenAI 的 /chat/completions）。</p>`, "添加", () => {
+  </div><p class="module-field-help">Base URL 一般以 /v1 结尾（未写 /v1 时会自动尝试补全）；需兼容 OpenAI 的 /chat/completions。本机 wb2api（127.0.0.1:7863）未开启跨域，网页直接填它会报 405/CORS：请先双击 D:\edu\启动AI本地代理.cmd，再填 http://127.0.0.1:7864/v1。</p>`, "添加", () => {
 
     const name = cleanCell(el("aiNewName")?.value || ""); const base = cleanCell(el("aiNewBase")?.value || ""); const modelName = cleanCell(el("aiNewModel")?.value || "");
 
@@ -6226,7 +6322,7 @@ function aiShowHelp() {
 
     <p><b>4. 现在能做什么</b><br>问班级概况、查学生、看考试成绩统计、看座位概况。让模型算数字的请求会被拒绝并改用本地函数，避免它编。</p>
 
-    <p><b>5. 连不上怎么办</b><br>先点“测试连接”。若提示 CORS，说明该服务不允许浏览器直连，需要自建代理（Base URL 填代理地址）。</p>
+    <p><b>5. 连不上怎么办</b><br>先点“测试连接”，并确认 Base URL 以 /v1 结尾。若连的是本机服务（127.0.0.1:7863 等）且页面是在线打开，浏览器会先发 OPTIONS 预检，本机服务若不支持跨域会报 405 / CORS：请启动本地跨域代理（D:\edu\启动AI本地代理.cmd），把 Base URL 改成 http://127.0.0.1:7864/v1 再试。其他服务若提示 CORS，说明它不允许浏览器直连，同样需要可跨域的代理地址。</p>
 
   </div>`, "知道了", () => closeModal());
 
