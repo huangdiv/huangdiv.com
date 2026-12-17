@@ -1198,13 +1198,13 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     /* ---------- 内置试用班级：示例数据只读，改动自动另存为新班级 ---------- */
     const BUILTIN_CLASS_IDS=["class-demo","class-hs2","class-p1","class-k1"];
-    const BUILTIN_SEED_VERSION=9;
+    const BUILTIN_SEED_VERSION=10;
     let BUILTIN_BASE=null,BUILTIN_FORKING=false;
     function demoClassProfile(){const d=initialState(),out={};CLASS_KEYS.forEach(k=>out[k]=cloneData(d[k]));return out}
     function builtinSeedProfile(id){
       let profile=null;
       if(id==="class-demo")profile=demoClassProfile();
-      else if(id==="class-hs2")profile=hsClassProfile();
+      else if(id==="class-hs2"){profile=hsClassProfile();profile.classCulture.sealText="一二";}
       else if(id==="class-p1")profile=primaryClassProfile();
       else if(id==="class-k1")profile=kgClassProfile();
       if(profile)profile.seedStamp=BUILTIN_SEED_VERSION;
@@ -2183,16 +2183,15 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       return {total,level,levelCls,dims};
     }
     function growthRadarSVG(dims){
-      const cx=110,cy=104,r=72,n=dims.length,angle=i=>-Math.PI/2+i*2*Math.PI/n;
+      const cx=110,cy=104,r=56,labelR=80,n=dims.length,angle=i=>-Math.PI/2+i*2*Math.PI/n;
       const pt=(i,rr)=>{const a=angle(i);return [cx+rr*Math.cos(a),cy+rr*Math.sin(a)]};
       const rings=[r,r*0.66,r*0.33].map(rr=>`<polygon points="${dims.map((d,i)=>pt(i,rr).join(",")).join(" ")}" fill="none" stroke="rgba(30,48,51,.12)" stroke-width="1"/>`).join("");
       const axes=dims.map((d,i)=>{const [x,y]=pt(i,r);return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(30,48,51,.12)"/>`}).join("");
       const dataPoly=dims.map((d,i)=>pt(i,d.score/100*r).join(",")).join(" ");
       const data=`<polygon points="${dataPoly}" fill="rgba(47,138,118,.25)" stroke="#1b6759" stroke-width="2"/>`;
       const dots=dims.map((d,i)=>{const [x,y]=pt(i,d.score/100*r);return `<circle cx="${x}" cy="${y}" r="3.5" fill="${d.color}"/>`}).join("");
-      const labels=dims.map((d,i)=>{const [x,y]=pt(i,r+16);return `<text x="${x}" y="${y}" text-anchor="middle" font-size="10.5" fill="#48555a">${d.name}</text>`}).join("");
-      const scores=dims.map((d,i)=>{const [x,y]=pt(i,r+30);return `<text x="${x}" y="${y}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${d.color}">${d.score}</text>`}).join("");
-      return `<svg viewBox="0 0 220 214" style="width:200px;max-width:100%" role="img" aria-label="班级综合表现雷达图">${rings}${axes}${data}${dots}${labels}${scores}</svg>`;
+      const labels=dims.map((d,i)=>{const [x,y]=pt(i,labelR);return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#48555a">${escapeHtml(d.name)}<tspan dx="3" font-size="11.5" font-weight="700" fill="${d.color}">${d.score}</tspan></text>`}).join("");
+      return `<svg viewBox="0 0 220 214" style="width:200px;max-width:100%" role="img" aria-label="班级综合表现雷达图">${rings}${axes}${data}${dots}${labels}</svg>`;
     }
     function renderDashboard(){
       const gradeAnalysis=analyzeExam(),avg=gradeAnalysis?.classAvg||0,gradeHistory=orderedExams().map(exam=>analyzeExam(exam)).filter(item=>item.students.length).slice(-6);
