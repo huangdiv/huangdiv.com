@@ -518,6 +518,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       {id:"dorms",icon:"⌂",label:"宿舍管理"},
       {id:"points",icon:"◇",label:"积分管理"},
       {id:"footprints",icon:"≡",label:"工作留痕"},
+      {id:"oaSync",icon:"⇄",label:"OA 同步"},
       {id:"ai",icon:"✧",label:"AI 助手"}
     ];
     const TAGS={
@@ -2135,7 +2136,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function renderPage(){
       syncFollowFootprints();
       const custom=state.customPages.find(x=>x.id===state.page);
-      const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
+      const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),oaSync:(typeof renderOaSync==="function"?renderOaSync:()=>'<div class="empty" style="padding:18px">OA 同步模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
       el("workspace").innerHTML=custom?renderCustom(custom):(map[state.page]||renderDashboard)();
       if(el("classSwitchName"))el("classSwitchName").textContent=state.classInfo.name;
       if(el("brandTeacher"))el("brandTeacher").textContent=state.classInfo.teacher?(state.classInfo.teacher.endsWith("老师")?state.classInfo.teacher:state.classInfo.teacher.slice(0,1)+"老师"):"班主任";
@@ -4972,6 +4973,385 @@ function seatIndexOf(index, cols) {
     function exportAllComments(){if(!state.comments.length)return toast("还没有已保存的评语");downloadWord(state.classInfo.name+"期末评语",`<h1>${escapeHtml(state.classInfo.name)}期末评语</h1>${state.comments.map(c=>{const s=state.students.find(x=>x.id===c.studentId);return `<h3>${s?.name||"学生"}</h3><p>${escapeHtml(c.text)}</p>`}).join("")}`,safeExportName(state.classInfo.name)+"期末评语.doc")}
     function exportFootprints(){downloadWord("班主任工作留痕",`<h1>班主任工作留痕</h1>${state.footprints.map(x=>`<h3>${x.date}　${escapeHtml(x.title)}</h3><p>类型：${x.type}　学生：${x.student}</p><p>${escapeHtml(x.detail)}</p>`).join("")}`,"班主任工作留痕.doc")}
     function init(){renderNav();renderPage();if(BUILTIN_CLASS_IDS.includes(state.activeClassId))BUILTIN_BASE={id:state.activeClassId,sig:classDataSignature()};initHistory()}
+    /* ===== OA 同步：宏力学校 OA ↔ 班主任工作台 =====
+       传输层由本机 Edge 的 ScriptCat 用户脚本提供（window.ClassMasterOABridge）；
+       本页只放界面与合并逻辑，不接触 OA 账号密码，也不向 OA 发请求。 */
+    const OA_TOPIC_NAMES={"01":"学业指导","02":"生涯规划","03":"家庭关怀","04":"朋友关系","05":"兴趣发展","06":"思想困惑","07":"情绪疏导","08":"健康生活","09":"鼓励表扬","10":"早恋问题"};
+    const OA_TOPIC_RULES=[["01",/成绩|月考|期中|期末|考试|分数|学习|作业|错题|课堂|偏科|复习|备考|答题|审题|笔记|自习/],["02",/选科|生涯|规划|目标|理想|大学|专业|职业|未来/],["03",/家庭|家长|父母|爸爸|妈妈|家访|亲人|单亲|留守/],["04",/同学|朋友|室友|相处|矛盾|交往|友谊|同桌|寝室/],["05",/兴趣|社团|特长|爱好|体育|音乐|美术|竞赛|活动/],["06",/困惑|迷茫|思想|价值|人生|意义|方向/],["07",/情绪|心理|焦虑|压力|难过|低落|烦躁|心态|抑郁|不开心/],["08",/作息|睡眠|健康|生病|身体|熬夜|饮食|锻炼/],["09",/表扬|鼓励|进步|肯定|优秀|加油/],["10",/早恋|恋爱|异性/]];
+    const OA_DEFAULT_TALK_TIME="18:30:00";
+    const OA_FIELD_LABELS={oaId:"OA 档案编号",oaClass:"OA 班级",name:"姓名",gender:"性别",birthday:"出生日期",studentNo:"学号",guardian:"监护人",phone:"联系电话",secondaryGuardian:"第二监护人",secondaryPhone:"第二联系电话",address:"家庭住址"};
+    const oaEl=id=>document.getElementById(id);
+    const oaTrim=v=>String(v??"").replace(/\u00a0/g," ").trim();
+    const oaNormText=v=>String(v??"").replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
+    const oaNormName=v=>oaNormText(v).replace(/\s+/g,"");
+    const oaNormClass=v=>oaNormText(v).replace(/（/g,"(").replace(/）/g,")").replace(/\s+/g,"").replace(/班$/,"");
+    function oaBridge(){try{return window.ClassMasterOABridge&&typeof window.ClassMasterOABridge==="object"?window.ClassMasterOABridge:null}catch(e){return null}}
+    function oaUi(){
+      if(!window.__oaUi)window.__oaUi={busy:"",msg:"",err:"",status:null,cfg:null,students:null,studentPreview:null,studentMode:"fill",prune:false,talks:null,talkPreview:null,includeFollow:false,autoTried:false,lastResult:null,classId:state.activeClassId};
+      const ui=window.__oaUi;
+      if(ui.classId!==state.activeClassId){ui.classId=state.activeClassId;ui.students=null;ui.studentPreview=null;ui.talks=null;ui.talkPreview=null;}
+      return ui;
+    }
+    function oaHashStr(text){let h=0x811c9dc5;const s=String(text??"");for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(16).padStart(8,"0")}
+    function oaHashLocal(rec){return oaHashStr(["L",oaNormName(rec.student),String(rec.date||"").slice(0,10),oaNormText(rec.title),oaNormText(rec.detail)].join("\u0001"))}
+    function oaHashOa(snap){return oaHashStr(["O",oaNormName(snap.studentName),oaNormText(snap.talkTime),(snap.topicCodes||[]).slice().sort().join(","),oaNormText(snap.customTopic),oaNormText(snap.content)].join("\u0001"))}
+    function oaInferTopics(text){const t=String(text||"");const codes=[];OA_TOPIC_RULES.forEach(([code,re])=>{if(re.test(t))codes.push(code)});return codes.length?codes:["06"]}
+    function oaTopicNames(codes){return (codes||[]).map(c=>OA_TOPIC_NAMES[c]).filter(Boolean)}
+    function oaTitleFromSnapshot(snap){const c=oaNormText(snap.customTopic);if(c)return c;const n=oaTopicNames(snap.topicCodes);return n.length?n.join("、"):"OA 谈话记录"}
+    function oaFieldsFromSnapshot(snap){return {type:"谈话记录",date:String(snap.talkTime||"").slice(0,10),student:oaTrim(snap.studentName),title:oaTitleFromSnapshot(snap),detail:String(snap.content||"").trim()}}
+    function oaSnapshotFromOa(oa){return {studentName:oaTrim(oa.studentName),talkTime:oaTrim(oa.talkTime),topicCodes:Array.isArray(oa.topicCodes)?oa.topicCodes.slice():[],customTopic:oaTrim(oa.customTopic),content:String(oa.content||"").trim()}}
+    function oaSnapshotFromPayload(p){return {studentName:oaTrim(p.studentName),talkTime:oaTrim(p.talkTime),topicCodes:Array.isArray(p.topicCodes)?p.topicCodes.slice():[],customTopic:oaTrim(p.customTopic),content:String(p.content||"").trim()}}
+    function oaBindLocalToOa(rec,snap,talkId,opts){
+      opts=opts||{};
+      if(opts.setFields)Object.assign(rec,oaFieldsFromSnapshot(snap));
+      rec.oaTalkId=String(talkId);
+      rec.oaTopics=(snap.topicCodes||[]).slice();
+      rec.oaCustomTopic=oaTrim(snap.customTopic);
+      rec.oaSyncedAt=new Date().toISOString();
+      rec.oaInitialTitle=oaTrim(rec.title);
+      rec.oaSyncLocalHash=oaHashLocal(rec);
+      rec.oaSyncOaHash=oaHashOa(snap);
+      return rec;
+    }
+    function oaNewStudentFromOa(oa){
+      const gender=oa.gender==="女"?"女":"男";
+      const father=oaTrim(oa.father),mother=oaTrim(oa.mother),fp=oaTrim(oa.fatherPhone),mp=oaTrim(oa.motherPhone),hp=oaTrim(oa.homePhone);
+      let guardian="",phone="",secondaryGuardian="",secondaryPhone="";
+      if(father){guardian=father;phone=fp||hp;if(mother){secondaryGuardian=mother;secondaryPhone=mp;}}
+      else if(mother){guardian=mother;phone=mp||hp;}
+      else phone=hp;
+      const subjects=(typeof SUBJECTS!=="undefined"&&Array.isArray(SUBJECTS))?SUBJECTS:[];
+      return {id:"stu-oa-"+String(oa.oaId),name:oaTrim(oa.name),gender,studentNo:oaTrim(oa.studentNo)||"待补充",schoolNo:"待补充",examNo:"待补充",birthday:oaTrim(oa.birthday),guardian,phone,secondaryGuardian,secondaryPhone,idCard:"",address:oaTrim(oa.address),special:"",role:"",group:"待分组",dorm:"待安排",bed:0,points:100,attendance:100,scores:subjects.map(()=>0),oaId:String(oa.oaId),oaClass:oaTrim(oa.className)};
+    }
+    function oaBuildStudentPlan(oaData,mode,prune){
+      const oaList=Array.isArray(oaData&&oaData.students)?oaData.students:[];
+      const local=Array.isArray(state.students)?state.students:[];
+      const matched=new Set(),updates=[],newStudents=[],newRows=[],unchanged=[];
+      const isBlank=cur=>{const t=oaNormText(cur);return !t||["待补充","待设置","—","无"].includes(t)};
+      oaList.forEach(oa=>{
+        const oaId=String(oa.oaId||"");
+        let hit=oaId?local.find(s=>String(s.oaId||"")===oaId):null;
+        if(!hit){const same=local.filter(s=>!matched.has(s.id)&&oaNormName(s.name)===oaNormName(oa.name));if(same.length===1)hit=same[0];}
+        const def=oaNewStudentFromOa(oa);
+        if(!hit){newStudents.push(def);newRows.push({name:def.name,gender:def.gender,oaId,birthday:def.birthday,guardian:def.guardian,phone:def.phone});return;}
+        matched.add(hit.id);
+        const fields={},changes=[];
+        const assign=(key,val,label)=>{if(val===undefined||val===null)return;const before=hit[key]??"";if(String(before)===String(val))return;fields[key]=val;changes.push({key,label:label||OA_FIELD_LABELS[key]||key,before:String(before),after:String(val)});};
+        assign("oaId",oaId);
+        if(oaData.className)assign("oaClass",oaData.className);
+        if(mode!=="none"){
+          if(mode==="overwrite"){
+            if(oaTrim(oa.name))assign("name",oaTrim(oa.name));
+            assign("gender",oa.gender==="女"?"女":"男");
+          }
+          const setField=(key,val,allowEmpty)=>{
+            const v=oaTrim(val);
+            if(!v&&!allowEmpty)return;
+            if(mode==="fill"&&!isBlank(hit[key]))return;
+            assign(key,v);
+          };
+          setField("birthday",oa.birthday,false);
+          setField("studentNo",oa.studentNo,false);
+          setField("guardian",def.guardian,false);
+          setField("phone",def.phone,false);
+          setField("secondaryGuardian",def.secondaryGuardian,mode==="overwrite");
+          setField("secondaryPhone",def.secondaryPhone,mode==="overwrite");
+          setField("address",oa.address,false);
+        }
+        if(Object.keys(fields).length)updates.push({id:hit.id,name:hit.name,oaId,fields,changes});else unchanged.push(hit.name);
+      });
+      const extras=local.filter(s=>!matched.has(s.id));
+      return {className:oaData.className||"",teacher:oaData.teacher||"",fetchedAt:oaData.fetchedAt||"",mode,prune:!!prune,oaCount:oaList.length,newStudents,newRows,updates,unchangedCount:unchanged.length,extras:extras.map(s=>({id:s.id,name:s.name,studentNo:s.studentNo||""})),pruneIds:prune?extras.map(s=>s.id):[],newCount:newStudents.length,updateCount:updates.length,extraCount:extras.length};
+    }
+    function oaIsSameTalk(rec,oa){
+      const snap=oaSnapshotFromOa(oa);
+      if(oaNormName(rec.student)!==oaNormName(snap.studentName))return false;
+      if(String(rec.date||"").slice(0,10)!==String(snap.talkTime).slice(0,10))return false;
+      const d1=oaNormText(rec.detail),d2=oaNormText(snap.content);
+      if(d1&&d1===d2)return true;
+      const t1=oaNormText(rec.title),tc=oaNormText(snap.customTopic);
+      if(t1&&tc&&t1===tc)return true;
+      const names=oaTopicNames(snap.topicCodes).join("、");
+      if(t1&&names&&t1===names&&(!d1||!d2||d1.includes(d2)||d2.includes(d1)))return true;
+      return false;
+    }
+    function oaLocalToPush(rec,existingSnap){
+      const rawTitle=oaTrim(rec.title);
+      const titleChanged=!existingSnap||!rec.oaInitialTitle||oaNormText(rawTitle)!==oaNormText(rec.oaInitialTitle);
+      const customTopic=titleChanged?rawTitle.slice(0,60):oaNormText(rec.oaCustomTopic||"");
+      let topicCodes=(Array.isArray(rec.oaTopics)&&rec.oaTopics.length)?rec.oaTopics.slice():[];
+      if(!topicCodes.length||titleChanged)topicCodes=oaInferTopics(rawTitle+" "+String(rec.detail||""));
+      let talkTime="";
+      if(existingSnap&&existingSnap.talkTime&&String(existingSnap.talkTime).slice(0,10)===String(rec.date||"").slice(0,10))talkTime=existingSnap.talkTime;
+      if(!talkTime)talkTime=(String(rec.date||"").slice(0,10)||new Date().toISOString().slice(0,10))+" "+OA_DEFAULT_TALK_TIME;
+      return {studentName:oaTrim(rec.student),talkTime,content:oaTrim(rec.detail),customTopic,topicCodes};
+    }
+    function oaBuildTalkPlan(footprints,oaList,opts){
+      opts=opts||{};
+      const useLocal=(Array.isArray(footprints)?footprints:[]).filter(x=>x&&x.type==="谈话记录"&&(opts.includeFollow||!x.followId));
+      const oaById=new Map((oaList||[]).map(r=>[String(r.talkId),r]));
+      const pairs=new Map(),unpaired=[];
+      useLocal.forEach(rec=>{const tid=rec.oaTalkId?String(rec.oaTalkId):"";if(tid&&oaById.has(tid))pairs.set(tid,rec);else unpaired.push(rec);});
+      const actions={pullNew:[],pullUpdate:[],pushNew:[],pushUpdate:[],link:[],conflicts:[],inSync:0,localCount:useLocal.length,oaCount:(oaList||[]).length};
+      (oaList||[]).forEach(oa=>{
+        const tid=String(oa.talkId);
+        if(!pairs.has(tid))return;
+        const rec=pairs.get(tid),snap=oaSnapshotFromOa(oa),lh=oaHashLocal(rec),oh=oaHashOa(snap);
+        if(rec.oaSyncLocalHash&&rec.oaSyncOaHash){
+          const lc=lh!==rec.oaSyncLocalHash,oc=oh!==rec.oaSyncOaHash;
+          if(!lc&&!oc)actions.inSync++;
+          else if(lc&&!oc){const payload=oaLocalToPush(rec,snap);actions.pushUpdate.push({rec,oa,payload,snapshot:oaSnapshotFromPayload(payload)});}
+          else if(!lc&&oc)actions.pullUpdate.push({rec,oa,snapshot:snap});
+          else actions.conflicts.push({rec,oa,snapshot:snap,reason:"本地与 OA 均有修改"});
+        }else{
+          const f=oaFieldsFromSnapshot(snap);
+          const same=oaNormText(rec.title)===oaNormText(f.title)&&oaNormText(rec.detail)===oaNormText(f.detail)&&String(rec.date||"").slice(0,10)===f.date&&oaNormName(rec.student)===oaNormName(f.student);
+          if(same)actions.link.push({rec,oa,snapshot:snap});
+          else actions.conflicts.push({rec,oa,snapshot:snap,reason:"缺少同步基线，且本地与 OA 内容不一致"});
+        }
+      });
+      const freeOa=(oaList||[]).filter(oa=>!pairs.has(String(oa.talkId)));
+      const matchedOa=new Set(),remainLocal=[];
+      unpaired.forEach(rec=>{
+        const hit=freeOa.find(oa=>!matchedOa.has(String(oa.talkId))&&oaIsSameTalk(rec,oa));
+        if(hit){matchedOa.add(String(hit.talkId));actions.link.push({rec,oa:hit,snapshot:oaSnapshotFromOa(hit)});}
+        else remainLocal.push(rec);
+      });
+      freeOa.forEach(oa=>{if(!matchedOa.has(String(oa.talkId)))actions.pullNew.push({oa,snapshot:oaSnapshotFromOa(oa)});});
+      remainLocal.forEach(rec=>{const payload=oaLocalToPush(rec,null);actions.pushNew.push({rec,payload,snapshot:oaSnapshotFromPayload(payload)});});
+      return actions;
+    }
+    const oaPlanTotal=p=>({pull:p.pullNew.length+p.pullUpdate.length,push:p.pushNew.length+p.pushUpdate.length,link:p.link.length,conflict:p.conflicts.length,total:p.pullNew.length+p.pullUpdate.length+p.pushNew.length+p.pushUpdate.length+p.link.length});
+    function oaRenderStudentPreview(p){
+      if(!p)return "";
+      const builtin=Array.isArray(BUILTIN_CLASS_IDS)&&BUILTIN_CLASS_IDS.includes(state.activeClassId);
+      const updates=p.updates.map(u=>`<tr><td><b>${escapeHtml(u.name)}</b><div style="font-size:9px;color:var(--muted)">OA ${escapeHtml(u.oaId)}</div></td><td><span class="badge ${u.changes.every(c=>c.key==="oaId"||c.key==="oaClass")?"blue":"amber"}">${u.changes.every(c=>c.key==="oaId"||c.key==="oaClass")?"绑定档案":"更新"}</span></td><td>${u.changes.map(c=>`<div style="font-size:11px;line-height:1.75">${escapeHtml(c.label)}：<span style="color:var(--muted)">${escapeHtml(c.before||"（空）")}</span> → <b>${escapeHtml(c.after||"（空）")}</b></div>`).join("")}</td></tr>`).join("");
+      const news=p.newRows.map(r=>`<tr><td><b>${escapeHtml(r.name)}</b><div style="font-size:9px;color:var(--muted)">OA ${escapeHtml(r.oaId)}</div></td><td><span class="badge green">新增</span></td><td><div style="font-size:11px;line-height:1.75">${escapeHtml(r.gender)}${r.birthday?" · "+escapeHtml(r.birthday):""}${r.guardian?" · 监护人 "+escapeHtml(r.guardian):""}${r.phone?" · "+escapeHtml(r.phone):""}</div></td></tr>`).join("");
+      const extras=p.extras.length?`<div style="margin-top:10px"><div class="section-label">本地多出（OA 名单中没有，共 ${p.extras.length} 人）</div><div style="display:flex;gap:6px;flex-wrap:wrap">${p.extras.slice(0,40).map(s=>`<span class="badge">${escapeHtml(s.name)}</span>`).join("")}${p.extras.length>40?`<span class="badge">…等 ${p.extras.length} 人</span>`:""}</div><p class="module-field-help" style="margin:6px 0 0">${p.prune?`已勾选「移除本地多余学生」：应用时将删除这 ${p.extras.length} 名学生及其关联的座位、成绩、评语、积分记录。`:"默认保留这些学生；如确认 OA 名单为准，可勾选上方「移除本地多余学生」。"}</p></div>`:"";
+      const metrics=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><span class="badge blue">OA 名单 ${p.oaCount} 人</span><span class="badge green">新增 ${p.newCount}</span><span class="badge amber">更新 ${p.updateCount}</span><span class="badge">无变化 ${p.unchangedCount}</span><span class="badge">本地多出 ${p.extraCount}${p.prune?"（将移除）":""}</span></div>`;
+      const table=(updates||news)?`<div class="table-wrap" style="max-height:330px;overflow:auto"><table class="table"><thead><tr><th>学生</th><th>处理</th><th>字段变更</th></tr></thead><tbody>${news}${updates}</tbody></table></div>`:`<div class="empty" style="padding:16px">OA 名单与本地学生完全一致，无需写入</div>`;
+      return `<div class="card" style="margin-top:12px;background:var(--mint-2)"><div class="card-title"><h3>学生同步预览</h3><span class="badge">${escapeHtml(p.className||"OA 班级")} · 读取时间 ${escapeHtml((p.fetchedAt||"").replace("T"," ").slice(0,16)||"—")}</span></div>${metrics}${builtin?`<p class="module-field-help" style="color:var(--amber);margin:0 0 8px">当前是内置示例班：应用时系统会自动另存为「我的班级」副本，示例学生仍会保留；若只想保留 OA 名单，请勾选「移除不在 OA 名单中的本地学生」。</p>`:""}${table}${extras}<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" ${oaUi().busy?"disabled":""} onclick="oaApplyStudents()">${oaUi().busy==="applyStudents"?"写入中…":"应用学生同步"}</button><small style="color:var(--muted)">写入前请核对上表；应用后可用 Ctrl+Z 撤销本次写入</small></div></div>`;
+    }
+    function oaTalkSide(text,title,sub){
+      return `<div style="font-size:11px;line-height:1.65"><b>${escapeHtml(title||"—")}</b>${sub?`<span style="color:var(--muted)"> · ${escapeHtml(sub)}</span>`:""}<div style="margin-top:2px;color:var(--muted);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(text||"—")}</div></div>`;
+    }
+    function oaRenderTalkPreview(p){
+      if(!p)return "";
+      const rows=[];
+      const oaSide=oa=>{const sn=oaSnapshotFromOa(oa);const t=oaTitleFromSnapshot(sn);const tn=oaTopicNames(sn.topicCodes).join("、");return oaTalkSide(sn.content,t,tn&&t!==tn?tn:"");};
+      p.pullNew.forEach(it=>rows.push(`<tr><td><span class="badge green">↓ 拉取新增</span></td><td><b>${escapeHtml(it.oa.studentName)}</b><div style="font-size:9px;color:var(--muted)">${escapeHtml(String(it.oa.talkTime||"").slice(0,16))}</div></td><td>—</td><td>${oaSide(it.oa)}</td><td><span style="font-size:10px;color:var(--muted)">写入本地「工作留痕 › 谈话记录」</span></td></tr>`));
+      p.pullUpdate.forEach(it=>rows.push(`<tr><td><span class="badge blue">↓ 更新本地</span></td><td><b>${escapeHtml(it.oa.studentName)}</b><div style="font-size:9px;color:var(--muted)">${escapeHtml(String(it.oa.talkTime||"").slice(0,16))}</div></td><td>${oaTalkSide(it.rec.detail,it.rec.title,it.rec.date)}</td><td>${oaSide(it.oa)}</td><td><span style="font-size:10px;color:var(--muted)">OA 有修改，以 OA 覆盖本地标题/内容/日期</span></td></tr>`));
+      p.pushNew.forEach(it=>{const p0=it.payload;rows.push(`<tr><td><span class="badge amber">↑ 推送新增</span></td><td><b>${escapeHtml(it.rec.student)}</b><div style="font-size:9px;color:var(--muted)">${escapeHtml(String(it.rec.date||""))}</div></td><td>${oaTalkSide(it.rec.detail,it.rec.title,it.rec.date)}</td><td>—</td><td><span style="font-size:10px;color:var(--muted)">写入 OA：${escapeHtml(p0.talkTime)}<br>主题 ${escapeHtml((p0.topicCodes||[]).map(c=>OA_TOPIC_NAMES[c]||c).join("、"))}${p0.customTopic?"<br>自定义主题 "+escapeHtml(p0.customTopic):""}</span></td></tr>`);});
+      p.pushUpdate.forEach(it=>{const p0=it.payload;rows.push(`<tr><td><span class="badge amber">↑ 更新 OA</span></td><td><b>${escapeHtml(it.rec.student)}</b><div style="font-size:9px;color:var(--muted)">OA #${escapeHtml(String(it.oa.talkId))}</div></td><td>${oaTalkSide(it.rec.detail,it.rec.title,it.rec.date)}</td><td>${oaSide(it.oa)}</td><td><span style="font-size:10px;color:var(--muted)">本地有修改，写回 OA：${escapeHtml(p0.talkTime)}<br>主题 ${escapeHtml((p0.topicCodes||[]).map(c=>OA_TOPIC_NAMES[c]||c).join("、"))}${p0.customTopic?"<br>自定义主题 "+escapeHtml(p0.customTopic):""}</span></td></tr>`);});
+      p.link.forEach(it=>rows.push(`<tr><td><span class="badge blue">⇄ 自动配对</span></td><td><b>${escapeHtml(it.oa.studentName)}</b><div style="font-size:9px;color:var(--muted)">OA #${escapeHtml(String(it.oa.talkId))}</div></td><td>${oaTalkSide(it.rec.detail,it.rec.title,it.rec.date)}</td><td>${oaSide(it.oa)}</td><td><span style="font-size:10px;color:var(--muted)">内容一致，仅建立双向关联，不写 OA、不改本地正文</span></td></tr>`));
+      p.conflicts.forEach(it=>rows.push(`<tr><td><span class="badge red">! 冲突</span></td><td><b>${escapeHtml(it.oa.studentName)}</b><div style="font-size:9px;color:var(--muted)">OA #${escapeHtml(String(it.oa.talkId))}</div></td><td>${oaTalkSide(it.rec.detail,it.rec.title,it.rec.date)}</td><td>${oaSide(it.oa)}</td><td><span style="font-size:10px;color:var(--red)">${escapeHtml(it.reason||"需人工处理")}；本次跳过，两端均不修改</span></td></tr>`));
+      const tot=oaPlanTotal(p);
+      const metrics=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><span class="badge blue">本地 ${p.localCount} 条</span><span class="badge blue">OA ${p.oaCount} 条</span><span class="badge green">拉取 ${p.pullNew.length+p.pullUpdate.length}</span><span class="badge amber">推送 ${p.pushNew.length+p.pushUpdate.length}</span><span class="badge blue">配对 ${p.link.length}</span><span class="badge">一致 ${p.inSync}</span>${p.conflicts.length?`<span class="badge red">冲突 ${p.conflicts.length}</span>`:""}</div>`;
+      const table=rows.length?`<div class="table-wrap" style="max-height:380px;overflow:auto"><table class="table"><thead><tr><th style="width:92px">方向</th><th style="width:96px">学生 / 时间</th><th style="min-width:200px">本地记录</th><th style="min-width:200px">OA 记录</th><th style="min-width:160px">说明</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<div class="empty" style="padding:18px">两端谈话记录已一致，没有需要拉取、推送或配对的记录</div>`;
+      return `<div class="card" style="margin-top:12px;background:var(--mint-2)"><div class="card-title"><h3>谈话记录双向同步预览</h3><span class="badge">OA ${escapeHtml(p.oaInfo||"当前学年")}</span></div>${metrics}${table}<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" ${oaUi().busy||!tot.total?"disabled":""} onclick="oaApplyTalks()">${oaUi().busy==="applyTalks"?`同步中…（${oaUi().talkProgress||"请稍候"}）`:`执行同步（写 OA ${tot.push} 条${tot.pull?` · 改本地 ${tot.pull} 条`:""}${tot.link?` · 配对 ${tot.link} 条`:""}）`}</button><small style="color:var(--muted)">删除不同步；本地删除后再次拉取会重新出现。冲突记录已跳过，需人工处理。</small></div></div>`;
+    }
+    function renderOaSync(){
+      const ui=oaUi(),b=oaBridge();
+      const titleBar=`<div class="page-head"><div><div class="eyebrow">${escapeHtml(state.classInfo.name)} · ${escapeHtml(state.classInfo.year)}</div><h2>OA 同步</h2><p>把学校 OA「我的班级」的学生档案与师生谈话记录同步到本工作台；先预览、再确认。OA 账号密码只保存在本机 ScriptCat 脚本存储，不进入工作台数据与备份。</p></div><div class="head-actions"><button class="btn" ${ui.busy?"disabled":""} onclick="oaRefreshStatus()">↻ ${ui.busy==="status"?"检查中…":"检查连接"}</button></div></div>`;
+      if(!b){
+        return titleBar+`<div class="card" style="margin-top:14px"><div class="card-title"><h3>尚未检测到 OA 桥接脚本</h3><span class="badge amber">需要安装</span></div>
+          <p class="module-field-help" style="line-height:1.9;font-size:12px">学校 OA 与本网站不同源，网页自身无法直接读取 OA。请在本机 Edge 的 ScriptCat 扩展中安装并启用用户脚本 <b>ClassMaster OA 同步桥接</b>（文件 <code>ClassMaster-OA同步.user.js</code>，由本机开发交付），然后刷新本页。未安装前，本页不会发起任何网络请求，也不会保存账号密码。</p>
+          <div class="section-label">安装后可用能力</div>
+          <div class="grid three"><div class="info-cell"><small>学生名单</small><strong>OA 我的班级 → 学生管理（单向）</strong></div><div class="info-cell"><small>师生谈话</small><strong>与 OA 师生谈话记录双向同步</strong></div><div class="info-cell"><small>凭据</small><strong>仅存本机 ScriptCat 存储</strong></div></div></div>`+oaSyncScopeCard();
+      }
+      if(!ui.autoTried){ui.autoTried=true;setTimeout(()=>{if(state.page==="oaSync"&&!ui.busy&&!ui.status)oaRefreshStatus(true)},40);}
+      const st=ui.status||{},cfg=ui.cfg||{};
+      const connected=!!st.loggedIn;
+      const statusBadge=ui.busy==="status"?`<span class="badge">检查中…</span>`:connected?`<span class="badge green">已连接 · ${escapeHtml(st.user||"")}</span>`:`<span class="badge amber">未连接</span>`;
+      const acct=escapeHtml(cfg.username||st.username||"");
+      const hasPwd=!!cfg.hasPassword;
+      const sessionNote=connected?`<span style="color:var(--pine)">OA 会话有效${st.className?` · 我的班级：${escapeHtml(st.className)}${st.teacher?`（班主任：${escapeHtml(st.teacher)}）`:""}`:""}${st.studentCount?` · 学生 ${st.studentCount} 人`:""}</span>`:`<span style="color:var(--amber)">${escapeHtml(st.reason||"尚未连接 OA")}</span>`;
+      const msgLine=ui.err?`<p style="color:var(--red);font-size:12px;line-height:1.8;margin:8px 0 0">${escapeHtml(ui.err)}</p>`:ui.msg?`<p style="color:var(--pine);font-size:12px;line-height:1.8;margin:8px 0 0">${escapeHtml(ui.msg)}</p>`:"";
+      const settingsCard=`<div class="card" style="margin-top:14px"><div class="card-title"><h3>1 · OA 账号与连接</h3>${statusBadge}</div>
+        <div class="form-grid">
+          <div class="form-group"><label>OA 账号</label><input class="input" id="oaAcct" value="${acct}" placeholder="学校 OA 登录账号（如工号或姓名）" autocomplete="off"></div>
+          <div class="form-group"><label>OA 密码</label><input class="input" id="oaPass" type="password" value="" placeholder="${hasPwd?"已保存在本机 ScriptCat，留空表示不修改":"仅保存在本机 ScriptCat 存储"}" autocomplete="new-password"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+          <button class="btn primary" ${ui.busy?"disabled":""} onclick="oaSaveSettings()">${ui.busy==="save"?"保存并验证中…":"保存并验证连接"}</button>
+          <button class="btn" ${ui.busy||!hasPwd?"disabled":""} onclick="oaLoginNow()">${ui.busy==="login"?"登录中…":"重新登录 OA"}</button>
+          <button class="btn danger" ${ui.busy?"disabled":""} onclick="oaClearSettings()">清除凭据</button>
+          <span style="font-size:11px;color:var(--muted)">${sessionNote}</span>
+        </div>
+        <p class="module-field-help" style="margin:10px 0 0;line-height:1.8">凭据状态：${hasPwd?"已保存账号与密码（密文框不可回显）":"未保存密码（仍可使用 Edge 中已登录的 OA 会话）"}。账号密码仅写入本机 ScriptCat 扩展存储，不随工作台备份导出；请勿在公用电脑保存。</p>
+        ${msgLine}
+      </div>`;
+      const s=ui.students;
+      const studentsCard=`<div class="card" style="margin-top:14px"><div class="card-title"><h3>2 · 学生名单同步 <span style="font-weight:400;color:var(--muted);font-size:12px">OA 我的班级 → 工作台学生管理（单向）</span></h3><span class="badge ${s?"green":""}">${s?`已读取 ${escapeHtml(s.className||"OA 班级")} · ${(s.students||[]).length} 人`:"未读取"}</span></div>
+        <p class="module-field-help" style="line-height:1.8;margin:0 0 8px">读取 OA「我的班级」名单与每位学生的档案页，映射姓名、性别、出生日期、家长姓名与电话、家庭住址、学号，按 OA 档案编号建档、同名学生自动匹配。不会改动学生成绩、积分、座位、评语等其它数据。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select class="select" style="width:auto" onchange="oaSetStudentMode(this.value)" ${ui.busy?"disabled":""}><option value="fill" ${ui.studentMode==="fill"?"selected":""}>仅补充本地空白字段（推荐）</option><option value="overwrite" ${ui.studentMode==="overwrite"?"selected":""}>以 OA 覆盖已映射字段</option><option value="none" ${ui.studentMode==="none"?"selected":""}>只新增学生，不改已有档案</option></select>
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--red)"><input type="checkbox" ${ui.prune?"checked":""} onchange="oaSetPrune(this.checked)" ${ui.busy?"disabled":""}> 移除不在 OA 名单中的本地学生</label>
+          <button class="btn primary" ${ui.busy?"disabled":""} onclick="oaFetchStudents()">${ui.busy==="students"?"正在读取 OA 名单与档案…（首次约 10–20 秒）":"读取 OA 名单并预览"}</button>
+          ${s?`<button class="btn" ${ui.busy?"disabled":""} onclick="oaFetchStudents(true)">↻ 忽略缓存重新读取</button>`:""}
+        </div>
+        ${oaRenderStudentPreview(ui.studentPreview)}
+      </div>`;
+      const t=ui.talks;
+      const talksCard=`<div class="card" style="margin-top:14px"><div class="card-title"><h3>3 · 师生谈话记录同步 <span style="font-weight:400;color:var(--muted);font-size:12px">OA 师生谈话记录 ⇄ 工作留痕 › 谈话记录（双向）</span></h3><span class="badge ${t?"green":""}">${t?`已读取 OA ${t.count} 条`:"未读取"}</span></div>
+        <p class="module-field-help" style="line-height:1.8;margin:0 0 8px">以「学生姓名 + 日期 + 标题/内容」对照两端。本地新增的谈话记录会推送为 OA 记录（标题写入 OA 自定义主题、正文写入谈话内容、按关键词归类 OA 主题）；OA 新增或修改的记录会拉取到本地「工作留痕 › 谈话记录」。两端同时修改的同一条记录标为冲突并跳过。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px"><input type="checkbox" ${ui.includeFollow?"checked":""} onchange="oaSetIncludeFollow(this.checked)" ${ui.busy?"disabled":""}> 同时同步「临界生跟进」生成的谈话记录</label>
+          <button class="btn primary" ${ui.busy?"disabled":""} onclick="oaFetchTalks()">${ui.busy==="talks"?"正在读取 OA 谈话记录…":"读取 OA 谈话记录并预览"}</button>
+          ${t?`<button class="btn" ${ui.busy?"disabled":""} onclick="oaFetchTalks()">↻ 重新预览</button>`:""}
+        </div>
+        ${oaRenderTalkPreview(ui.talkPreview)}
+      </div>`;
+      return titleBar+settingsCard+studentsCard+talksCard+oaSyncScopeCard();
+    }
+    function oaSyncScopeCard(){
+      return `<div class="card" style="margin-top:14px"><div class="card-title"><h3>同步范围说明</h3><small>按当前版本实测的 OA 页面评估</small></div>
+        <div class="grid two">
+          <div><div class="section-label">已接入</div><div class="list">
+            <div class="list-row"><div class="grow"><strong>我的班级 · 学生档案</strong><small>OA → 工作台单向；名单来自「我的班级」，明细逐人读取学生档案页</small></div><span class="badge green">已实现</span></div>
+            <div class="list-row"><div class="grow"><strong>师生谈话记录</strong><small>双向；含新增、更新与自动配对，冲突跳过；删除不传播</small></div><span class="badge green">已实现</span></div>
+          </div></div>
+          <div><div class="section-label">暂未接入（本轮未改动，按需可扩展）</div><div class="list">
+            <div class="list-row"><div class="grow"><strong>学生违纪 / 行为规范 / 卫生检查</strong><small>OA 另有入口（/lhgl/），结构与字段尚未探查</small></div><span class="badge">待评估</span></div>
+            <div class="list-row"><div class="grow"><strong>学生成长评价 / 阅读规划 / 请假</strong><small>独立子系统或含审批流，凭据与会话需单独验证</small></div><span class="badge">待评估</span></div>
+          </div></div>
+        </div></div>`;
+    }
+    async function oaRefreshStatus(silent){
+      const ui=oaUi(),b=oaBridge();if(!b||ui.busy)return;
+      ui.busy="status";ui.err="";if(!silent)renderPage();
+      try{const [st,cfg]=await Promise.all([b.status(),b.getConfig()]);ui.status=st||null;ui.cfg=cfg||null;}
+      catch(e){ui.status=null;if(!silent)ui.err="检查连接失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="oaSync")renderPage();}
+    }
+    async function oaSaveSettings(){
+      const ui=oaUi(),b=oaBridge();if(!b||ui.busy)return;
+      const acct=oaEl("oaAcct")?oaEl("oaAcct").value.trim():"";
+      const pwd=oaEl("oaPass")?oaEl("oaPass").value:"";
+      if(!acct)return toast("请填写 OA 账号");
+      ui.busy="save";ui.err="";ui.msg="";renderPage();
+      try{
+        ui.cfg=await b.saveConfig({username:acct,password:pwd||undefined});
+        if(pwd){
+          try{ui.status=await b.login({force:true});ui.msg="账号已保存，OA 登录成功";}
+          catch(e){ui.status=await b.status().catch(()=>null);ui.err="账号已保存，但登录验证未通过："+(e&&e.message||e);}
+        }else{ui.status=await b.status().catch(()=>null);ui.msg="账号已保存";}
+      }catch(e){ui.err="保存失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="oaSync")renderPage();}
+    }
+    async function oaLoginNow(){
+      const ui=oaUi(),b=oaBridge();if(!b||ui.busy)return;
+      ui.busy="login";ui.err="";ui.msg="";renderPage();
+      try{ui.status=await b.login({force:true});ui.msg="OA 登录成功";}
+      catch(e){ui.err="OA 登录失败："+(e&&e.message||e);ui.status=await b.status().catch(()=>ui.status);}
+      finally{ui.busy="";if(state.page==="oaSync")renderPage();}
+    }
+    async function oaClearSettings(){
+      const ui=oaUi(),b=oaBridge();if(!b||ui.busy)return;
+      if(!confirm("确定清除本机保存的 OA 账号与密码吗？清除后仍可使用 Edge 中已登录的 OA 会话。"))return;
+      ui.busy="save";ui.err="";ui.msg="";renderPage();
+      try{await b.clearConfig();ui.cfg=await b.getConfig().catch(()=>null);ui.status=await b.status().catch(()=>null);ui.msg="已清除本机保存的 OA 凭据";}
+      catch(e){ui.err="清除失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="oaSync")renderPage();}
+    }
+    async function oaFetchStudents(refresh){
+      const ui=oaUi(),b=oaBridge();if(!b||ui.busy)return;
+      ui.busy="students";ui.err="";ui.msg="";ui.students=null;ui.studentPreview=null;renderPage();
+      try{
+        const r=await b.fetchStudents(refresh===true?{refresh:true}:{});
+        if(!r||!r.ok)throw new Error((r&&r.error)||"读取失败");
+        ui.students=r;ui.studentPreview=oaBuildStudentPlan(r,ui.studentMode,ui.prune);
+        ui.msg="已读取 OA 班级「"+(r.className||"")+"」共 "+((r.students||[]).length)+" 人"+(r.cached?`（${r.cached} 人来自本地缓存）`:"");
+        ui.status=Object.assign({},ui.status||{},{loggedIn:true,className:r.className||(ui.status||{}).className,teacher:r.teacher||(ui.status||{}).teacher});
+      }catch(e){ui.err="读取 OA 学生名单失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="oaSync")renderPage();}
+    }
+    function oaSetStudentMode(v){const ui=oaUi();ui.studentMode=v;if(ui.students)ui.studentPreview=oaBuildStudentPlan(ui.students,ui.studentMode,ui.prune);renderPage();}
+    function oaSetPrune(checked){const ui=oaUi();ui.prune=!!checked;if(ui.students)ui.studentPreview=oaBuildStudentPlan(ui.students,ui.studentMode,ui.prune);renderPage();}
+    function oaApplyStudents(){
+      const ui=oaUi(),p=ui.studentPreview;if(!p||ui.busy)return;
+      if(!p.newCount&&!p.updateCount&&!p.pruneIds.length)return toast("没有需要写入的学生变更");
+      if(state.studentLock&&p.newCount>0)return toast("学生名单已锁定，请先在学生管理解除锁定再同步新增学生");
+      if(p.pruneIds.length&&!confirm(`将移除 ${p.pruneIds.length} 名不在 OA 名单中的本地学生及其关联数据（座位、成绩、评语、积分等），确定继续吗？`))return;
+      ui.busy="applyStudents";renderPage();
+      try{
+        p.pruneIds.forEach(id=>removeStudentCascade(id));
+        p.newStudents.forEach(s=>{if(!state.students.some(x=>x.id===s.id))state.students.push(s);});
+        p.updates.forEach(u=>{const s=state.students.find(x=>x.id===u.id);if(s)Object.assign(s,u.fields);});
+        save();
+        const summary=`学生同步完成：新增 ${p.newCount} 人，更新 ${p.updateCount} 人${p.pruneIds.length?`，移除 ${p.pruneIds.length} 人`:""}`;
+        ui.studentPreview=null;ui.students=null;ui.msg=summary;
+        renderNav();
+        toast(summary);
+      }catch(e){ui.err="学生同步写入失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="oaSync")renderPage();}
+    }
+    async function oaFetchTalks(){
+      const ui=oaUi(),b=oaBridge();if(!b||ui.busy)return;
+      ui.busy="talks";ui.err="";ui.msg="";ui.talks=null;ui.talkPreview=null;renderPage();
+      try{
+        const r=await b.fetchTalks({});
+        if(!r||!r.ok)throw new Error((r&&r.error)||"读取失败");
+        ui.talks=r;ui.talkPreview=oaBuildTalkPlan(state.footprints||[],r.records||[],{includeFollow:ui.includeFollow});
+        ui.talkPreview.oaInfo=((r.xnyear||"")+" "+(r.xq==="x"?"下学期":"上学期")).trim()+(r.className?" · "+r.className:"");
+        ui.msg="已读取 OA 谈话记录 "+((r.records||[]).length)+" 条（OA 共 "+r.total+" 条）";
+      }catch(e){ui.err="读取 OA 谈话记录失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="oaSync")renderPage();}
+    }
+    function oaSetIncludeFollow(checked){const ui=oaUi();ui.includeFollow=!!checked;if(ui.talks&&ui.talkPreview){const r=ui.talks;ui.talkPreview=oaBuildTalkPlan(state.footprints||[],r.records||[],{includeFollow:ui.includeFollow});ui.talkPreview.oaInfo=((r.xnyear||"")+" "+(r.xq==="x"?"下学期":"上学期")).trim()+(r.className?" · "+r.className:"");}renderPage();}
+    async function oaApplyTalks(){
+      const ui=oaUi(),b=oaBridge(),p=ui.talkPreview;if(!b||!p||ui.busy)return;
+      const tot=oaPlanTotal(p);if(!tot.total)return toast("没有需要同步的谈话记录");
+      if(tot.push&&!confirm(`将向学校 OA 写入 ${tot.push} 条谈话记录（新增 ${p.pushNew.length} 条、更新 ${p.pushUpdate.length} 条），确定继续吗？`))return;
+      if(!Array.isArray(state.footprints))state.footprints=[];
+      ui.busy="applyTalks";ui.err="";ui.msg="";ui.talkProgress="";renderPage();
+      const res={pushed:0,updated:0,pulled:0,adapted:0,failed:[]};
+      const totalSteps=tot.total;let done=0;
+      const tick=label=>{done++;ui.talkProgress=`${done}/${totalSteps} ${label}`;const btn=document.querySelector('[onclick="oaApplyTalks()"]');if(btn)btn.textContent=`同步中…（${ui.talkProgress}）`;};
+      try{
+        for(const item of p.pushNew){
+          try{
+            const r=await b.pushTalk(item.payload);
+            if(!r||!r.ok)throw new Error((r&&r.error)||"OA 未返回成功");
+            oaBindLocalToOa(item.rec,item.snapshot,r.talkId);res.pushed++;
+          }catch(e){res.failed.push(`推送「${item.rec.student} ${item.rec.date}」失败：${e&&e.message||e}`);}
+          tick("推送新记录");
+        }
+        for(const item of p.pushUpdate){
+          try{
+            const r=await b.updateTalk(Object.assign({talkId:item.oa.talkId},item.payload));
+            if(!r||!r.ok)throw new Error((r&&r.error)||"OA 未返回成功");
+            oaBindLocalToOa(item.rec,item.snapshot,item.oa.talkId);res.updated++;
+          }catch(e){res.failed.push(`更新 OA #${item.oa.talkId}「${item.rec.student}」失败：${e&&e.message||e}`);}
+          tick("更新 OA 记录");
+        }
+        for(const item of p.pullNew){
+          let rec=state.footprints.find(x=>String(x.id)==="fp-oa-"+String(item.oa.talkId));
+          if(!rec){rec={id:"fp-oa-"+String(item.oa.talkId),attachments:[]};state.footprints.unshift(rec);}
+          oaBindLocalToOa(rec,item.snapshot,item.oa.talkId,{setFields:true});res.pulled++;
+          tick("拉取到本地");
+        }
+        for(const item of p.pullUpdate){
+          oaBindLocalToOa(item.rec,item.snapshot,item.oa.talkId,{setFields:true});res.pulled++;
+          tick("更新本地记录");
+        }
+        for(const item of p.link){
+          oaBindLocalToOa(item.rec,item.snapshot,item.oa.talkId,{setFields:false});res.adapted++;
+          tick("建立配对");
+        }
+        save();
+      }catch(e){res.failed.push("同步中断："+(e&&e.message||e));}
+      finally{
+        ui.busy="";ui.talkProgress="";ui.talkPreview=null;ui.talks=null;
+        const summary=`谈话同步：推送 ${res.pushed} 条，更新 OA ${res.updated} 条，拉取/更新本地 ${res.pulled} 条，配对 ${res.adapted} 条${res.failed.length?`，失败 ${res.failed.length} 条`:""}`;
+        ui.lastResult={summary,failed:res.failed.slice(),at:new Date().toLocaleString("zh-CN")};
+        ui.msg=summary;if(res.failed.length)ui.err=res.failed.join("；");
+        if(state.page==="oaSync")renderPage();
+        toast(summary);
+      }
+    }
+    window.addEventListener("classmaster-oa-bridge-ready",()=>{if(state.page==="oaSync")renderPage()});
+
     init();
   </script>
 
