@@ -6024,7 +6024,7 @@ function seatIndexOf(index, cols) {
 
    3) Key 默认只在内存，可选口令加密后持久化；永不进入 state / 备份导出。
 
-   4) 只读工具默认开放，写操作在后续阶段以草案制接入。
+   4) 只读工具默认开放；写入工具需开启「允许 AI 写入工作台」，且每次写入前弹窗确认（显示还原后的真实参数），取消不写入。
 
    ============================================================ */
 
@@ -6160,6 +6160,8 @@ function aiDefaultSettings() {
 
     allowWrite: false,
 
+    writeEnabled: true,
+
     rememberKey: false,
 
     showReasoning: true,
@@ -6293,7 +6295,10 @@ function aiUnmaskText(text) {
   if (!aiMask) return String(text === null || text === undefined ? "" : text);
   let out = String(text || "");
   [...aiMask.back.entries()].sort((a, b) => b[0].length - a[0].length)
-    .forEach(([code, value]) => { out = out.split(code).join(value); });
+    .forEach(([code, value]) => {
+      const esc = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out.replace(new RegExp("(^|[^A-Za-z0-9])" + esc + "(?![A-Za-z0-9])", "g"), (m, prefix) => prefix + value);
+    });
   return out;
 }
 
@@ -6341,7 +6346,7 @@ function aiScanSensitive(text) {
   return hits;
 }
 
-/* ---------- 工具（P1 只读） ---------- */
+/* ---------- 工具（只读 + 写入） ---------- */
 
 function aiToolStudents() { return state.students || []; }
 
@@ -6388,6 +6393,98 @@ function aiExamSummary() {
 
 }
 
+/* ---------- 工具（只读 + 写入）：通用辅助 ---------- */
+
+function aiToday() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+function aiDefaultMeet() {
+  const d = new Date(Date.now() + 86400000), p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " 12:40";
+}
+
+function aiTrim(value, max) {
+  return String(value == null ? "" : value).trim().slice(0, max || 4000);
+}
+
+function aiShortText(value, max) {
+  const text = aiTrim(value, 4000).replace(/\s+/g, " ");
+  const lim = max || 60;
+  return text.length > lim ? text.slice(0, lim) + "…" : text;
+}
+
+function aiClassStudentCode(student) {
+  const list = aiToolStudents();
+  const index = list.findIndex(item => item.id === (student && student.id));
+  return index >= 0 ? "S" + String(index + 1).padStart(2, "0") : "";
+}
+
+function aiResolveStudent(value, label, allowAll) {
+  const raw = aiTrim(value, 80);
+  const what = label || "学生";
+  if (!raw) return { error: "缺少" + what };
+  if (allowAll && (raw === "全班" || raw === "__all__")) return { all: true, name: "全班" };
+  if (allowAll && raw === "全寝室") return { all: true, name: "全寝室" };
+  const list = aiToolStudents();
+  let hit = null;
+  const m = /^S(\d{1,3})$/i.exec(raw);
+  if (m) {
+    const index = Number(m[1]) - 1;
+    if (index >= 0 && index < list.length) hit = list[index];
+  }
+  if (!hit) hit = list.find(s => s.name === raw || (s.studentNo && String(s.studentNo) === raw) || (s.examNo && String(s.examNo) === raw));
+  if (!hit) {
+    const hits = list.filter(s => String(s.name || "").includes(raw));
+    if (hits.length === 1) hit = hits[0];
+    else if (hits.length > 1) return { error: what + "匹配到多名学生（" + hits.slice(0, 6).map(aiClassStudentCode).join("、") + "），请改用 S 编码" };
+  }
+  if (!hit) return { error: "未找到" + what + "：" + raw };
+  return { student: hit, code: aiClassStudentCode(hit), name: hit.name };
+}
+
+function aiNormalizeDate(value, fallback) {
+  const text = aiTrim(value, 30);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const m = /^(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})/.exec(text);
+  if (m) return m[1] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[3]).padStart(2, "0");
+  return fallback;
+}
+
+function aiNormalizeMeet(value, fallback) {
+  const text = aiTrim(value, 40).replace("T", " ");
+  const m = /^(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}):(\d{2}))?/.exec(text);
+  if (!m) return fallback || aiDefaultMeet();
+  return m[1] + " " + (m[2] ? String(m[2]).padStart(2, "0") + ":" + m[3] : "12:40");
+}
+
+function aiNextNumericId(base, index, list) {
+  let id = Number(base) + Number(index || 0);
+  while ((list || []).some(item => String(item.id) === String(id))) id++;
+  return id;
+}
+
+function aiNewStringId(prefix, index) {
+  return prefix + Date.now().toString(36) + "-" + (index || 0) + "-" + Math.random().toString(36).slice(2, 6);
+}
+
+function aiToolPreview(title, lines, max) {
+  const arr = (lines || []).filter(Boolean);
+  const lim = max || 16;
+  return [title].concat(arr.slice(0, lim)).concat(arr.length > lim ? ["……还有 " + (arr.length - lim) + " 条未显示"] : []).join("\n");
+}
+
+function aiWriteConfirmText(tool, realArgs) {
+  let body = "";
+  try { body = tool.preview ? String(tool.preview(realArgs)) : JSON.stringify(realArgs, null, 2); }
+  catch (e) { body = JSON.stringify(realArgs, null, 2); }
+  if (body.length > 4000) body = body.slice(0, 4000) + "\n…（预览已截断）";
+  const label = (typeof aiToolLabel === "function" ? aiToolLabel(tool.name) + "（" + tool.name + "）" : tool.name);
+  return "AI 请求写入工作台数据（已将编码还原为真实值）\n工具：" + label + "\n\n" + body + "\n\n确认写入？写入后可用 Ctrl+Z 撤销。";
+}
+
+
 const AI_TOOLS = [
 
   {
@@ -6404,7 +6501,7 @@ const AI_TOOLS = [
 
       lastExam: aiExamSummary(), todos: (state.todos || []).filter(t => !t.done).length,
 
-      modules: (state.customPages || []).map(page => page.name)
+      modules: (state.customPages || []).map(page => ({ id: page.id, label: page.label }))
 
     })
 
@@ -6492,15 +6589,17 @@ const AI_TOOLS = [
 
     name: "examStats", scope: "aggregate",
 
-    description: "获取本次考试概况与榜单：参考人数、平均总分/最高/最低总分，按班级排名从高到低的前 N 名学生（编码、姓名、总分、班排、年级排名、均分），以及各科班均、最高、最低、及格率。问“前几名是谁/最高分/排名”等直接调用本工具（一次给全榜），不要逐个调用 studentProfile。",
+    description: "获取考试概况与榜单（默认当前考试，可用 examId 指定，先 listExams 获取）：参考人数、平均总分/最高/最低总分，按班级排名从高到低的前 N 名学生（编码、姓名、总分、班排、年级排名、均分），以及各科班均、最高、最低、及格率。问“前几名是谁/最高分/排名”等直接调用本工具（一次给全榜），不要逐个调用 studentProfile。",
 
-    parameters: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 30, description: "返回前多少名学生，默认 10，最多 30" } }, required: [] },
+    parameters: { type: "object", properties: { examId: { type: "string", description: "考试 id 或名称（可选，默认当前考试）" }, limit: { type: "integer", minimum: 1, maximum: 30, description: "返回前多少名学生，默认 10，最多 30" } }, required: [] },
 
     run: args => {
 
-      const exam = currentExam();
+      const wanted = args && args.examId ? String(args.examId).trim() : "";
 
-      if (!exam) return { error: "当前没有考试" };
+      const exam = wanted ? ((state.exams || []).find(e => String(e.id) === wanted || e.name === wanted || String(e.name || "").includes(wanted)) || null) : currentExam();
+
+      if (!exam) return { error: wanted ? "未找到考试：" + wanted + "（可用 listExams 查看）" : "当前没有考试" };
 
       const analysis = analyzeExam(exam);
 
@@ -6540,7 +6639,7 @@ const AI_TOOLS = [
 
       return {
 
-        exam: exam.name, date: exam.date || "",
+        examId: exam.id, exam: exam.name, date: exam.date || "",
 
         studentCount: analysis.students.length,
 
@@ -6586,6 +6685,810 @@ const AI_TOOLS = [
 
     }
 
+  },
+
+{
+    name: "listStudents", scope: "individual",
+    description: "列出当前班级学生名单（可按关键词、学习小组、宿舍筛选），返回 S 编码、姓名、性别、学号、考号、小组、宿舍床位、职务、德育积分、出勤率、是否有证件照。批量写入前用它确认学生 S 编码。",
+    parameters: { type: "object", properties: { keyword: { type: "string", description: "姓名/学号/考号/职务关键词" }, group: { type: "string", description: "学习小组名称，精确匹配" }, dorm: { type: "string", description: "宿舍房间，精确匹配" }, limit: { type: "integer", minimum: 1, maximum: 200, description: "默认 200" } }, required: [] },
+    run: args => {
+      args = args || {};
+      const kw = aiTrim(args.keyword, 60), group = aiTrim(args.group, 40), dorm = aiTrim(args.dorm, 40);
+      const limit = Math.max(1, Math.min(200, Math.floor(Number(args.limit) || 200)));
+      const rows = aiToolStudents().map((s, i) => ({
+        code: "S" + String(i + 1).padStart(2, "0"), name: s.name, gender: s.gender || "",
+        studentNo: s.studentNo || "", examNo: s.examNo || "", group: s.group || "", dorm: s.dorm || "",
+        bed: s.bed ?? "", role: s.role || "", points: s.points ?? null, attendance: s.attendance ?? null,
+        oaId: s.oaId || "", hasPhoto: !!s.photo
+      })).filter(r => (!kw || [r.name, r.studentNo, r.examNo, r.code, r.role].some(v => String(v).includes(kw))) && (!group || r.group === group) && (!dorm || r.dorm === dorm));
+      return { total: rows.length, students: rows.slice(0, limit), truncated: rows.length > limit };
+    }
+  },
+  {
+    name: "studentRecord", scope: "individual",
+    description: "读取单个学生的完整档案与关联记录：基础档案字段（敏感项自动脱敏）、最近三次考试、座位、已保存评语、最近工作留痕、积分记录、临界生跟进。参数用 S 编码。",
+    parameters: { type: "object", properties: { student: { type: "string", description: "学生 S 编码，如 S03" } }, required: ["student"] },
+    run: args => {
+      const r = aiResolveStudent(args && args.student, "学生");
+      if (r.error) return r;
+      const s = r.student;
+      const exams = (state.exams || []).map(exam => {
+        const meta = (exam.studentMeta || {})[s.id];
+        return meta ? { examId: exam.id, exam: exam.name, date: exam.date || "", total: meta.total, classRank: meta.classRank, gradeRank: meta.gradeRank } : null;
+      }).filter(Boolean).slice(-3);
+      const comments = (state.comments || []).filter(c => c.studentId === s.id).map(c => ({ level: c.level || "", activeLevel: c.activeLevel || "", tags: c.tags || [], text: c.text || "", date: c.date || "" }));
+      const recentFootprints = (state.footprints || []).filter(fp => String(fp.student || "") === String(s.name)).slice(0, 5).map(fp => ({ id: fp.id, type: fp.type, date: fp.date, title: fp.title, detail: aiTrim(fp.detail, 300), followId: fp.followId || "", oaTalkId: fp.oaTalkId || "" }));
+      const pointsRecent = (state.pointsRecords || []).filter(x => x.student === s.name).slice(-5).map(x => ({ id: x.id, date: x.date, type: x.type, item: x.item, score: x.score }));
+      const followUps = (state.followUps || []).filter(x => x.studentId === s.id).map(x => ({ id: x.id, meetAt: x.meetAt || x.date || "", reason: x.reason || "", subject: x.subject || "", issue: x.issue || "", action: x.action || "", status: x.status || "todo", result: x.result || "" }));
+      return {
+        student: {
+          code: r.code, name: s.name, gender: s.gender || "", birthday: s.birthday || "", studentNo: s.studentNo || "", examNo: s.examNo || "",
+          oaId: s.oaId || "", oaClass: s.oaClass || "", role: s.role || "", group: s.group || "", dorm: s.dorm || "", bed: s.bed ?? "",
+          points: s.points ?? 0, attendance: s.attendance ?? null, special: s.special || "", guardian: s.guardian || "", phone: s.phone || "",
+          secondaryGuardian: s.secondaryGuardian || "", secondaryPhone: s.secondaryPhone || "", address: s.address || "", idCard: s.idCard || "",
+          hasPhoto: !!s.photo, extraInfo: s.extraInfo || {}
+        },
+        exams, seat: aiSeatAddress(s.id), comments, recentFootprints, pointsRecent, followUps
+      };
+    }
+  },
+  {
+    name: "readFootprints", scope: "individual",
+    description: "读取当前班级的工作留痕/谈话记录（含正文，便于润色修改）。可按 id、类型、学生（S 编码/姓名/全班）、关键词、日期区间筛选；返回记录 id 供 updateFootprints 使用。",
+    parameters: { type: "object", properties: { id: { type: "string", description: "记录 id（精确读取单条）" }, type: { type: "string", description: "谈话记录/家访记录/违纪处理/其他记录等" }, student: { type: "string", description: "S 编码、姓名或 全班" }, keyword: { type: "string" }, dateFrom: { type: "string", description: "YYYY-MM-DD" }, dateTo: { type: "string", description: "YYYY-MM-DD" }, limit: { type: "integer", minimum: 1, maximum: 30, description: "默认 10 条" } }, required: [] },
+    run: args => {
+      args = args || {};
+      let nameFilter = "";
+      if (args.student) {
+        const r = aiResolveStudent(args.student, "学生", true);
+        if (r.error) return r;
+        nameFilter = r.name;
+      }
+      const from = aiNormalizeDate(args.dateFrom, ""), to = aiNormalizeDate(args.dateTo, "");
+      const kw = aiTrim(args.keyword, 80), typ = aiTrim(args.type, 30), id = aiTrim(args.id, 100);
+      const limit = Math.max(1, Math.min(30, Math.floor(Number(args.limit) || 10)));
+      let list = (state.footprints || []).filter(fp => {
+        if (id) return String(fp.id) === id;
+        if (typ && fp.type !== typ) return false;
+        if (nameFilter && String(fp.student || "") !== nameFilter) return false;
+        if (from && String(fp.date || "") < from) return false;
+        if (to && String(fp.date || "") > to) return false;
+        if (kw && ![fp.title, fp.detail, fp.student, fp.type].some(v => String(v || "").includes(kw))) return false;
+        return true;
+      });
+      if (!id) list = list.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id).localeCompare(String(a.id)));
+      const total = list.length;
+      return {
+        total,
+        records: list.slice(0, id ? 1 : limit).map(fp => {
+          const detail = String(fp.detail || "");
+          return {
+            id: fp.id, type: fp.type, date: fp.date, student: fp.student, title: fp.title,
+            detail: detail.slice(0, 4000), detailTruncated: detail.length > 4000, followId: fp.followId || "", oaTalkId: fp.oaTalkId || "",
+            attachments: (fpAttachments(fp) || []).map(a => a.name)
+          };
+        }),
+        truncated: !id && total > limit
+      };
+    }
+  },
+  {
+    name: "readComments", scope: "individual",
+    description: "读取已保存的学生评语（可按学生、等级、关键词筛选），返回学生 S 编码、等级、标签、评语正文与日期。",
+    parameters: { type: "object", properties: { student: { type: "string", description: "S 编码或姓名（可选）" }, level: { type: "string", description: "优秀/良好/一般（可选）" }, keyword: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 50, description: "默认 20 条" } }, required: [] },
+    run: args => {
+      args = args || {};
+      let sid = "";
+      if (args.student) {
+        const r = aiResolveStudent(args.student, "学生");
+        if (r.error) return r;
+        sid = r.student.id;
+      }
+      const level = aiTrim(args.level, 10), kw = aiTrim(args.keyword, 80);
+      const limit = Math.max(1, Math.min(50, Math.floor(Number(args.limit) || 20)));
+      const rows = (state.comments || []).map(c => {
+        const st = aiToolStudents().find(s => s.id === c.studentId) || {};
+        return { studentCode: aiClassStudentCode(st), student: st.name || "", level: c.level || "", activeLevel: c.activeLevel || "", tags: Array.isArray(c.tags) ? c.tags : [], text: c.text || "", date: c.date || "" };
+      }).filter(r => (!sid || r.studentCode === aiClassStudentCode(aiToolStudents().find(s => s.id === sid))) && (!level || r.level === level) && (!kw || [r.text, (r.tags || []).join(" "), r.student].some(v => String(v || "").includes(kw))));
+      return { total: rows.length, records: rows.slice(0, limit), truncated: rows.length > limit };
+    }
+  },
+  {
+    name: "readTodos", scope: "aggregate",
+    description: "读取待办事项列表（可按状态、优先级、关键词筛选），返回 id、标题、截止时间、优先级、状态、是否提醒与各状态数量。",
+    parameters: { type: "object", properties: { status: { type: "string", enum: ["overdue", "today", "week", "done"] }, priority: { type: "string", enum: ["urgent", "normal", "low"] }, keyword: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 100 } }, required: [] },
+    run: args => {
+      args = args || {};
+      const st = aiTrim(args.status, 10), pr = aiTrim(args.priority, 10), kw = aiTrim(args.keyword, 80);
+      const limit = Math.max(1, Math.min(100, Math.floor(Number(args.limit) || 100)));
+      const all = state.todos || [];
+      const counts = { overdue: 0, today: 0, week: 0, done: 0 };
+      all.forEach(t => { if (counts[t.status] != null) counts[t.status]++; });
+      const rows = all.filter(t => (!st || t.status === st) && (!pr || t.priority === pr) && (!kw || [t.title, t.due].some(v => String(v || "").includes(kw))));
+      return { counts, total: rows.length, items: rows.slice(0, limit).map(t => ({ id: t.id, title: t.title, due: t.due || "", priority: t.priority || "normal", status: t.status || "today", remind: !!t.remind })) };
+    }
+  },
+  {
+    name: "readPoints", scope: "individual",
+    description: "读取德育加扣分记录（可按学生、类型、日期区间筛选），返回记录 id、日期、学生 S 编码、类型、事项、分值、操作人；指定学生时附当前德育积分。",
+    parameters: { type: "object", properties: { student: { type: "string" }, type: { type: "string", description: "加分/扣分" }, dateFrom: { type: "string" }, dateTo: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 100, description: "默认 30" } }, required: [] },
+    run: args => {
+      args = args || {};
+      let nameFilter = "", stu = null;
+      if (args.student) {
+        const r = aiResolveStudent(args.student, "学生");
+        if (r.error) return r;
+        stu = r.student; nameFilter = stu.name;
+      }
+      const typ = aiTrim(args.type, 10), from = aiNormalizeDate(args.dateFrom, ""), to = aiNormalizeDate(args.dateTo, "");
+      const limit = Math.max(1, Math.min(100, Math.floor(Number(args.limit) || 30)));
+      const rows = (state.pointsRecords || []).filter(r => (!nameFilter || r.student === nameFilter) && (!typ || r.type === typ) && (!from || String(r.date || "") >= from) && (!to || String(r.date || "") <= to))
+        .slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || Number(b.id) - Number(a.id));
+      const totalScore = rows.reduce((sum, r) => sum + (Number(r.score) || 0), 0);
+      const out = {
+        total: rows.length, scoreSum: Math.round(totalScore * 100) / 100,
+        records: rows.slice(0, limit).map(r => { const st = aiToolStudents().find(s => s.name === r.student); return { id: r.id, date: r.date, studentCode: aiClassStudentCode(st), student: r.student, type: r.type, item: r.item, score: r.score, operator: r.operator || "" }; }),
+        truncated: rows.length > limit
+      };
+      if (stu) { out.studentCode = aiClassStudentCode(stu); out.student = stu.name; out.currentPoints = stu.points ?? 0; }
+      return out;
+    }
+  },
+  {
+    name: "readFollowUps", scope: "individual",
+    description: "读取临界生跟进记录（可按学生、状态、关键词筛选），返回跟进 id、学生 S 编码、考试、谈话时间、依据、薄弱学科、问题、措施、状态与回看备注。",
+    parameters: { type: "object", properties: { student: { type: "string" }, status: { type: "string", enum: ["todo", "done"] }, keyword: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 50 } }, required: [] },
+    run: args => {
+      args = args || {};
+      let sid = "";
+      if (args.student) {
+        const r = aiResolveStudent(args.student, "学生");
+        if (r.error) return r;
+        sid = r.student.id;
+      }
+      const st = aiTrim(args.status, 10), kw = aiTrim(args.keyword, 80);
+      const limit = Math.max(1, Math.min(50, Math.floor(Number(args.limit) || 30)));
+      const rows = (state.followUps || []).map(rec => {
+        const stu = aiToolStudents().find(s => s.id === rec.studentId) || {};
+        const exam = (state.exams || []).find(e => e.id === rec.examId) || null;
+        return { id: rec.id, studentCode: aiClassStudentCode(stu), student: stu.name || "", exam: exam ? exam.name : "", meetAt: rec.meetAt || rec.date || "", reason: rec.reason || "", subject: rec.subject || "", issue: rec.issue || "", action: rec.action || "", status: rec.status || "todo", result: rec.result || "" };
+      }).filter(r => (!sid || r.studentCode === aiClassStudentCode(aiToolStudents().find(s => s.id === sid))) && (!st || r.status === st) && (!kw || [r.student, r.issue, r.action, r.result, r.reason, r.subject].some(v => String(v || "").includes(kw))));
+      return { total: rows.length, records: rows.slice(0, limit), truncated: rows.length > limit };
+    }
+  },
+  {
+    name: "readDorms", scope: "individual",
+    description: "读取宿舍概况与扣分记录：可指定宿舍房间；返回每间宿舍容量、入住成员（S 编码/姓名/床位）、最近检查得分、最近扣分记录与检查得分记录。",
+    parameters: { type: "object", properties: { room: { type: "string", description: "宿舍房间（可选，如 A101）" } }, required: [] },
+    run: args => {
+      args = args || {};
+      const room = aiTrim(args.room, 30);
+      let rooms = [];
+      try { rooms = dormRoomOptions() || []; } catch (e) { rooms = []; }
+      if (!rooms.length) rooms = [...new Set(aiToolStudents().map(s => s.dorm).filter(Boolean))];
+      if (room && rooms.length && !rooms.includes(room)) return { error: "未找到宿舍：" + room + "（现有：" + rooms.join("、") + "）" };
+      let cap = null;
+      try { cap = dormCap(); } catch (e) { }
+      const list = (room ? [room] : rooms).map(r => {
+        const members = aiToolStudents().filter(s => s.dorm === r).sort((a, b) => (a.bed || 9) - (b.bed || 9)).map(s => ({ code: aiClassStudentCode(s), name: s.name, bed: s.bed ?? "", gender: s.gender || "" }));
+        let score = null;
+        try { score = latestDormScore(r); } catch (e) { }
+        return { room: r, latestScore: score === undefined ? null : score, members };
+      });
+      const recentRecords = (state.dormRecords || []).filter(x => !room || x.room === room).slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 30).map(x => ({ id: x.id, date: x.date, room: x.room, student: x.student, item: x.item, score: x.score }));
+      const recentScores = (state.dormScores || []).filter(x => !room || x.room === room).slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 15).map(x => ({ date: x.date, room: x.room, score: x.score, note: x.note || x.item || "" }));
+      return { dormCapacity: cap, rooms: list, recentRecords, recentScores };
+    }
+  },
+  {
+    name: "listExams", scope: "aggregate",
+    description: "列出当前班级的全部考试（id、名称、日期、类型、科目、成绩人数、是否当前考试），用于选择 examStats 的 examId 或核对考试历史。",
+    parameters: { type: "object", properties: {}, required: [] },
+    run: () => {
+      const cur = currentExam();
+      return { currentExamId: cur ? cur.id : "", exams: (orderedExams() || []).map(e => ({ id: e.id, name: e.name, date: e.date || "", type: e.type || "", subjects: Array.isArray(e.subjects) ? e.subjects : [], studentCount: Object.keys(e.scores || {}).length, isCurrent: !!cur && e.id === cur.id })) };
+    }
+  },
+  {
+    name: "readSeatMap", scope: "individual",
+    description: "读取当前座位表详情：布局（模式、行列数、名称）、已排座学生及座位地址（第几排第几列）、未排座学生与座位规则数量。",
+    parameters: { type: "object", properties: {}, required: [] },
+    run: () => {
+      const order = state.seatOrder || [], cfg = state.seatConfig || {}, all = aiToolStudents();
+      let rows = 0, cols = 0;
+      try { rows = seatRows(cfg); cols = seatCols(cfg); } catch (e) { }
+      const assigned = [], seen = new Set();
+      order.forEach((id, index) => {
+        if (!id) return;
+        const s = all.find(x => x.id === id);
+        if (!s || seen.has(id)) return;
+        seen.add(id);
+        assigned.push({ seatIndex: index + 1, address: aiSeatAddress(id), code: aiClassStudentCode(s), student: s.name, group: s.group || "", dorm: s.dorm || "" });
+      });
+      const unassigned = all.filter(s => !seen.has(s.id)).map(s => ({ code: aiClassStudentCode(s), student: s.name }));
+      return { layout: { mode: cfg.mode || "", rows, cols, name: cfg.name || "", podium: cfg.podium || "" }, assignedCount: assigned.length, unassignedCount: unassigned.length, rules: (state.seatRules || []).length, assigned, unassigned };
+    }
+  },
+  {
+    name: "readClassConfig", scope: "aggregate",
+    description: "读取当前班级工作台配置：班级基本信息、班级文化、全部班级列表、任课老师、班干部/课代表、学习小组人数、座位配置、宿舍容量、成绩口径与分数线、提醒设置、课表、自定义页面与扩展模块清单。",
+    parameters: { type: "object", properties: {}, required: [] },
+    run: () => {
+      const brief = id => { const s = aiToolStudents().find(x => x.id === id); return s ? { code: aiClassStudentCode(s), name: s.name } : id; };
+      const cadres = {};
+      Object.entries(state.cadres || {}).forEach(([k, v]) => { cadres[k] = Array.isArray(v) ? v.map(brief) : brief(v); });
+      const representatives = {};
+      Object.entries(state.representatives || {}).forEach(([k, v]) => { representatives[k] = Array.isArray(v) ? v.map(brief) : brief(v); });
+      const moduleToolsSummary = [];
+      Object.entries(state.moduleTools || {}).forEach(([pageId, tools]) => (tools || []).forEach(t => moduleToolsSummary.push({ pageId, toolId: t.id, title: t.title, type: t.type, fields: (t.fields || []).map(f => f.label), entries: (t.entries || []).length })));
+      let days = [];
+      try { days = currentScheduleDays(); } catch (e) { days = state.scheduleDays || []; }
+      const culture = Object.assign({}, state.classCulture || {});
+      delete culture.logo;
+      return {
+        className: state.classInfo.name, activeClassId: state.activeClassId, classInfo: state.classInfo, classCulture: culture, classes: state.classes,
+        teachers: state.teachers || [], cadres, representatives, groupConfig: state.groupConfig, seatConfig: state.seatConfig,
+        dormCapacity: state.dormCapacity, gradeConfig: state.gradeConfig, gradeLines: state.gradeLines, reminderSettings: state.reminderSettings,
+        scheduleDays: days, schedule: (state.schedule || []).map(r => ({ id: r.id, label: r.label, kind: r.kind, start: r.start, end: r.end, courses: r.courses || [] })),
+        customPages: state.customPages || [], moduleToolsSummary
+      };
+    }
+  },
+  {
+    name: "readModuleData", scope: "individual",
+    description: "读取扩展模块数据（各页面「扩展当前模块」创建的工具，如班级日志、班费台账、健康信息、阅读打卡等）。不传筛选参数时返回所有模块清单（pageId/toolId/标题/类型/字段/条目数）；传 pageId 或 toolId/toolTitle 时返回该模块字段定义与最近条目。",
+    parameters: { type: "object", properties: { pageId: { type: "string", description: "页面 id，如 footprints / students / custom-xxx（可选）" }, toolId: { type: "string" }, toolTitle: { type: "string" }, keyword: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 100, description: "默认 30 条" } }, required: [] },
+    run: args => {
+      args = args || {};
+      const registry = [];
+      Object.entries(state.moduleTools || {}).forEach(([pageId, list]) => (list || []).forEach(tool => registry.push({ pageId, tool })));
+      const pageId = aiTrim(args.pageId, 60), toolId = aiTrim(args.toolId, 80), toolTitle = aiTrim(args.toolTitle, 80);
+      const limit = Math.max(1, Math.min(100, Math.floor(Number(args.limit) || 30)));
+      const matches = registry.filter(x => (!pageId || x.pageId === pageId) && (!toolId || String(x.tool.id) === toolId) && (!toolTitle || String(x.tool.title) === toolTitle || String(x.tool.title).includes(toolTitle)));
+      if (!pageId && !toolId && !toolTitle) {
+        return { tools: matches.map(x => ({ pageId: x.pageId, toolId: x.tool.id, title: x.tool.title, type: x.tool.type, description: x.tool.description || "", fields: (x.tool.fields || []).map(f => f.label), entries: (x.tool.entries || []).length })) };
+      }
+      if (!matches.length) return { error: "未找到匹配的扩展模块；请不传筛选参数查看所有模块清单（pageId/toolId/标题）" };
+      if (matches.length > 1) return { error: "匹配到多个扩展模块：" + matches.map(x => x.tool.title + "[" + x.pageId + "/" + x.tool.id + "]").join("、") + "，请指定 pageId 或 toolId" };
+      const x = matches[0], tool = x.tool, kw = aiTrim(args.keyword, 80);
+      const fields = tool.fields || [];
+      const entries = (tool.entries || []).map(entry => {
+        const values = {};
+        fields.forEach(f => {
+          let value = entry.values && entry.values[f.id] != null ? entry.values[f.id] : "";
+          if (isStudentModuleField(f) && value) { const st = aiToolStudents().find(s => s.id === value || s.name === value); if (st) value = aiClassStudentCode(st); }
+          values[f.label] = value;
+        });
+        return { entryId: entry.id, createdAt: entry.createdAt || "", done: !!entry.done, values };
+      }).filter(e => !kw || JSON.stringify(e).includes(kw));
+      return { pageId: x.pageId, toolId: tool.id, title: tool.title, type: tool.type, description: tool.description || "", fields: fields.map(f => ({ id: f.id, label: f.label, type: f.type })), totalEntries: entries.length, entries: entries.slice(0, limit) };
+    }
+  },
+  {
+    name: "readCustomCards", scope: "aggregate",
+    description: "读取侧栏自定义页面及其卡片内容（自定义功能下的卡片资料、备忘）。可按 pageId 或 pageLabel 筛选。",
+    parameters: { type: "object", properties: { pageId: { type: "string" }, pageLabel: { type: "string" } }, required: [] },
+    run: args => {
+      args = args || {};
+      const pageId = aiTrim(args.pageId, 60), pageLabel = aiTrim(args.pageLabel, 60);
+      const pages = (state.customPages || []).filter(p => (!pageId || p.id === pageId) && (!pageLabel || String(p.label).includes(pageLabel)));
+      if ((pageId || pageLabel) && !pages.length) return { error: "未找到自定义页面" };
+      return { pages: pages.map(p => ({ pageId: p.id, label: p.label, icon: p.icon || "", desc: p.desc || "", cards: ((state.customCards || {})[p.id] || []).map((c, i) => ({ index: i, title: c.title, content: String(c.content || "").slice(0, 4000), date: c.date || "" })) })) };
+    }
+  },
+  {
+    name: "addFootprints", write: true, scope: "individual",
+    description: "向工作留痕新增记录（支持批量），适合把整理/润色后的谈话记录导入工作台。type 限 谈话记录/家访记录/违纪处理/其他记录（默认谈话记录）；student 用 S 编码、姓名或 全班；date 为 YYYY-MM-DD（默认今天）；title 与 detail 必填。写入前会弹窗确认；导入的谈话记录之后可在「OA 同步」中再推送到学校 OA。",
+    parameters: { type: "object", properties: { records: { type: "array", minItems: 1, maxItems: 30, items: { type: "object", properties: { type: { type: "string", enum: ["谈话记录", "家访记录", "违纪处理", "其他记录"] }, date: { type: "string", description: "YYYY-MM-DD，默认今天" }, student: { type: "string", description: "S 编码、姓名或 全班" }, title: { type: "string" }, detail: { type: "string" } }, required: ["student", "title", "detail"] } } }, required: ["records"] },
+    preview: args => {
+      const records = Array.isArray(args && args.records) ? args.records : [];
+      return aiToolPreview("新增工作留痕 " + records.length + " 条：", records.map((r, i) => (i + 1) + ". [" + (r.type || "谈话记录") + "] " + (r.date || "今天") + " " + (r.student || "?") + "｜" + (r.title || "?") + "：" + aiShortText(r.detail, 60)));
+    },
+    run: args => {
+      const records = args && Array.isArray(args.records) ? args.records : [];
+      if (!records.length) return { error: "records 不能为空" };
+      if (records.length > 30) return { error: "单次最多写入 30 条记录" };
+      const validTypes = ["谈话记录", "家访记录", "违纪处理", "其他记录"];
+      const prepared = [];
+      for (let i = 0; i < records.length; i++) {
+        const r = records[i] || {}, type = aiTrim(r.type, 20) || "谈话记录";
+        if (!validTypes.includes(type)) return { error: "第" + (i + 1) + "条：记录类型必须是 " + validTypes.join(" / ") };
+        const sr = aiResolveStudent(r.student, "学生", true);
+        if (sr.error) return { error: "第" + (i + 1) + "条：" + sr.error };
+        const title = aiTrim(r.title, 120), detail = aiTrim(r.detail, 4000);
+        if (!title) return { error: "第" + (i + 1) + "条：缺少标题 title" };
+        if (!detail) return { error: "第" + (i + 1) + "条：缺少内容 detail" };
+        prepared.push({ type, date: aiNormalizeDate(r.date, aiToday()), student: sr.name, title, detail });
+      }
+      if (!Array.isArray(state.footprints)) state.footprints = [];
+      const added = prepared.map((x, i) => ({ id: aiNewStringId("fp-ai-", i), type: x.type, date: x.date, student: x.student, title: x.title, detail: x.detail, attachments: [] }));
+      state.footprints = added.concat(state.footprints);
+      try { save(); } catch (e) { return { error: "保存失败（可能是本地存储已满）：" + (e && e.message || e) }; }
+      return { ok: true, added: added.length, ids: added.map(x => x.id), items: added.map(x => ({ id: x.id, type: x.type, date: x.date, student: x.student, title: x.title })) };
+    }
+  },
+  {
+    name: "updateFootprints", write: true, scope: "individual",
+    description: "修改已有工作留痕记录（支持批量，按 readFootprints 返回的 id 定位）。可改 type/date/student/title/detail 中任意项；来自临界生跟进的记录（followId）不能在此修改，应使用 saveFollowUps。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { items: { type: "array", minItems: 1, maxItems: 30, items: { type: "object", properties: { id: { type: "string" }, type: { type: "string", enum: ["谈话记录", "家访记录", "违纪处理", "其他记录"] }, date: { type: "string" }, student: { type: "string" }, title: { type: "string" }, detail: { type: "string" } }, required: ["id"] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("修改工作留痕 " + items.length + " 条：", items.map((it, i) => {
+        const parts = [];
+        if (it.type !== undefined) parts.push("类型=" + it.type);
+        if (it.date !== undefined) parts.push("日期=" + it.date);
+        if (it.student !== undefined) parts.push("学生=" + it.student);
+        if (it.title !== undefined) parts.push("标题=" + aiShortText(it.title, 40));
+        if (it.detail !== undefined) parts.push("内容=" + aiShortText(it.detail, 60));
+        return (i + 1) + ". id=" + (it.id || "?") + "：" + (parts.join("；") || "无修改字段");
+      }));
+    },
+    run: args => {
+      const items = args && Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 30) return { error: "单次最多修改 30 条" };
+      const validTypes = ["谈话记录", "家访记录", "违纪处理", "其他记录"];
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {}, id = aiTrim(it.id, 100);
+        const fp = id ? (state.footprints || []).find(x => String(x.id) === id) : null;
+        if (!fp) return { error: "第" + (i + 1) + "条：未找到工作留痕 id=" + (id || "（空）") };
+        if (fp.followId) return { error: "第" + (i + 1) + "条：该记录来自临界生跟进（followId=" + fp.followId + "），请改用 saveFollowUps 修改" };
+        const patch = {};
+        if (it.type !== undefined) { const type = aiTrim(it.type, 20); if (!validTypes.includes(type)) return { error: "第" + (i + 1) + "条：记录类型必须是 " + validTypes.join(" / ") }; patch.type = type; }
+        if (it.date !== undefined) { const date = aiNormalizeDate(it.date, ""); if (!date) return { error: "第" + (i + 1) + "条：日期格式应为 YYYY-MM-DD" }; patch.date = date; }
+        if (it.student !== undefined) { const sr = aiResolveStudent(it.student, "学生", true); if (sr.error) return { error: "第" + (i + 1) + "条：" + sr.error }; patch.student = sr.name; }
+        if (it.title !== undefined) { const title = aiTrim(it.title, 120); if (!title) return { error: "第" + (i + 1) + "条：标题不能为空" }; patch.title = title; }
+        if (it.detail !== undefined) { const detail = aiTrim(it.detail, 4000); if (!detail) return { error: "第" + (i + 1) + "条：内容不能为空" }; patch.detail = detail; }
+        if (!Object.keys(patch).length) return { error: "第" + (i + 1) + "条：未提供任何要修改的字段" };
+        prepared.push({ fp, patch });
+      }
+      prepared.forEach(p => Object.assign(p.fp, p.patch));
+      save();
+      return { ok: true, updated: prepared.length, items: prepared.map(p => ({ id: p.fp.id, type: p.fp.type, date: p.fp.date, student: p.fp.student, title: p.fp.title })) };
+    }
+  },
+  {
+    name: "saveComments", write: true, scope: "individual",
+    description: "新增或更新单个/多个学生的已保存评语（写入「学生评语 › 评语管理」，每个学生保留一条，重复保存会覆盖该生旧评语）。items 每项含 student（S 编码）、text（评语正文，必填）、level（优秀/良好/一般，可选，默认沿用旧评语或优秀）、tags（可选字符串数组）。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { items: { type: "array", minItems: 1, maxItems: 50, items: { type: "object", properties: { student: { type: "string", description: "学生 S 编码" }, text: { type: "string" }, level: { type: "string", enum: ["优秀", "良好", "一般"] }, tags: { type: "array", items: { type: "string" } } }, required: ["student", "text"] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("保存学生评语 " + items.length + " 条（覆盖同学生旧评语）：", items.map((it, i) => (i + 1) + ". " + (it.student || "?") + " [" + (it.level || "沿用/默认") + "]：" + aiShortText(it.text, 80)));
+    },
+    run: args => {
+      const items = args && Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 50) return { error: "单次最多保存 50 条评语" };
+      const levels = ["优秀", "良好", "一般"];
+      if (!Array.isArray(state.comments)) state.comments = [];
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {};
+        const sr = aiResolveStudent(it.student, "学生");
+        if (sr.error) return { error: "第" + (i + 1) + "条：" + sr.error };
+        const text = aiTrim(it.text, 5000);
+        if (!text) return { error: "第" + (i + 1) + "条：缺少评语正文 text" };
+        const level0 = aiTrim(it.level, 10);
+        if (level0 && !levels.includes(level0)) return { error: "第" + (i + 1) + "条：level 只能是 优秀 / 良好 / 一般" };
+        const old = state.comments.find(c => c.studentId === sr.student.id);
+        const level = level0 || (old && old.level) || "优秀";
+        let tags = old && Array.isArray(old.tags) ? old.tags.slice() : [];
+        if (it.tags !== undefined) {
+          if (Array.isArray(it.tags)) tags = it.tags.map(x => aiTrim(x, 30)).filter(Boolean).slice(0, 20);
+          else if (typeof it.tags === "string") tags = it.tags.split(/[、,，\s]+/).map(x => aiTrim(x, 30)).filter(Boolean).slice(0, 20);
+          else return { error: "第" + (i + 1) + "条：tags 应为字符串数组" };
+        }
+        const item = { studentId: sr.student.id, level, activeLevel: level, tags, text, date: new Date().toLocaleDateString("zh-CN") };
+        prepared.push({ item, old, sr, textLength: text.length });
+      }
+      prepared.forEach(p => {
+        if (p.old) Object.assign(p.old, p.item);
+        else state.comments.push(p.item);
+      });
+      save();
+      return { ok: true, saved: prepared.length, items: prepared.map(p => ({ studentCode: p.sr.code, student: p.sr.name, level: p.item.level, replaced: !!p.old, textLength: p.textLength })) };
+    }
+  },
+  {
+    name: "saveTodos", write: true, scope: "aggregate",
+    description: "新增或更新待办事项（支持批量）。新建时 title 必填；更新时提供已有 id，可改 title/due/priority/status/remind 中任意项。due 格式 YYYY-MM-DD HH:mm 或 YYYY-MM-DD；priority 为 urgent/normal/low；status 为 overdue/today/week/done；remind 为布尔值。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { items: { type: "array", minItems: 1, maxItems: 50, items: { type: "object", properties: { id: { description: "更新时提供已有待办 id（数字或字符串，直接用 readTodos 返回的 id）；新建不填" }, title: { type: "string" }, due: { type: "string" }, priority: { type: "string", enum: ["urgent", "normal", "low"] }, status: { type: "string", enum: ["overdue", "today", "week", "done"] }, remind: { type: "boolean" } }, required: [] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("保存待办 " + items.length + " 条：", items.map((it, i) => {
+        const isNew = it.id === undefined || it.id === null || String(it.id).trim() === "";
+        const parts = [];
+        if (it.title !== undefined) parts.push("标题=" + aiShortText(it.title, 40));
+        if (it.due !== undefined) parts.push("截止=" + it.due);
+        if (it.priority !== undefined) parts.push("优先级=" + it.priority);
+        if (it.status !== undefined) parts.push("状态=" + it.status);
+        if (it.remind !== undefined) parts.push("提醒=" + (it.remind ? "是" : "否"));
+        return (i + 1) + ". " + (isNew ? "新增" : "更新 id=" + it.id) + "：" + parts.join("；");
+      }));
+    },
+    run: args => {
+      const items = args && Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 50) return { error: "单次最多保存 50 条待办" };
+      if (!Array.isArray(state.todos)) state.todos = [];
+      const priorities = ["urgent", "normal", "low"], statuses = ["overdue", "today", "week", "done"];
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {};
+        let rec = null;
+        if (it.id !== undefined && it.id !== null && String(it.id).trim() !== "") {
+          rec = state.todos.find(t => String(t.id) === String(it.id).trim());
+          if (!rec) return { error: "第" + (i + 1) + "条：未找到待办 id=" + it.id };
+        }
+        const value = {};
+        if (it.title !== undefined || !rec) { const title = aiTrim(it.title, 120); if (!title) return { error: "第" + (i + 1) + "条：缺少待办标题 title" }; value.title = title; }
+        if (it.due !== undefined) { value.due = aiTrim(it.due, 40).replace("T", " ") || "未设置"; }
+        if (it.priority !== undefined) { const p = aiTrim(it.priority, 10); if (!priorities.includes(p)) return { error: "第" + (i + 1) + "条：priority 只能是 urgent/normal/low" }; value.priority = p; }
+        if (it.status !== undefined) { const st = aiTrim(it.status, 10); if (!statuses.includes(st)) return { error: "第" + (i + 1) + "条：status 只能是 overdue/today/week/done" }; value.status = st; }
+        if (it.remind !== undefined) value.remind = !!it.remind;
+        if (!rec) { if (value.due === undefined) value.due = "未设置"; if (value.priority === undefined) value.priority = "normal"; if (value.status === undefined) value.status = "today"; if (value.remind === undefined) value.remind = false; }
+        else if (!Object.keys(value).length) return { error: "第" + (i + 1) + "条：未提供任何要修改的字段" };
+        prepared.push({ rec, value });
+      }
+      const base = Date.now();
+      let created = 0, updated = 0;
+      const out = [];
+      prepared.forEach((p, i) => {
+        let rec = p.rec;
+        if (rec) { Object.assign(rec, p.value); updated++; }
+        else { rec = Object.assign({ id: aiNextNumericId(base, i, state.todos) }, p.value); state.todos.push(rec); created++; }
+        out.push({ id: rec.id, title: rec.title, due: rec.due || "", priority: rec.priority || "normal", status: rec.status || "today", remind: !!rec.remind });
+      });
+      save();
+      try { renderNav(); } catch (e) { }
+      return { ok: true, created, updated, items: out };
+    }
+  },
+  {
+    name: "saveFollowUps", write: true, scope: "individual",
+    description: "新增或更新临界生跟进记录（支持批量；新建 student/issue 必填）。可设 examId 或 exam（默认当前基础考试）、meetAt（YYYY-MM-DD HH:mm，默认明天 12:40）、reason（特控临界/本科临界/波动最大/单次下滑较大/连续两次下滑/单科短板/其他，默认其他）、subject、issue（谈什么）、action（下一步）、status（todo 待谈 / done 已谈）、result（回看备注）。保存后自动同步到工作留痕的谈话记录。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { items: { type: "array", minItems: 1, maxItems: 20, items: { type: "object", properties: { id: { type: "string", description: "更新时提供已有跟进 id；新建不填" }, student: { type: "string", description: "S 编码或姓名（新建必填）" }, examId: { type: "string" }, exam: { type: "string", description: "考试名称关键词（与 examId 二选一）" }, meetAt: { type: "string" }, reason: { type: "string" }, subject: { type: "string" }, issue: { type: "string" }, action: { type: "string" }, status: { type: "string", enum: ["todo", "done"] }, result: { type: "string" } }, required: [] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("保存临界生跟进 " + items.length + " 条（自动同步到工作留痕）：", items.map((it, i) => {
+        const isNew = !it.id;
+        const parts = [];
+        if (it.student !== undefined) parts.push("学生=" + it.student);
+        if (it.meetAt !== undefined) parts.push("时间=" + it.meetAt);
+        if (it.reason !== undefined) parts.push("依据=" + it.reason);
+        if (it.subject !== undefined) parts.push("学科=" + (it.subject || "未指定"));
+        if (it.issue !== undefined) parts.push("谈什么=" + aiShortText(it.issue, 50));
+        if (it.action !== undefined) parts.push("下一步=" + aiShortText(it.action, 40));
+        if (it.status !== undefined) parts.push("状态=" + it.status);
+        if (it.result !== undefined) parts.push("回看=" + aiShortText(it.result, 30));
+        return (i + 1) + ". " + (isNew ? "新增" : "更新 id=" + it.id) + "：" + (parts.join("；") || "无修改字段");
+      }));
+    },
+    run: args => {
+      const items = args && Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 20) return { error: "单次最多保存 20 条跟进" };
+      if (!Array.isArray(state.followUps)) state.followUps = [];
+      const exams = state.exams || [];
+      const reasonList = ["特控临界", "本科临界", "波动最大", "单次下滑较大", "连续两次下滑", "单科短板", "其他"];
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {};
+        let rec = null;
+        if (it.id !== undefined && it.id !== null && String(it.id).trim() !== "") {
+          rec = state.followUps.find(x => String(x.id) === String(it.id).trim());
+          if (!rec) return { error: "第" + (i + 1) + "条：未找到跟进记录 id=" + it.id };
+        }
+        let studentId = rec ? rec.studentId : "";
+        if (it.student !== undefined || !rec) { const sr = aiResolveStudent(it.student, "学生"); if (sr.error) return { error: "第" + (i + 1) + "条：" + sr.error }; studentId = sr.student.id; }
+        let examId = rec ? rec.examId : "";
+        if (it.examId !== undefined || it.exam !== undefined || !rec) {
+          const key = aiTrim(it.examId !== undefined ? it.examId : it.exam, 80);
+          let exam = null;
+          if (key) {
+            exam = exams.find(e => String(e.id) === key || e.name === key || String(e.name).includes(key));
+            if (!exam) return { error: "第" + (i + 1) + "条：未找到考试 " + key };
+          } else if (!rec) { try { exam = followBaseExam(); } catch (e) { } }
+          if (exam) examId = exam.id;
+          else if (!examId) return { error: "第" + (i + 1) + "条：缺少考试信息且当前没有可用考试" };
+        }
+        const patch = {};
+        if (it.meetAt !== undefined || it.date !== undefined || !rec) { patch.meetAt = aiNormalizeMeet(it.meetAt !== undefined ? it.meetAt : it.date, rec ? (rec.meetAt || rec.date) : aiDefaultMeet()); if (!patch.meetAt) return { error: "第" + (i + 1) + "条：谈话时间格式应为 YYYY-MM-DD HH:mm" }; }
+        if (it.reason !== undefined || !rec) { const reason = aiTrim(it.reason, 20) || "其他"; if (!reasonList.includes(reason)) return { error: "第" + (i + 1) + "条：reason 只能是 " + reasonList.join(" / ") }; patch.reason = reason; }
+        if (it.subject !== undefined || !rec) patch.subject = aiTrim(it.subject, 30) || "";
+        if (it.issue !== undefined || !rec) { const issue = aiTrim(it.issue, 3000); if (!issue) return { error: "第" + (i + 1) + "条：缺少谈什么 issue" }; patch.issue = issue; }
+        if (it.action !== undefined || !rec) patch.action = aiTrim(it.action, 3000) || "";
+        if (it.status !== undefined || !rec) { const st = aiTrim(it.status, 10) || "todo"; if (!["todo", "done"].includes(st)) return { error: "第" + (i + 1) + "条：status 只能是 todo 或 done" }; patch.status = st; }
+        if (it.result !== undefined || !rec) patch.result = aiTrim(it.result, 1000) || "";
+        if (rec && !Object.keys(patch).length && studentId === rec.studentId && examId === rec.examId) return { error: "第" + (i + 1) + "条：未提供任何要修改的字段" };
+        prepared.push({ rec, studentId, examId, patch });
+      }
+      let created = 0, updated = 0;
+      const out = [];
+      prepared.forEach((p, i) => {
+        let rec = p.rec;
+        if (rec) { Object.assign(rec, { studentId: p.studentId, examId: p.examId }, p.patch); updated++; }
+        else { rec = Object.assign({ id: aiNewStringId("fu-ai-", i), studentId: p.studentId, examId: p.examId }, p.patch); state.followUps.push(rec); created++; }
+        const stu = aiToolStudents().find(s => s.id === rec.studentId) || {};
+        out.push({ id: rec.id, studentCode: aiClassStudentCode(stu), student: stu.name || "", meetAt: rec.meetAt || "", reason: rec.reason || "", subject: rec.subject || "", status: rec.status || "todo" });
+      });
+      save();
+      return { ok: true, created, updated, items: out, note: "已同步到工作留痕（按跟进记录生成/更新对应谈话记录）" };
+    }
+  },
+  {
+    name: "addPoints", write: true, scope: "individual",
+    description: "新增德育加扣分记录（支持批量），并同步更新学生当前德育积分。items 每项：student（S 编码）、score（分值绝对值，正数）、type（加分/扣分，可选，按分值默认加分）、item（具体事项，默认班级常规表现）、date（YYYY-MM-DD，默认今天）、operator（操作人，默认班主任老师）。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { items: { type: "array", minItems: 1, maxItems: 30, items: { type: "object", properties: { student: { type: "string" }, score: { type: "number" }, type: { type: "string", enum: ["加分", "扣分"] }, item: { type: "string" }, date: { type: "string" }, operator: { type: "string" } }, required: ["student", "score"] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("新增德育积分记录 " + items.length + " 条：", items.map((it, i) => {
+        const type = it.type || (Number(it.score) < 0 ? "扣分" : "加分");
+        return (i + 1) + ". " + (it.date || "今天") + " " + (it.student || "?") + " " + type + " " + Math.abs(Number(it.score) || 0) + " 分｜" + (it.item || "班级常规表现");
+      }));
+    },
+    run: args => {
+      const items = args && Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 30) return { error: "单次最多录入 30 条积分" };
+      if (!Array.isArray(state.pointsRecords)) state.pointsRecords = [];
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {};
+        const sr = aiResolveStudent(it.student, "学生");
+        if (sr.error) return { error: "第" + (i + 1) + "条：" + sr.error };
+        const raw = Number(it.score);
+        if (!Number.isFinite(raw) || raw === 0) return { error: "第" + (i + 1) + "条：score 必须是非零数字" };
+        const n = Math.abs(raw);
+        if (n > 100) return { error: "第" + (i + 1) + "条：单次分值不宜超过 100" };
+        let type = aiTrim(it.type, 10);
+        if (!type) type = raw < 0 ? "扣分" : "加分";
+        if (!["加分", "扣分"].includes(type)) return { error: "第" + (i + 1) + "条：type 只能是 加分 或 扣分" };
+        const signed = type === "扣分" ? -n : n;
+        const item = aiTrim(it.item, 200) || "班级常规表现";
+        const date = aiNormalizeDate(it.date, aiToday());
+        const operator = aiTrim(it.operator, 40) || ((state.classInfo.teacher || "班主任") + "老师");
+        prepared.push({ student: sr.student, code: sr.code, type, item, date, operator, score: signed });
+      }
+      const base = Date.now();
+      const out = [];
+      prepared.forEach((p, i) => {
+        const id = aiNextNumericId(base, i, state.pointsRecords);
+        state.pointsRecords.push({ id, date: p.date, student: p.student.name, type: p.type, item: p.item, score: p.score, operator: p.operator });
+        p.student.points = Math.round(((Number(p.student.points) || 100) + p.score) * 100) / 100;
+        out.push({ id, date: p.date, studentCode: p.code, student: p.student.name, type: p.type, item: p.item, score: p.score, pointsAfter: p.student.points });
+      });
+      save();
+      return { ok: true, added: out.length, items: out };
+    }
+  },
+  {
+    name: "addDormRecords", write: true, scope: "individual",
+    description: "新增宿舍扣分记录（支持批量）。items 每项：room（宿舍房间，必填）、student（S 编码、姓名、全寝室或 全班，默认全寝室）、score（扣分值正数，默认 1）、item（扣分事项，默认宿舍常规扣分）、date（YYYY-MM-DD，默认今天）。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { items: { type: "array", minItems: 1, maxItems: 20, items: { type: "object", properties: { room: { type: "string" }, student: { type: "string" }, score: { type: "number" }, item: { type: "string" }, date: { type: "string" } }, required: ["room"] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("新增宿舍扣分记录 " + items.length + " 条：", items.map((it, i) => (i + 1) + ". " + (it.date || "今天") + " " + (it.room || "?") + " " + (it.student || "全寝室") + " -" + Math.abs(Number(it.score) || 1) + " 分｜" + (it.item || "宿舍常规扣分")));
+    },
+    run: args => {
+      const items = args && Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 20) return { error: "单次最多录入 20 条宿舍记录" };
+      if (!Array.isArray(state.dormRecords)) state.dormRecords = [];
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {}, room = aiTrim(it.room, 40);
+        if (!room) return { error: "第" + (i + 1) + "条：缺少宿舍房间 room" };
+        let student = "全寝室";
+        if (it.student !== undefined && String(it.student).trim() !== "") { const sr = aiResolveStudent(it.student, "学生", true); if (sr.error) return { error: "第" + (i + 1) + "条：" + sr.error }; student = sr.name; }
+        const raw = Number(it.score === undefined ? 1 : it.score);
+        if (!Number.isFinite(raw) || raw === 0) return { error: "第" + (i + 1) + "条：score 必须是正数" };
+        const n = Math.abs(raw);
+        if (n > 100) return { error: "第" + (i + 1) + "条：单次扣分不宜超过 100" };
+        prepared.push({ room, student, item: aiTrim(it.item, 200) || "宿舍常规扣分", date: aiNormalizeDate(it.date, aiToday()), score: -n });
+      }
+      const added = prepared.map((p, i) => ({ id: aiNewStringId("dr-ai-", i), date: p.date, room: p.room, student: p.student, item: p.item, score: p.score }));
+      added.forEach(x => state.dormRecords.push(x));
+      save();
+      return { ok: true, added: added.length, items: added };
+    }
+  },
+  {
+    name: "updateStudents", write: true, scope: "individual",
+    description: "批量修改学生档案中的非身份字段（支持批量）。items 每项：student（S 编码）与 fields 对象；可写字段：role（班级职务）、group（学习小组）、dorm（宿舍）、bed（床位，整数）、points（德育积分，数字）、attendance（出勤率 0-100）、special（特殊情况）、birthday（YYYY-MM-DD）、guardian、phone、secondaryGuardian、secondaryPhone、address、oaClass。姓名/性别/学号/身份证/证件照等身份字段不可通过本工具修改。写入前会弹窗确认（含真实值）。",
+    parameters: { type: "object", properties: { items: { type: "array", minItems: 1, maxItems: 30, items: { type: "object", properties: { student: { type: "string" }, fields: { type: "object", description: "要修改的字段键值对" } }, required: ["student", "fields"] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("修改学生档案 " + items.length + " 人：", items.map((it, i) => (i + 1) + ". " + (it.student || "?") + "：" + Object.entries(it.fields || {}).map(([k, v]) => k + "=" + aiShortText(v, 40)).join("；")));
+    },
+    run: args => {
+      const items = args && Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 30) return { error: "单次最多修改 30 名学生" };
+      const allowed = ["role", "group", "dorm", "bed", "points", "attendance", "special", "birthday", "guardian", "phone", "secondaryGuardian", "secondaryPhone", "address", "oaClass"];
+      const limits = { role: 60, group: 60, dorm: 60, special: 500, birthday: 20, guardian: 40, phone: 30, secondaryGuardian: 40, secondaryPhone: 30, address: 200, oaClass: 60 };
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {};
+        const sr = aiResolveStudent(it.student, "学生");
+        if (sr.error) return { error: "第" + (i + 1) + "条：" + sr.error };
+        const fields = it.fields && typeof it.fields === "object" && !Array.isArray(it.fields) ? it.fields : null;
+        if (!fields) return { error: "第" + (i + 1) + "条：缺少 fields 对象" };
+        const keys = Object.keys(fields).filter(k => fields[k] !== undefined);
+        if (!keys.length) return { error: "第" + (i + 1) + "条：fields 为空" };
+        const unknown = keys.filter(k => !allowed.includes(k));
+        if (unknown.length) return { error: "第" + (i + 1) + "条：不支持修改字段 " + unknown.join("、") + "（支持：" + allowed.join("、") + "）" };
+        const patch = {};
+        for (const key of keys) {
+          const raw = fields[key];
+          if (key === "bed") { const n = Number(raw); if (!Number.isInteger(n) || n < 0 || n > 30) return { error: "第" + (i + 1) + "条：bed 必须是 0-30 的整数" }; patch.bed = n; }
+          else if (key === "points") { const n = Number(raw); if (!Number.isFinite(n)) return { error: "第" + (i + 1) + "条：points 必须是数字" }; patch.points = Math.round(n * 100) / 100; }
+          else if (key === "attendance") { const n = Number(raw); if (!Number.isFinite(n) || n < 0 || n > 100) return { error: "第" + (i + 1) + "条：attendance 必须是 0-100 的数字" }; patch.attendance = Math.round(n * 100) / 100; }
+          else if (key === "birthday") { const empty = raw === "" || raw === null; const date = empty ? "" : aiNormalizeDate(raw, ""); if (!empty && !date) return { error: "第" + (i + 1) + "条：birthday 格式应为 YYYY-MM-DD" }; patch.birthday = date; }
+          else { const val = aiTrim(raw, limits[key]); if (["dorm", "group", "role"].includes(key) && !val) return { error: "第" + (i + 1) + "条：" + key + " 不能为空" }; patch[key] = val; }
+        }
+        prepared.push({ student: sr.student, code: sr.code, patch });
+      }
+      prepared.forEach(p => Object.assign(p.student, p.patch));
+      save();
+      return { ok: true, updated: prepared.length, items: prepared.map(p => ({ studentCode: p.code, student: p.student.name, changed: Object.keys(p.patch) })) };
+    }
+  },
+  {
+    name: "updateClassConfig", write: true, scope: "aggregate",
+    description: "修改当前班级的工作台配置。info 可改：name（班级名称）、grade、teacher（班主任）、subject（任教学科）、classroom（教室）、year（学年）、studentTarget（目标人数）；culture 可改：slogan（文化主题标语）、description（文化说明）、motto（班训）、agreements（共同约定，字符串数组或换行分隔文本）、month、theme（本月主题）、themeDesc、sealText（图标内文字）、watermark（图标下方背景文字）。只传要修改的字段；写入前会弹窗确认。",
+    parameters: { type: "object", properties: { info: { type: "object", description: "classInfo 字段（可选）" }, culture: { type: "object", description: "classCulture 字段（可选）" } }, required: [] },
+    preview: args => {
+      args = args || {};
+      const lines = [];
+      Object.entries(args.info || {}).forEach(([k, v]) => lines.push("班级信息 " + k + " = " + aiShortText(v, 80)));
+      Object.entries(args.culture || {}).forEach(([k, v]) => lines.push("班级文化 " + k + " = " + aiShortText(Array.isArray(v) ? v.join("；") : v, 80)));
+      return aiToolPreview("修改班级配置：", lines);
+    },
+    run: args => {
+      args = args || {};
+      const info = args.info && typeof args.info === "object" && !Array.isArray(args.info) ? args.info : null;
+      const culture = args.culture && typeof args.culture === "object" && !Array.isArray(args.culture) ? args.culture : null;
+      if (!info && !culture) return { error: "请提供 info 或 culture 中要修改的字段" };
+      const infoKeys = ["name", "grade", "teacher", "subject", "classroom", "year", "studentTarget"];
+      const cultureKeys = ["slogan", "description", "motto", "month", "theme", "themeDesc", "sealText", "watermark", "agreements"];
+      const newInfo = {}, newCulture = {};
+      if (info) {
+        const unknown = Object.keys(info).filter(k => !infoKeys.includes(k));
+        if (unknown.length) return { error: "info 不支持字段：" + unknown.join("、") + "（支持：" + infoKeys.join("、") + "）" };
+        for (const key of Object.keys(info)) {
+          const val = info[key];
+          if (key === "studentTarget") { const n = Number(val); if (!Number.isFinite(n) || n < 0 || n > 200) return { error: "studentTarget 应为 0-200 的数字" }; newInfo[key] = Math.round(n); }
+          else { const text = aiTrim(val, key === "name" ? 60 : 60); if (key === "name" && !text) return { error: "班级名称不能为空" }; newInfo[key] = text; }
+        }
+      }
+      if (culture) {
+        const unknown = Object.keys(culture).filter(k => !cultureKeys.includes(k));
+        if (unknown.length) return { error: "culture 不支持字段：" + unknown.join("、") + "（支持：" + cultureKeys.join("、") + "）" };
+        for (const key of Object.keys(culture)) {
+          const val = culture[key];
+          if (key === "agreements") {
+            let arr = [];
+            if (Array.isArray(val)) arr = val.map(x => aiTrim(x, 200)).filter(Boolean);
+            else if (typeof val === "string") arr = val.split(/[\n；;]+/).map(x => aiTrim(x, 200)).filter(Boolean);
+            else return { error: "agreements 应为字符串数组或换行分隔文本" };
+            if (arr.length > 50) return { error: "agreements 最多 50 条" };
+            newCulture[key] = arr;
+          } else {
+            newCulture[key] = aiTrim(val, key === "description" ? 2000 : 300);
+          }
+        }
+      }
+      if (!Object.keys(newInfo).length && !Object.keys(newCulture).length) return { error: "没有可修改的字段" };
+      if (Object.keys(newInfo).length) {
+        Object.assign(state.classInfo, newInfo);
+        if (newInfo.name) { const c = (state.classes || []).find(x => x.id === state.activeClassId); if (c) c.name = newInfo.name; }
+      }
+      if (Object.keys(newCulture).length) { state.classCulture = Object.assign({}, state.classCulture || {}, newCulture); }
+      save();
+      try { renderNav(); } catch (e) { }
+      return { ok: true, changedInfo: Object.keys(newInfo), changedCulture: Object.keys(newCulture), classInfo: state.classInfo, classCulture: (() => { const c = Object.assign({}, state.classCulture || {}); delete c.logo; return c; })() };
+    }
+  },
+  {
+    name: "saveModuleData", write: true, scope: "individual",
+    description: "向扩展模块新增或修改条目（如班级日志、班费台账、健康信息、阅读打卡等）。先用 readModuleData 获取 pageId/toolId 与字段 label；items 每项：id（修改时提供条目 id，新增不填）、values（以字段中文 label 为键的对象；学生类字段填 S 编码）、done（清单类可选布尔）。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { pageId: { type: "string" }, toolId: { type: "string" }, toolTitle: { type: "string" }, items: { type: "array", minItems: 1, maxItems: 50, items: { type: "object", properties: { id: { type: "string", description: "修改已有条目时提供 entryId；新增不填" }, values: { type: "object", description: "新增必填（字段中文 label → 值）；修改时只传要改的字段" }, done: { type: "boolean", description: "清单类条目是否完成（可选）" } }, required: [] } } }, required: ["items"] },
+    preview: args => {
+      const items = Array.isArray(args && args.items) ? args.items : [];
+      return aiToolPreview("写入扩展模块 [" + (args && (args.toolTitle || args.toolId || args.pageId) || "未指定") + "] " + items.length + " 条：", items.map((it, i) => (i + 1) + ". " + (it.id ? "修改 id=" + it.id : "新增") + "：" + Object.entries(it.values || {}).map(([k, v]) => k + "=" + aiShortText(v, 40)).join("；") + (it.done !== undefined ? "；done=" + (it.done ? "是" : "否") : "")));
+    },
+    run: args => {
+      args = args || {};
+      const items = Array.isArray(args.items) ? args.items : [];
+      if (!items.length) return { error: "items 不能为空" };
+      if (items.length > 50) return { error: "单次最多写入 50 条" };
+      const pageIdArg = aiTrim(args.pageId, 60), toolIdArg = aiTrim(args.toolId, 80), toolTitleArg = aiTrim(args.toolTitle, 80);
+      const registry = [];
+      Object.entries(state.moduleTools || {}).forEach(([pageId, list]) => (list || []).forEach(tool => registry.push({ pageId, tool })));
+      const matches = registry.filter(x => (!pageIdArg || x.pageId === pageIdArg) && (!toolIdArg || String(x.tool.id) === toolIdArg) && (!toolTitleArg || String(x.tool.title) === toolTitleArg || String(x.tool.title).includes(toolTitleArg)));
+      if (!matches.length) return { error: "未找到扩展模块；请先用 readModuleData 查看可用模块的 pageId/toolId/标题" };
+      if (matches.length > 1) return { error: "匹配到多个扩展模块：" + matches.map(x => x.tool.title + "[" + x.pageId + "/" + x.tool.id + "]").join("、") + "，请指定 pageId 或 toolId" };
+      const target = matches[0], tool = target.tool, fields = tool.fields || [];
+      const byLabel = new Map();
+      fields.forEach(f => byLabel.set(String(f.label).trim(), f));
+      if (!Array.isArray(tool.entries)) tool.entries = [];
+      const prepared = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i] || {};
+        let entry = null;
+        if (it.id !== undefined && it.id !== null && String(it.id).trim() !== "") {
+          entry = tool.entries.find(e => String(e.id) === String(it.id).trim());
+          if (!entry) return { error: "第" + (i + 1) + "条：未找到条目 id=" + it.id };
+        }
+        const rawValues = it.values && typeof it.values === "object" && !Array.isArray(it.values) ? it.values : {};
+        const unknown = Object.keys(rawValues).filter(k => !byLabel.has(String(k).trim()));
+        if (unknown.length) return { error: "第" + (i + 1) + "条：未知字段 " + unknown.join("、") + "；可用字段：" + fields.map(f => f.label).join("、") };
+        const patch = {};
+        for (const key of Object.keys(rawValues)) {
+          const field = byLabel.get(String(key).trim());
+          let val = aiTrim(rawValues[key], 2000);
+          if (isStudentModuleField(field) && val) {
+            const sr = aiResolveStudent(val, "学生", true);
+            if (sr.error) return { error: "第" + (i + 1) + "条「" + field.label + "」：" + sr.error };
+            val = sr.all ? sr.name : sr.student.id;
+          }
+          patch[field.id] = val;
+        }
+        if (!entry && !Object.keys(patch).length) return { error: "第" + (i + 1) + "条：缺少 values" };
+        if (entry && !Object.keys(patch).length && it.done === undefined) return { error: "第" + (i + 1) + "条：未提供修改内容" };
+        prepared.push({ entry, patch, done: it.done === undefined ? null : !!it.done });
+      }
+      let created = 0, updated = 0;
+      const out = [];
+      prepared.forEach((p, i) => {
+        let entry = p.entry;
+        if (entry) { entry.values = Object.assign({}, entry.values || {}, p.patch); if (p.done !== null) entry.done = p.done; updated++; }
+        else { entry = { id: aiNewStringId("entry-ai-", i), createdAt: new Date().toLocaleString("zh-CN"), done: p.done === true, values: p.patch }; tool.entries.unshift(entry); created++; }
+        out.push({ entryId: entry.id, createdAt: entry.createdAt || "", done: !!entry.done });
+      });
+      save();
+      return { ok: true, pageId: target.pageId, toolId: tool.id, title: tool.title, created, updated, items: out };
+    }
+  },
+  {
+    name: "saveCustomCard", write: true, scope: "aggregate",
+    description: "在已有自定义页面中新增或修改卡片（先用 readCustomCards 获取 pageId/pageLabel 与卡片 index）。提供 cardIndex 表示修改该卡片，不提供则新增卡片；title 新增时必填，content 为卡片正文。写入前会弹窗确认。",
+    parameters: { type: "object", properties: { pageId: { type: "string" }, pageLabel: { type: "string" }, cardIndex: { type: "integer", minimum: 0 }, title: { type: "string" }, content: { type: "string" }, date: { type: "string" } }, required: [] },
+    preview: args => {
+      args = args || {};
+      const isNew = args.cardIndex === undefined || args.cardIndex === null || String(args.cardIndex) === "";
+      return aiToolPreview("保存自定义页面卡片：", ["页面=" + (args.pageLabel || args.pageId || "?"), (isNew ? "新增" : "修改第 " + args.cardIndex + " 张") + " 标题=" + (args.title || "（沿用）"), "内容=" + aiShortText(args.content, 80)]);
+    },
+    run: args => {
+      args = args || {};
+      const pageId = aiTrim(args.pageId, 60), pageLabel = aiTrim(args.pageLabel, 60);
+      const pages = (state.customPages || []).filter(p => (!pageId || p.id === pageId) && (!pageLabel || String(p.label) === pageLabel || String(p.label).includes(pageLabel)));
+      if (!pages.length) return { error: "未找到自定义页面；请先用 readCustomCards 获取 pageId/pageLabel" };
+      if (pages.length > 1) return { error: "匹配到多个自定义页面：" + pages.map(p => p.label + "[" + p.id + "]").join("、") + "，请指定 pageId" };
+      const page = pages[0];
+      if (!state.customCards) state.customCards = {};
+      if (!Array.isArray(state.customCards[page.id])) state.customCards[page.id] = [];
+      const cards = state.customCards[page.id];
+      if (args.cardIndex !== undefined && args.cardIndex !== null && String(args.cardIndex).trim() !== "") {
+        const index = Number(args.cardIndex);
+        if (!Number.isInteger(index) || index < 0 || index >= cards.length) return { error: "cardIndex 超出范围（现有 " + cards.length + " 张卡片，index 从 0 开始）" };
+        const card = cards[index];
+        const title = args.title !== undefined ? aiTrim(args.title, 120) : String(card.title || "");
+        if (!title) return { error: "卡片标题不能为空" };
+        const content = args.content !== undefined ? String(args.content == null ? "" : args.content).slice(0, 8000) : String(card.content || "");
+        card.title = title; card.content = content; card.date = aiTrim(args.date, 20) || new Date().toLocaleDateString("zh-CN");
+        save();
+        return { ok: true, pageId: page.id, pageLabel: page.label, index, title, updated: true };
+      }
+      const title = aiTrim(args.title, 120);
+      if (!title) return { error: "新增卡片缺少标题 title" };
+      const card = { title, content: String(args.content == null ? "" : args.content).slice(0, 8000), date: aiTrim(args.date, 20) || new Date().toLocaleDateString("zh-CN") };
+      cards.push(card);
+      save();
+      return { ok: true, pageId: page.id, pageLabel: page.label, index: cards.length - 1, title, created: true };
+    }
   }
 
 ];
@@ -6606,9 +7509,14 @@ function aiToolSchemas() {
 
 function aiAllowedTools() {
 
+  if (!aiSettings) aiSettings = aiLoadSettings();
   const level = aiSettings.level || "standard";
-
-  return AI_TOOLS.filter(tool => level !== "strict" || tool.scope !== "individual");
+  const writeOn = !aiSettings || aiSettings.writeEnabled !== false;
+  return AI_TOOLS.filter(tool => {
+    if (tool.write && !writeOn) return false;
+    if (level === "strict" && (tool.scope === "individual" || tool.write)) return false;
+    return true;
+  });
 
 }
 
@@ -6621,8 +7529,10 @@ function aiRunTool(name, args) {
   try {
 
     const realArgs = aiUnmaskDeep(args || {});
-    if (tool.write && !confirm("AI 请求写入数据（已把编码换回真实值）：\n\n" + JSON.stringify(realArgs, null, 2) + "\n\n确认写入？")) return { cancelled: true, message: "用户取消了写入" };
+    if (tool.write && !confirm(aiWriteConfirmText(tool, realArgs))) return { cancelled: true, message: "用户取消了写入" };
     const raw = tool.run(realArgs);
+
+    if (tool.write) return raw;
 
     if (aiSettings.level === "minimal") {
 
@@ -6751,6 +7661,14 @@ function aiSystemPrompt() {
     "3) 排名、前 N 名、最高分/最低分/均分等成绩统计类问题直接调用 examStats（一次返回完整榜单，可用 limit 指定人数），禁止逐个调用 studentProfile 或反复 searchStudents；只有需要某位学生的详细画像时才调用 studentProfile；",
 
     "4) 同一工具同一参数在本轮内不要重复调用；拿到足够数据后立即给出最终回答，工具调用不超过 2—3 轮；5) 回答简洁、可直接用于班级管理，避免空话；6) 不要输出与班主任工作无关的内容；7) 涉及多名学生或多科对比时优先用 Markdown 表格呈现，重点结论加粗；8) 用户上传的 <file> 文本附件与图片请先阅读再回答，附件同样经过本机脱敏或原样发送。",
+
+    "9) 读取工作台数据时优先调用对应工具：listStudents 列出学生与 S 编码，studentRecord 查单个学生完整档案，readFootprints 查工作留痕/谈话记录（含正文与 id），readComments 查已保存评语，readTodos 查待办，readPoints 查德育积分，readFollowUps 查临界生跟进，readDorms 查宿舍，listExams/examStats 查考试，readSeatMap 查座位，readClassConfig 查班级配置与课表，readModuleData 查扩展模块，readCustomCards 查自定义页面卡片。禁止编造学生编码、记录 id、日期、分数或评语。",
+
+    "10) 只有用户明确要求录入、修改、润色后导入、保存或更新工作台数据时，才调用写入工具：addFootprints（新增谈话/家访/违纪/其他记录）、updateFootprints（按 id 修改已有留痕）、saveComments（保存/覆盖学生评语）、saveTodos、saveFollowUps、addPoints、addDormRecords、updateStudents（仅非身份字段）、updateClassConfig、saveModuleData、saveCustomCard。调用写入前必须先用读取工具确认对象与 S 编码；一次尽量用批量 items 提交。每次写入都会在本机弹窗请用户确认；若工具返回 cancelled 或 error，必须如实告知用户未写入或失败原因，绝不可声称已保存成功。",
+
+    "11) 典型流程：用户要求把几条谈话记录润色后导入时，先用 readFootprints 读取原记录（或用户直接粘贴文本），给出润色结果；用户确认导入后：若改已有记录用 updateFootprints（传 id），若新增记录用 addFootprints（student 用 S 编码或 全班）。用户要求保存评语时用 saveComments；写入工具返回 ok:true 后再简短报告成功数量与字段。",
+
+    ...(aiSettings && aiSettings.writeEnabled === false ? ["当前设置已关闭 AI 写入工具；若用户要求写入，请提示其先在左侧开启「允许 AI 写入工作台」。"] : []),
 
     ...(aiSettings && aiSettings.extraPrompt ? ["用户补充指令：" + aiSettings.extraPrompt] : []),
 
@@ -7518,7 +8436,14 @@ async function aiTestConnection() {
 
 /* ---------- 回答格式化与工具 ---------- */
 
-const AI_TOOL_LABELS = { classSummary: "班级概况", searchStudents: "查找学生", studentProfile: "学生画像", examStats: "考试成绩统计", seatOverview: "座位概况" };
+const AI_TOOL_LABELS = {
+  classSummary: "班级概况", searchStudents: "查找学生", studentProfile: "学生画像", examStats: "考试成绩统计", seatOverview: "座位概况",
+  listStudents: "学生名单", studentRecord: "学生完整档案", readFootprints: "读取工作留痕", readComments: "读取评语", readTodos: "读取待办",
+  readPoints: "读取德育积分", readFollowUps: "读取临界生跟进", readDorms: "读取宿舍", listExams: "考试列表", readSeatMap: "读取座位表",
+  readClassConfig: "读取班级配置", readModuleData: "读取扩展模块", readCustomCards: "读取自定义卡片",
+  addFootprints: "新增工作留痕", updateFootprints: "修改工作留痕", saveComments: "保存学生评语", saveTodos: "保存待办", saveFollowUps: "保存临界生跟进",
+  addPoints: "录入德育积分", addDormRecords: "录入宿舍扣分", updateStudents: "修改学生档案", updateClassConfig: "修改班级配置", saveModuleData: "写入扩展模块", saveCustomCard: "保存自定义卡片"
+};
 
 function aiToolLabel(name) { return AI_TOOL_LABELS[name] || name || "工具"; }
 
@@ -8096,6 +9021,14 @@ function renderAiPage() {
 
           </select></div>
 
+        <div class="form-group full"><label>AI 写入能力</label>
+
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" ${aiSettings.writeEnabled !== false ? "checked" : ""} onchange="aiSettings.writeEnabled=this.checked;aiSaveSettings();renderPage()"> 允许 AI 写入工作台（每次写入前弹窗确认，可用 Ctrl+Z 撤销）</label>
+
+          <p class="module-field-help">开启后模型可调用写入工具：新增/修改谈话与留痕、保存评语、待办、临界生跟进、德育积分、宿舍扣分、学生非身份字段、班级信息与文化、扩展模块条目、自定义卡片；关闭后写入工具不对模型开放。学生姓名与敏感信息仍先脱敏再发送。</p>
+
+        </div>
+
         <div class="form-group full"><label>补充系统指令（可选，会拼在默认规则后）</label>
 
           <textarea class="textarea" style="min-height:52px;font-size:11.5px" placeholder="例如：回答控制在 200 字内，多给可执行的谈话建议" oninput="aiSettings.extraPrompt=this.value;aiSaveSettings()">${escapeHtml(aiSettings.extraPrompt || "")}</textarea></div>
@@ -8305,7 +9238,7 @@ function aiShowHelp() {
 
     <p><b>3. Key 放哪</b><br>默认只在内存，刷新即失效。选“口令加密保存”才会写进本机，且不进备份文件。公共电脑建议用完点“清除 AI 数据”。</p>
 
-    <p><b>4. 现在能做什么</b><br>问班级概况、查学生、看考试成绩统计、看座位概况。让模型算数字的请求会被拒绝并改用本地函数，避免它编。回答支持 Markdown（标题、列表、表格、代码块可复制）与思考过程折叠展示，可一键复制回答或导出 Markdown 对话。</p>
+    <p><b>4. 现在能做什么</b><br>可读取班级概况、学生名单与档案、考试成绩、座位、工作留痕/谈话记录、评语、待办、积分、跟进、宿舍、扩展模块与自定义卡片；开启左侧“允许 AI 写入工作台”后还可新增/修改谈话记录、评语、待办、跟进、积分、宿舍扣分、学生非身份字段、班级信息与文化、扩展模块条目与自定义卡片（每次写入前都会弹窗确认）。让模型算数字的请求会被拒绝并改用本地函数，避免它编。回答支持 Markdown（标题、列表、表格、代码块可复制）与思考过程折叠展示，可一键复制回答或导出 Markdown 对话。</p>
 
     <p><b>5. 附件怎么发</b><br>输入框下方“＋ 附件”或直接拖入文件，支持 txt/md/csv/json/代码等文本、DOCX/XLSX/PPTX（本地提取文字）与图片（需模型支持图片输入，自动压缩至 1600px 内）。文本附件同样自动脱敏；图片以原图数据发送、无法做文字脱敏，发送前预览会再次提醒。PDF/旧版 DOC/XLS 请先转存为 DOCX/XLSX/TXT 或截图。</p>
 
