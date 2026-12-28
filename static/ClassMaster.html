@@ -2137,13 +2137,26 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function renderPage(){
       if(window.__stuPhotoPopAnchor)hideStudentPhotoPop();
       syncFollowFootprints();
+      const activeEl=document.activeElement,wsEl=el("workspace");
+      const keepFocus=activeEl&&activeEl.id&&wsEl&&wsEl.contains(activeEl)?{id:activeEl.id,start:typeof activeEl.selectionStart==="number"?activeEl.selectionStart:null,end:typeof activeEl.selectionEnd==="number"?activeEl.selectionEnd:null,scrollTop:activeEl.scrollTop||0}:null;
       const custom=state.customPages.find(x=>x.id===state.page);
       const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),oaSync:(typeof renderOaSync==="function"?renderOaSync:()=>'<div class="empty" style="padding:18px">OA 同步模块加载中…</div>'),cloudBackup:(typeof renderCloudBackup==="function"?renderCloudBackup:()=>'<div class="empty" style="padding:18px">云备份模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
       el("workspace").innerHTML=custom?renderCustom(custom):(map[state.page]||renderDashboard)();
+      if(keepFocus){const ne=document.getElementById(keepFocus.id);if(ne){try{ne.focus({preventScroll:true});}catch(e){}if(keepFocus.start!=null&&typeof ne.setSelectionRange==="function"){try{ne.setSelectionRange(keepFocus.start,keepFocus.end);}catch(e){}}if(keepFocus.scrollTop)try{ne.scrollTop=keepFocus.scrollTop;}catch(e){}}}
       if(el("classSwitchName"))el("classSwitchName").textContent=state.classInfo.name;
       if(el("brandTeacher"))el("brandTeacher").textContent=state.classInfo.teacher?(state.classInfo.teacher.endsWith("老师")?state.classInfo.teacher:state.classInfo.teacher.slice(0,1)+"老师"):"班主任";
       if(el("brandRole"))el("brandRole").textContent="班主任 · "+(state.classInfo.subject||"待设置");
       const bm=el("brandMark");if(bm){const c=state.classCulture;if(c&&c.logo){bm.style.background="url("+c.logo+") center/cover no-repeat";bm.textContent="";}else{bm.style.background="";bm.textContent=(c&&c.sealText)||"✦";}}
+    }
+    function seatPoolFilter(v){
+      window.seatPoolQuery=String(v==null?"":v);
+      const q=window.seatPoolQuery.trim().toLowerCase();
+      document.querySelectorAll("#workspace .pool-student").forEach(node=>{const hay=String(node.getAttribute("data-search")||"").toLowerCase();node.style.display=(!q||hay.indexOf(q)>=0)?"":"none";});
+    }
+    function commentPickFilter(v){
+      window.commentPickQuery=String(v==null?"":v);
+      const q=window.commentPickQuery.trim().toLowerCase();
+      document.querySelectorAll("#workspace .student-picker .pick-item").forEach(node=>{const hay=String(node.getAttribute("data-search")||"").toLowerCase();node.style.display=(!q||hay.indexOf(q)>=0)?"":"none";});
     }
     function computeGrowth(){
       const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)));
@@ -2828,6 +2841,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     }
     function autoRegroup(size){
       const n=Math.max(1,Math.min(30,Number(size)||5));
+      window.classGroupSizeDraft=null;
       state.groupConfig=Object.assign({},state.groupConfig||{},{size:n});
       const total=state.students.length;
       if(!total){save();renderPage();return}
@@ -2861,7 +2875,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       }
       if(tab==="groups"){
         const names=groupNames(),buckets=groupBuckets(),selectNames=Array.from(new Set(names.concat(buckets.map(g=>g.name)).filter(n=>n!=="未分组"))),badges=["green","blue","amber"],tags=["砺行","星火","向阳"];
-        body=`<div class="card"><div class="card-title"><h3>学习小组设置</h3><small>修改每组人数后全班自动重新分组</small></div><div class="schedule-manager"><span>每组人数</span><input class="input schedule-mini-select" type="number" min="2" max="20" id="groupSizeInput" value="${groupSize()}"><button class="btn sm primary" onclick="applyGroupSize()">↻ 按人数自动重新分组</button><i class="schedule-divider"></i><span>共 ${state.students.length} 人 · ${names.length} 个小组 · 按性别与成绩均衡</span></div></div>
+        body=`<div class="card"><div class="card-title"><h3>学习小组设置</h3><small>修改每组人数后全班自动重新分组</small></div><div class="schedule-manager"><span>每组人数</span><input class="input schedule-mini-select" type="number" min="2" max="20" id="groupSizeInput" value="${window.classGroupSizeDraft!=null?escapeHtml(window.classGroupSizeDraft):groupSize()}" oninput="window.classGroupSizeDraft=this.value"><button class="btn sm primary" onclick="applyGroupSize()">↻ 按人数自动重新分组</button><i class="schedule-divider"></i><span>共 ${state.students.length} 人 · ${names.length} 个小组 · 按性别与成绩均衡</span></div></div>
         <div class="grid four" style="margin-top:14px">${buckets.map((g,i)=>{const size=g.members.length,avg=size?Math.round(g.members.reduce((a,s)=>a+avgScore(s),0)/size):0,boys=g.members.filter(s=>s.gender!=="女").length,leader=g.name==="未分组"?"":groupLeaderOf(g.name,g.members);return `<div class="card"><div class="card-title"><h3>${g.name}</h3>${g.name==="未分组"?`<span class="badge amber">待分配 · ${size} 人</span><button class="btn sm" onclick="openSeatGroupMode()">去分组</button>`:`<span class="badge ${badges[i%3]}">${tags[i%3]}组 · ${size} 人</span>`}</div><div class="list"><div class="list-row"><span class="bullet"></span><div class="grow"><strong>小组概况</strong><small>${g.name==="未分组"?"尚未分配学习小组，点右上角去分组":`均分 ${avg} · 男 ${boys} / 女 ${size-boys}`}</small></div></div>${g.name==="未分组"?"":`<div class="list-row"><span class="bullet"></span><div class="grow"><strong>组长</strong><small>下拉可随时更换</small></div><select class="select" style="width:104px" title="更换${g.name}组长" onchange="setGroupLeader('${g.name}',this.value)">${g.members.map(s=>`<option value="${s.id}" ${s.id===leader?"selected":""}>${escapeHtml(s.name)}</option>`).join("")}</select></div>`}${g.members.map(s=>`<div class="list-row">${studentAvatarHtml(s,{cls:"mini-avatar"+(s.gender==="女"?" girl":"")+(s.id===leader?" leader":"")})}<div class="grow"><strong>${s.name}</strong><small>${s.id===leader?"👑 组长":"组员"} · 均分 ${avgScore(s)}</small></div><select class="select" style="width:104px" onchange="moveStudentToGroup('${s.id}',this.value)">${["未分组"].concat(selectNames).map(n=>`<option value="${n}" ${(String(s.group||"").trim()||"未分组")===n?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")||'<div class="empty" style="padding:10px">暂无成员，可从其他小组调入</div>'}</div></div>`}).join("")}</div>`;
       }
       if(tab==="schedule"){
@@ -3358,7 +3372,8 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function seatPoolHtml(){
       const used=new Set((state.seatOrder||[]).filter(Boolean));
       const unseated=state.students.filter(s=>!used.has(s.id)).length;
-      return `<div class="student-pool"><div class="card-title"><h3>学生名单</h3><small>已排 ${used.size} · 未排 ${unseated}</small></div><input class="input" style="width:100%;margin-bottom:8px" placeholder="搜索学生"><div class="pool-list" ondragover="poolDragEnter(event)" ondragleave="poolDragLeave(event)" ondrop="poolDrop(event)">${state.students.map(s=>{const seated=used.has(s.id);return `<div class="pool-student ${seated?"used":""} ${poolTapId===s.id?"pool-tapped":""}" draggable="${seated||seatMode!=="normal"?"false":"true"}" ondragstart="poolDragStart(event,'${s.id}')" onclick="poolTap('${s.id}')" title="${seated?"已在座位表："+seatPosLabel(s.id)+"（把座位拖回本名单可移出）":"点击选中，再点座位安排"}">${studentAvatarHtml(s)}${escapeHtml(s.name)}<span style="margin-left:auto;display:flex;align-items:center;gap:5px">${seated?'<span class="pool-used-tag">已排</span><span class="pool-dot" title="已排座"></span>':""}${s.gender==="女"?"♀":"♂"}</span></div>`}).join("")}</div><div class="pool-tip">把座位上的学生拖到这里，即可移出座位</div></div>`;
+      const poolQuery=String(window.seatPoolQuery||"").trim(),poolQ=poolQuery.toLowerCase();
+      return `<div class="student-pool"><div class="card-title"><h3>学生名单</h3><small>已排 ${used.size} · 未排 ${unseated}</small></div><input class="input" id="seatPoolSearch" style="width:100%;margin-bottom:8px" placeholder="搜索学生" value="${escapeHtml(poolQuery)}" oninput="seatPoolFilter(this.value)"><div class="pool-list" ondragover="poolDragEnter(event)" ondragleave="poolDragLeave(event)" ondrop="poolDrop(event)">${state.students.map(s=>{const seated=used.has(s.id);const hay=[s.name,s.studentNo,s.examNo].filter(Boolean).join(" ");const hidden=poolQ&&hay.toLowerCase().indexOf(poolQ)<0;return `<div class="pool-student ${seated?"used":""} ${poolTapId===s.id?"pool-tapped":""}" data-search="${escapeHtml(hay)}"${hidden?' style="display:none"':''} draggable="${seated||seatMode!=="normal"?"false":"true"}" ondragstart="poolDragStart(event,'${s.id}')" onclick="poolTap('${s.id}')" title="${seated?"已在座位表："+seatPosLabel(s.id)+"（把座位拖回本名单可移出）":"点击选中，再点座位安排"}">${studentAvatarHtml(s)}${escapeHtml(s.name)}<span style="margin-left:auto;display:flex;align-items:center;gap:5px">${seated?'<span class="pool-used-tag">已排</span><span class="pool-dot" title="已排座"></span>':""}${s.gender==="女"?"♀":"♂"}</span></div>`;}).join("")}</div><div class="pool-tip">把座位上的学生拖到这里，即可移出座位</div></div>`;
     }
     function seatBoardHtml(){
       const cfg=state.seatConfig,cols=seatCols(),rows=seatRows(),L=seatGridLayout(cfg);
@@ -4671,8 +4686,9 @@ function seatIndexOf(index, cols) {
     function renderComments(){
       if(!state.students.length)return pageHeader("学生评语","先在学生管理中新增或导入学生，再使用多等级标签生成评语。",`<button class="btn" onclick="triggerImport('comments')">⇧ 导入评语表</button>`)+`<div class="card empty"><div class="big">✎</div>当前班级还没有学生，也可直接导入带姓名的评语表。</div>`;
       const tab=state.subtabs.comments;const s=state.students.find(x=>x.id===state.selectedCommentStudent)||state.students[0];
+      const pickQuery=String(window.commentPickQuery||"").trim(),pickQ=pickQuery.toLowerCase();
       let body="";
-      if(tab==="generate")body=`<div class="comment-layout"><div class="card"><div class="card-title"><h3>选择学生</h3><small>${state.students.length} 人</small></div><input class="input" style="width:100%;margin-bottom:8px" placeholder="搜索学生"><div class="student-picker">${state.students.map(x=>`<button class="pick-item ${x.id===s.id?"active":""}" onclick="selectCommentStudent('${x.id}')">${studentAvatarHtml(x)}<span class="grow"><strong>${x.name}</strong><small>均分 ${avgScore(x)} · 德育 ${x.points}</small></span>${state.comments.some(c=>c.studentId===x.id)?'<span class="badge green">已保存</span>':""}</button>`).join("")}</div></div>
+      if(tab==="generate")body=`<div class="comment-layout"><div class="card"><div class="card-title"><h3>选择学生</h3><small>${state.students.length} 人</small></div><input class="input" id="commentPickSearch" style="width:100%;margin-bottom:8px" placeholder="搜索学生" value="${escapeHtml(pickQuery)}" oninput="commentPickFilter(this.value)"><div class="student-picker">${state.students.map(x=>{const hay=[x.name,x.studentNo,x.examNo].filter(Boolean).join(" ");const hidden=pickQ&&hay.toLowerCase().indexOf(pickQ)<0;return `<button class="pick-item ${x.id===s.id?"active":""}" data-search="${escapeHtml(hay)}"${hidden?' style="display:none"':''} onclick="selectCommentStudent('${x.id}')">${studentAvatarHtml(x)}<span class="grow"><strong>${x.name}</strong><small>均分 ${avgScore(x)} · 德育 ${x.points}</small></span>${state.comments.some(c=>c.studentId===x.id)?'<span class="badge green">已保存</span>':""}</button>`;}).join("")}</div></div>
       <div><div class="card"><div class="filterbar"><b style="font-size:12px;margin-right:auto">${s.name} 的评语标签</b><span class="badge green">已选 ${state.commentTags.length} 个，可跨等级累积</span>${["优秀","良好","一般"].map(x=>`<button class="btn sm ${state.commentLevel===x?"primary":""}" onclick="setCommentLevel('${x}')">${x}</button>`).join("")}</div>${Object.entries(TAGS).map(([cat,levels])=>`<div class="tag-section"><h4><span>${cat}</span><small style="color:var(--muted)">${state.commentLevel}标签</small></h4><div class="tags">${levels[state.commentLevel].map(tag=>`<button class="tag-btn ${state.commentTags.includes(tag)?"active":""}" onclick="toggleCommentTag('${tag}')">${tag}</button>`).join("")}</div></div>`).join("")}<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" onclick="state.commentTags=[];state.commentDraft='';save();renderPage()">清空</button><button class="btn primary" onclick="generateComment()">✦ 生成评语</button></div></div>
       <div class="card" style="margin-top:14px"><div class="card-title"><h3>评语预览</h3><div><button class="btn sm" onclick="copyComment()">复制</button> <button class="btn sm" onclick="exportCurrentComment()">Word</button></div></div><div class="comment-output" contenteditable="true" id="commentOutput" oninput="state.commentDraft=this.innerText;save()">${escapeHtml(state.commentDraft||`${s.name}，请选择上方标签后生成专属评语。`)}</div><div class="word-count">${(state.commentDraft||"").length} 字</div><div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="module-field-help" style="margin-right:auto">AI 润色：发送前自动脱敏并预览，返回后在本机还原真实姓名</span><button class="btn" onclick="aiPolishComment()">✦ 一键 AI 润色</button><button class="btn primary" onclick="saveComment()">保存到评语管理</button></div></div></div></div>`;
       if(tab==="manage")body=`<div class="card"><div class="card-title"><h3>已保存评语</h3><div><button class="btn sm" onclick="exportAllComments()">批量导出 Word</button></div></div>${state.comments.length?`<div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>等级</th><th>评语摘要</th><th>更新时间</th><th>操作</th></tr></thead><tbody>${state.comments.map(c=>{const st=state.students.find(s=>s.id===c.studentId);return `<tr><td>${st?studentCell(st):"未知"}</td><td><span class="badge ${c.level==="优秀"?"green":c.level==="良好"?"blue":"amber"}">${c.level}</span></td><td style="max-width:480px;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.text)}</td><td>${c.date}</td><td><button class="btn sm" onclick="editComment('${c.studentId}')">编辑</button> <button class="btn sm danger" onclick="deleteComment('${c.studentId}')">删除</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty"><div class="big">评</div>还没有保存评语，请先为学生生成评语</div>`}</div>`;
@@ -5162,11 +5178,12 @@ function seatIndexOf(index, cols) {
     const oaNormClass=v=>oaNormText(v).replace(/（/g,"(").replace(/）/g,")").replace(/\s+/g,"").replace(/班$/,"");
     function oaBridge(){try{return window.ClassMasterOABridge&&typeof window.ClassMasterOABridge==="object"?window.ClassMasterOABridge:null}catch(e){return null}}
     function oaUi(){
-      if(!window.__oaUi)window.__oaUi={busy:"",msg:"",err:"",status:null,cfg:null,students:null,studentPreview:null,studentMode:"fill",prune:false,talks:null,talkPreview:null,includeFollow:false,autoTried:false,lastResult:null,classId:state.activeClassId};
+      if(!window.__oaUi)window.__oaUi={busy:"",msg:"",err:"",status:null,cfg:null,acctDraft:null,students:null,studentPreview:null,studentMode:"fill",prune:false,talks:null,talkPreview:null,includeFollow:false,autoTried:false,lastResult:null,classId:state.activeClassId};
       const ui=window.__oaUi;
       if(ui.classId!==state.activeClassId){ui.classId=state.activeClassId;ui.students=null;ui.studentPreview=null;ui.talks=null;ui.talkPreview=null;}
       return ui;
     }
+    function oaAcctInput(v){const ui=oaUi();ui.acctDraft=String(v==null?"":v);}
     function oaHashStr(text){let h=0x811c9dc5;const s=String(text??"");for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(16).padStart(8,"0")}
     function oaHashLocal(rec){return oaHashStr(["L",oaNormName(rec.student),String(rec.date||"").slice(0,10),oaNormText(rec.title),oaNormText(rec.detail)].join("\u0001"))}
     function oaHashOa(snap){return oaHashStr(["O",oaNormName(snap.studentName),oaNormText(snap.talkTime),(snap.topicCodes||[]).slice().sort().join(","),oaNormText(snap.customTopic),oaNormText(snap.content)].join("\u0001"))}
@@ -5342,13 +5359,13 @@ function seatIndexOf(index, cols) {
       const st=ui.status||{},cfg=ui.cfg||{};
       const connected=!!st.loggedIn;
       const statusBadge=ui.busy==="status"?`<span class="badge">检查中…</span>`:connected?`<span class="badge green">已连接 · ${escapeHtml(st.user||"")}</span>`:`<span class="badge amber">未连接</span>`;
-      const acct=escapeHtml(cfg.username||st.username||"");
+      const acct=escapeHtml(ui.acctDraft!=null?ui.acctDraft:(cfg.username||st.username||""));
       const hasPwd=!!cfg.hasPassword;
       const sessionNote=connected?`<span style="color:var(--pine)">OA 会话有效${st.className?` · 我的班级：${escapeHtml(st.className)}${st.teacher?`（班主任：${escapeHtml(st.teacher)}）`:""}`:""}${st.studentCount?` · 学生 ${st.studentCount} 人`:""}</span>`:`<span style="color:var(--amber)">${escapeHtml(st.reason||"尚未连接 OA")}</span>`;
       const msgLine=ui.err?`<p style="color:var(--red);font-size:12px;line-height:1.8;margin:8px 0 0">${escapeHtml(ui.err)}</p>`:ui.msg?`<p style="color:var(--pine);font-size:12px;line-height:1.8;margin:8px 0 0">${escapeHtml(ui.msg)}</p>`:"";
       const settingsCard=`<div class="card" style="margin-top:14px"><div class="card-title"><h3>1 · OA 账号与连接</h3>${statusBadge}</div>
         <div class="form-grid">
-          <div class="form-group"><label>OA 账号</label><input class="input" id="oaAcct" value="${acct}" placeholder="学校 OA 登录账号（如工号或姓名）" autocomplete="off"></div>
+          <div class="form-group"><label>OA 账号</label><input class="input" id="oaAcct" value="${acct}" oninput="oaAcctInput(this.value)" placeholder="学校 OA 登录账号（如工号或姓名）" autocomplete="off"></div>
           <div class="form-group"><label>OA 密码</label><input class="input" id="oaPass" type="password" value="" placeholder="${hasPwd?"已保存在本机 ScriptCat，留空表示不修改":"仅保存在本机 ScriptCat 存储"}" autocomplete="new-password"></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
@@ -5411,6 +5428,7 @@ function seatIndexOf(index, cols) {
       ui.busy="save";ui.err="";ui.msg="";renderPage();
       try{
         ui.cfg=await b.saveConfig({username:acct,password:pwd||undefined});
+        ui.acctDraft=null;
         if(pwd){
           try{ui.status=await b.login({force:true});ui.msg="账号已保存，OA 登录成功";}
           catch(e){ui.status=await b.status().catch(()=>null);ui.err="账号已保存，但登录验证未通过："+(e&&e.message||e);}
@@ -5429,7 +5447,7 @@ function seatIndexOf(index, cols) {
       const ui=oaUi(),b=oaBridge();if(!b||ui.busy)return;
       if(!confirm("确定清除本机保存的 OA 账号与密码吗？清除后仍可使用 Edge 中已登录的 OA 会话。"))return;
       ui.busy="save";ui.err="";ui.msg="";renderPage();
-      try{await b.clearConfig();ui.cfg=await b.getConfig().catch(()=>null);ui.status=await b.status().catch(()=>null);ui.msg="已清除本机保存的 OA 凭据";}
+      try{await b.clearConfig();ui.cfg=await b.getConfig().catch(()=>null);ui.acctDraft=null;ui.status=await b.status().catch(()=>null);ui.msg="已清除本机保存的 OA 凭据";}
       catch(e){ui.err="清除失败："+(e&&e.message||e);}
       finally{ui.busy="";if(state.page==="oaSync")renderPage();}
     }
@@ -5544,7 +5562,7 @@ function seatIndexOf(index, cols) {
     const cloudEl=id=>document.getElementById(id);
     function cloudBridge(){const b=oaBridge();return b&&typeof b.cloudGet==="function"&&typeof b.cloudPut==="function"&&typeof b.cloudTest==="function"?b:null;}
     function cloudUi(){
-      if(!window.__cloudUi)window.__cloudUi={busy:"",msg:"",err:"",cfg:null,form:null,meta:null,remote:null,relation:null,test:null,loaded:false,loading:false,checkedOnce:false};
+      if(!window.__cloudUi)window.__cloudUi={busy:"",msg:"",err:"",cfg:null,form:null,formDirty:false,meta:null,remote:null,relation:null,test:null,loaded:false,loading:false,checkedOnce:false};
       return window.__cloudUi;
     }
     function cloudMeta(){
@@ -5657,7 +5675,7 @@ function seatIndexOf(index, cols) {
     async function cloudReloadCfg(resetForm){
       const ui=cloudUi(),b=cloudBridge();if(!b)return null;
       const cfg=await b.getCloudConfig();ui.cfg=cfg;ui.loaded=true;
-      if(resetForm||!ui.form)ui.form={url:cfg.url||"",username:cfg.username||"",dir:cfg.dir||"ClassMaster",file:cfg.file||"classmaster-backup.json"};
+      if(!ui.form||(resetForm&&!ui.formDirty))ui.form={url:cfg.url||"",username:cfg.username||"",dir:cfg.dir||"ClassMaster",file:cfg.file||"classmaster-backup.json"};
       return cfg;
     }
     async function cloudLoadUi(){
@@ -5691,14 +5709,14 @@ function seatIndexOf(index, cols) {
     }
     function cloudFormInput(){
       const ui=cloudUi(),g=id=>{const e=cloudEl(id);return e?e.value:"";};
-      ui.form={url:g("cloudUrl"),username:g("cloudUser"),dir:g("cloudDir"),file:g("cloudFile")};
+      ui.form={url:g("cloudUrl"),username:g("cloudUser"),dir:g("cloudDir"),file:g("cloudFile")};ui.formDirty=true;
     }
     function cloudUsePreset(name){
       const ui=cloudUi();const f=Object.assign({url:"",username:"",dir:"ClassMaster",file:"classmaster-backup.json"},ui.form||{});
       if(name==="jianguoyun"){f.url="https://dav.jianguoyun.com/dav/";f.dir="ClassMaster";f.file="classmaster-backup.json";}
       else if(name==="infini"){f.url="https://";f.dir="ClassMaster";f.file="classmaster-backup.json";}
       else if(/jianguoyun|teracloud\.jp/i.test(f.url)){f.url="";}
-      ui.form=f;renderPage();
+      ui.form=f;ui.formDirty=true;renderPage();
     }
     async function cloudRefreshAll(){
       const ui=cloudUi(),b=cloudBridge();if(ui.busy)return;
@@ -5727,7 +5745,7 @@ function seatIndexOf(index, cols) {
       try{
         const oldUrl=(ui.cfg&&ui.cfg.remoteUrl)||"";
         const nextCfg=await b.saveCloudConfig({url:url,username:username,password:pwd||undefined,dir:dir,file:file});
-        ui.cfg=nextCfg;ui.loaded=true;ui.form={url:nextCfg.url||"",username:nextCfg.username||"",dir:nextCfg.dir||"ClassMaster",file:nextCfg.file||"classmaster-backup.json"};
+        ui.cfg=nextCfg;ui.loaded=true;ui.formDirty=false;ui.form={url:nextCfg.url||"",username:nextCfg.username||"",dir:nextCfg.dir||"ClassMaster",file:nextCfg.file||"classmaster-backup.json"};
         if(oldUrl&&oldUrl!==nextCfg.remoteUrl){
           const m=cloudMeta();m.lastSyncedHash="";m.lastRemoteHash="";m.lastRemoteRev="";m.lastRemoteUpdatedAt=0;m.lastRemoteDevice="";m.lastRemoteDeviceName="";m.lastSyncAt=0;m.lastPushAt=0;m.lastPullAt=0;m.lastStatus="idle";m.lastConflict="";m.lastError="";cloudSaveMeta(m);
           ui.remote=null;ui.relation=null;
@@ -5745,7 +5763,7 @@ function seatIndexOf(index, cols) {
       try{
         await b.clearCloudConfig();
         const m=cloudMeta();m.auto=false;m.lastSyncedHash="";m.lastRemoteHash="";m.lastRemoteRev="";m.lastRemoteUpdatedAt=0;m.lastRemoteDevice="";m.lastRemoteDeviceName="";m.lastSyncAt=0;m.lastStatus="idle";m.lastConflict="";m.lastError="";m.lastCheckedAt=0;cloudSaveMeta(m);
-        ui.cfg={configured:false,url:"",username:"",hasPassword:false,dir:"ClassMaster",file:"classmaster-backup.json",remoteUrl:""};ui.form={url:"",username:"",dir:"ClassMaster",file:"classmaster-backup.json"};ui.remote=null;ui.relation=null;ui.test=null;ui.checkedOnce=true;ui.msg="已清除本机云盘凭据并关闭自动同步（云端备份文件未删除）";
+        ui.cfg={configured:false,url:"",username:"",hasPassword:false,dir:"ClassMaster",file:"classmaster-backup.json",remoteUrl:""};ui.formDirty=false;ui.form={url:"",username:"",dir:"ClassMaster",file:"classmaster-backup.json"};ui.remote=null;ui.relation=null;ui.test=null;ui.checkedOnce=true;ui.msg="已清除本机云盘凭据并关闭自动同步（云端备份文件未删除）";
       }catch(e){ui.err="清除失败："+(e&&e.message||e);}
       finally{ui.busy="";if(state.page==="cloudBackup")renderPage();}
     }
@@ -6018,6 +6036,14 @@ const AI_KEY_KEY = "cm_ai_key_v1";
 
 const AI_CHAT_KEY = "cm_ai_chat_v1";
 
+const AI_DRAFT_KEY = "cm_ai_draft_v1";
+
+let aiInputDraft = "";
+
+try { aiInputDraft = localStorage.getItem(AI_DRAFT_KEY) || ""; } catch (e) { }
+
+let aiKeyDraft = "";
+
 
 
 const AI_PRESETS = [
@@ -6064,7 +6090,25 @@ let aiStreamRaf = 0;
 
 let aiFileBusy = false;
 
+function aiSaveInputDraft(value) {
 
+  aiInputDraft = String(value == null ? "" : value);
+
+  try { if (aiInputDraft) localStorage.setItem(AI_DRAFT_KEY, aiInputDraft); else localStorage.removeItem(AI_DRAFT_KEY); } catch (e) { }
+
+}
+
+function aiClearInputDraft() {
+
+  aiInputDraft = "";
+
+  try { localStorage.removeItem(AI_DRAFT_KEY); } catch (e) { }
+
+}
+
+function aiKeyInputChanged(value) { aiKeyDraft = String(value == null ? "" : value); }
+
+function aiUpdateModelInput(field, value) { const model = aiModel(); model[field] = String(value || "").trim(); aiSaveSettings(); }
 
 function aiSeatAddress(studentId) {
 
@@ -6622,7 +6666,7 @@ function aiSetKey(raw) {
 
   aiKeyMemory = String(raw || "").trim();
 
-  aiKeyUnlocked = !!aiKeyMemory;
+  aiKeyUnlocked = !!aiKeyMemory; aiKeyDraft = "";
 
   toast(aiKeyMemory ? "API Key 已载入本次会话" : "已清空 Key");
 
@@ -6678,9 +6722,9 @@ async function aiUnlockKey(pass) {
 
 function aiClearAll() {
 
-  aiKeyMemory = ""; aiKeyUnlocked = false; aiChat = []; aiMask = null;
+  aiKeyMemory = ""; aiKeyUnlocked = false; aiKeyDraft = ""; aiChat = []; aiDraftAttachments = []; aiStreamDraft = null; aiMask = null;
 
-  localStorage.removeItem(AI_KEY_KEY); localStorage.removeItem(AI_CHAT_KEY);
+  aiClearInputDraft(); localStorage.removeItem(AI_KEY_KEY); localStorage.removeItem(AI_CHAT_KEY);
 
   aiSettings = aiDefaultSettings(); aiSaveSettings();
 
@@ -7982,9 +8026,9 @@ function renderAiPage() {
 
           </select></div>
 
-        <div class="form-group"><label>Base URL</label><input class="input" value="${escapeHtml(model.base)}" onchange="aiUpdateModel('base',this.value)"></div>
+        <div class="form-group"><label>Base URL</label><input class="input" value="${escapeHtml(model.base)}" oninput="aiUpdateModelInput('base',this.value)"></div>
 
-        <div class="form-group"><label>模型名</label><input class="input" value="${escapeHtml(model.model)}" placeholder="如 deepseek-chat" onchange="aiUpdateModel('model',this.value)"></div>
+        <div class="form-group"><label>模型名</label><input class="input" value="${escapeHtml(model.model)}" placeholder="如 deepseek-chat" oninput="aiUpdateModelInput('model',this.value)"></div>
 
         <div class="form-group full"><div class="ai-cap-bar" style="margin-top:0">
 
@@ -8008,7 +8052,7 @@ function renderAiPage() {
 
         <div class="form-group full"><label>API Key ${keyState}</label>
 
-          <input class="input" type="password" id="aiKeyInput" placeholder="${stored ? "已加密保存，可输入口令解锁或重新填入" : "sk-..."}">
+          <input class="input" type="password" id="aiKeyInput" value="${escapeHtml(aiKeyDraft)}" oninput="aiKeyInputChanged(this.value)" placeholder="${stored ? "已加密保存，可输入口令解锁或重新填入" : "sk-..."}">
 
           <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
 
@@ -8024,13 +8068,13 @@ function renderAiPage() {
 
         </div>
 
-        <div class="form-group"><label>温度 temperature</label><input class="input" type="number" step="0.1" min="0" max="2" value="${aiSettings.temperature}" onchange="aiSettings.temperature=Number(this.value)||0.3;aiSaveSettings()"></div>
+        <div class="form-group"><label>温度 temperature</label><input class="input" type="number" step="0.1" min="0" max="2" value="${aiSettings.temperature}" oninput="aiSettings.temperature=Number(this.value)||0.3;aiSaveSettings()"></div>
 
-        <div class="form-group"><label>最大输出 tokens</label><input class="input" type="number" min="100" max="32000" value="${aiSettings.maxTokens}" onchange="aiSettings.maxTokens=Number(this.value)||1200;aiSaveSettings()"></div>
+        <div class="form-group"><label>最大输出 tokens</label><input class="input" type="number" min="100" max="32000" value="${aiSettings.maxTokens}" oninput="aiSettings.maxTokens=Number(this.value)||1200;aiSaveSettings()"></div>
 
-        <div class="form-group"><label>Top P</label><input class="input" type="number" step="0.05" min="0" max="1" value="${aiSettings.topP ?? 1}" onchange="aiSettings.topP=Math.min(1,Math.max(0,Number(this.value)||1));aiSaveSettings()"></div>
+        <div class="form-group"><label>Top P</label><input class="input" type="number" step="0.05" min="0" max="1" value="${aiSettings.topP ?? 1}" oninput="aiSettings.topP=Math.min(1,Math.max(0,Number(this.value)||1));aiSaveSettings()"></div>
 
-        <div class="form-group"><label>超时（秒）</label><input class="input" type="number" min="10" max="300" value="${aiSettings.timeout}" onchange="aiSettings.timeout=Number(this.value)||90;aiSaveSettings()"></div>
+        <div class="form-group"><label>超时（秒）</label><input class="input" type="number" min="10" max="300" value="${aiSettings.timeout}" oninput="aiSettings.timeout=Number(this.value)||90;aiSaveSettings()"></div>
 
         <div class="form-group"><label>流式输出</label><select class="select" onchange="aiSettings.stream=this.value==='1';aiSaveSettings()">
 
@@ -8054,7 +8098,7 @@ function renderAiPage() {
 
         <div class="form-group full"><label>补充系统指令（可选，会拼在默认规则后）</label>
 
-          <textarea class="textarea" style="min-height:52px;font-size:11.5px" placeholder="例如：回答控制在 200 字内，多给可执行的谈话建议" onchange="aiSettings.extraPrompt=this.value;aiSaveSettings()">${escapeHtml(aiSettings.extraPrompt || "")}</textarea></div>
+          <textarea class="textarea" style="min-height:52px;font-size:11.5px" placeholder="例如：回答控制在 200 字内，多给可执行的谈话建议" oninput="aiSettings.extraPrompt=this.value;aiSaveSettings()">${escapeHtml(aiSettings.extraPrompt || "")}</textarea></div>
 
         <div class="form-group full"><div style="display:flex;gap:6px;flex-wrap:wrap">
 
@@ -8082,7 +8126,8 @@ function renderAiPage() {
 
       <div id="aiDropZone" style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px" ondragover="event.preventDefault();this.classList.add('ai-drop-active')" ondragleave="this.classList.remove('ai-drop-active')" ondrop="aiHandleDrop(event)">
 
-        <textarea class="textarea" id="aiInput" placeholder="输入问题，或添加/拖入 txt、md、csv、json、docx、xlsx、pptx、图片等附件" style="width:100%;min-height:104px;line-height:1.8"></textarea>
+        <textarea class="textarea" id="aiInput" oninput="aiSaveInputDraft(this.value)" placeholder="输入问题，或添加/拖入 txt、md、csv、json、docx、xlsx、pptx、图片等附件" style="width:100%;min-height:104px;line-height:1.8">
+${escapeHtml(aiInputDraft)}</textarea>
 
         <div id="aiAttachmentBar" class="ai-attach-bar">${aiAttachmentsHtml()}</div>
 
@@ -8164,7 +8209,7 @@ function aiSendFromInput() {
 
   if (!text.trim() && !aiDraftAttachments.length) return toast("请输入问题或添加附件");
 
-  box.value = "";
+  aiClearInputDraft(); box.value = "";
 
   aiSend(text, aiDraftAttachments);
 
