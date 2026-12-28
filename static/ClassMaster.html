@@ -519,6 +519,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       {id:"points",icon:"◇",label:"积分管理"},
       {id:"footprints",icon:"≡",label:"工作留痕"},
       {id:"oaSync",icon:"⇄",label:"OA 同步"},
+      {id:"cloudBackup",icon:"☁",label:"云备份"},
       {id:"ai",icon:"✧",label:"AI 助手"}
     ];
     const TAGS={
@@ -1424,7 +1425,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     let _gradeMemoVer=0;
     const _examScoresMemo=new Map();
     function invalidateGradeCaches(){_gradeMemoVer++;_examScoresMemo.clear();}
-    const save=()=>{try{invalidateGradeCaches();syncFollowFootprints();maybeForkBuiltin();syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));recordHistory()}catch(e){}};
+    const save=()=>{try{invalidateGradeCaches();syncFollowFootprints();maybeForkBuiltin();syncActiveClass();localStorage.setItem("zhixing_teacher_desk_v1",JSON.stringify(state));try{cloudOnLocalSave()}catch(e){}recordHistory()}catch(e){}};
     function toast(msg){const t=el("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove("show"),2200)}
     function openModal(title,body,confirm="保存",action=null,wide=false){el("modalTitle").textContent=title;el("modalBody").innerHTML=body;el("modalConfirm").textContent=confirm;modalAction=action;el("modalConfirm").onclick=()=>{if(modalAction)modalAction();else closeModal()};const box=document.querySelector(".modal");if(box)box.style.width=wide?"min(1060px,96vw)":"";el("modalBackdrop").classList.add("show")}
     function closeModal(){el("modalBackdrop").classList.remove("show");modalAction=null}
@@ -1589,7 +1590,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const unfinished=state.todos.filter(t=>t.status!=="done").length;const todoCount=el("nav").querySelector('[data-page="todos"] .count');if(todoCount)todoCount.textContent=unfinished;
     }
     function navButton(n,custom=false){return `<button class="nav-item ${state.page===n.id?"active":""}" data-page="${n.id}" onclick="navigate('${n.id}')"><span class="nav-icon">${iconSymbol(n.icon||"✦")}</span><span>${escapeHtml(n.label)}</span>${n.id==="todos"?'<span class="count">0</span>':""}${custom?`<span class="nav-delete" onclick="event.stopPropagation();deleteCustomPage('${n.id}')">×</span>`:""}</button>`}
-    function navigate(page){state.page=page;save();renderNav();renderPage();el("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
+    function navigate(page){state.page=page;save();renderNav();renderPage();el("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});if(page==="cloudBackup"){try{setTimeout(()=>cloudOnEnter(),60)}catch(e){}}}
     document.addEventListener("click",e=>{const sb=el("sidebar");if(sb&&sb.classList.contains("open")&&!sb.contains(e.target)&&!(e.target.closest&&e.target.closest(".mobile-float")))sb.classList.remove("open")});
     function setTab(group,value){state.subtabs[group]=value;save();renderPage()}
     function openAddCustomPage(){
@@ -2137,7 +2138,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       if(window.__stuPhotoPopAnchor)hideStudentPhotoPop();
       syncFollowFootprints();
       const custom=state.customPages.find(x=>x.id===state.page);
-      const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),oaSync:(typeof renderOaSync==="function"?renderOaSync:()=>'<div class="empty" style="padding:18px">OA 同步模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
+      const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),oaSync:(typeof renderOaSync==="function"?renderOaSync:()=>'<div class="empty" style="padding:18px">OA 同步模块加载中…</div>'),cloudBackup:(typeof renderCloudBackup==="function"?renderCloudBackup:()=>'<div class="empty" style="padding:18px">云备份模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
       el("workspace").innerHTML=custom?renderCustom(custom):(map[state.page]||renderDashboard)();
       if(el("classSwitchName"))el("classSwitchName").textContent=state.classInfo.name;
       if(el("brandTeacher"))el("brandTeacher").textContent=state.classInfo.teacher?(state.classInfo.teacher.endsWith("老师")?state.classInfo.teacher:state.classInfo.teacher.slice(0,1)+"老师"):"班主任";
@@ -5117,7 +5118,7 @@ function seatIndexOf(index, cols) {
     function exportCurrentComment(){const s=state.students.find(x=>x.id===state.selectedCommentStudent);downloadWord(s.name+"期末评语",`<h1>${s.name}期末评语</h1><p>${escapeHtml(state.commentDraft)}</p>`,s.name+"期末评语.doc")}
     function exportAllComments(){if(!state.comments.length)return toast("还没有已保存的评语");downloadWord(state.classInfo.name+"期末评语",`<h1>${escapeHtml(state.classInfo.name)}期末评语</h1>${state.comments.map(c=>{const s=state.students.find(x=>x.id===c.studentId);return `<h3>${s?.name||"学生"}</h3><p>${escapeHtml(c.text)}</p>`}).join("")}`,safeExportName(state.classInfo.name)+"期末评语.doc")}
     function exportFootprints(){downloadWord("班主任工作留痕",`<h1>班主任工作留痕</h1>${state.footprints.map(x=>`<h3>${x.date}　${escapeHtml(x.title)}</h3><p>类型：${x.type}　学生：${x.student}</p><p>${escapeHtml(x.detail)}</p>`).join("")}`,"班主任工作留痕.doc")}
-    function init(){renderNav();renderPage();if(BUILTIN_CLASS_IDS.includes(state.activeClassId))BUILTIN_BASE={id:state.activeClassId,sig:classDataSignature()};initHistory()}
+    function init(){renderNav();renderPage();if(BUILTIN_CLASS_IDS.includes(state.activeClassId))BUILTIN_BASE={id:state.activeClassId,sig:classDataSignature()};initHistory();try{cloudInitAuto()}catch(e){}}
     /* ===== OA 同步：宏力学校 OA ↔ 班主任工作台 =====
        传输层由本机 Edge 的 ScriptCat 用户脚本提供（window.ClassMasterOABridge）；
        本页只放界面与合并逻辑，不接触 OA 账号密码，也不向 OA 发请求。 */
@@ -5503,6 +5504,464 @@ function seatIndexOf(index, cols) {
       }
     }
     window.addEventListener("classmaster-oa-bridge-ready",()=>{if(state.page==="oaSync")renderPage()});
+
+    /* ===== 云备份：WebDAV 完整数据快照与自动同步 =====
+       传输层由本机 Edge 的 ScriptCat 用户脚本 0.3.0+ 提供（window.ClassMasterOABridge.cloud*）；
+       云盘账号与应用密码只保存在 ScriptCat GM 存储，本页只保留同步状态元数据。 */
+    const CLOUD_META_KEY="zhixing_teacher_desk_cloud_v1";
+    const CLOUD_VOLATILE_KEYS=["page","subtabs","selectedCommentStudent","commentDraft","importContext"];
+    let CLOUD_DEBOUNCE_MS=6000;
+    let cloudDebounceTimer=null,cloudApplyingRemote=false,cloudBusyChain=Promise.resolve();
+    const cloudEl=id=>document.getElementById(id);
+    function cloudBridge(){const b=oaBridge();return b&&typeof b.cloudGet==="function"&&typeof b.cloudPut==="function"&&typeof b.cloudTest==="function"?b:null;}
+    function cloudUi(){
+      if(!window.__cloudUi)window.__cloudUi={busy:"",msg:"",err:"",cfg:null,form:null,meta:null,remote:null,relation:null,test:null,loaded:false,loading:false,checkedOnce:false};
+      return window.__cloudUi;
+    }
+    function cloudMeta(){
+      let m={};
+      try{m=JSON.parse(localStorage.getItem(CLOUD_META_KEY)||"{}")||{};}catch(e){m={};}
+      let changed=false;
+      if(!m.deviceId){m.deviceId="dev-"+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);changed=true;}
+      if(!m.deviceName){const ua=navigator.userAgent||"";const br=/Edg\//.test(ua)?"Edge":(/Chrome\//.test(ua)?"Chrome":"浏览器");const os=/Windows/.test(ua)?"Windows":(/Mac OS/.test(ua)?"macOS":(/Android/.test(ua)?"Android":(/iPhone|iPad/.test(ua)?"iOS":"本机")));m.deviceName=br+" · "+os;changed=true;}
+      if(typeof m.auto!=="boolean"){m.auto=false;changed=true;}
+      if(!m.lastStatus){m.lastStatus="idle";changed=true;}
+      if(changed)cloudSaveMeta(m);
+      return m;
+    }
+    function cloudSaveMeta(m){try{localStorage.setItem(CLOUD_META_KEY,JSON.stringify(m));}catch(e){}window.__cloudMetaSync=m;}
+    function cloudFormatBytes(n){n=Number(n)||0;if(n<1024)return n+" B";if(n<1024*1024)return (n/1024).toFixed(1)+" KB";return (n/1024/1024).toFixed(2)+" MB";}
+    function cloudFormatTime(v){if(!v)return "—";const d=v instanceof Date?v:new Date(typeof v==="number"?v:(Date.parse(v)||0));if(!d||isNaN(d.getTime())||d.getTime()<=0)return "—";const p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;}
+    function cloudCanonical(v){
+      if(Array.isArray(v))return v.map(cloudCanonical);
+      if(v&&typeof v==="object"){const o={};Object.keys(v).sort().forEach(k=>{if(v[k]!==undefined)o[k]=cloudCanonical(v[k]);});return o;}
+      return v;
+    }
+    function cloudStripStateData(data){
+      const copy=JSON.parse(JSON.stringify(data||{}));
+      CLOUD_VOLATILE_KEYS.forEach(k=>{delete copy[k];});
+      return copy;
+    }
+    async function cloudSha256(text){
+      try{if(window.crypto&&window.crypto.subtle){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return Array.prototype.map.call(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join("");}}catch(e){}
+      let h1=0x811c9dc5,h2=0x9e3779b9;const s=String(text);
+      for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1^=c;h1=Math.imul(h1,0x01000193);h2=Math.imul(h2^c,0x85ebca6b)>>>0;}
+      return "fnv-"+("00000000"+(h1>>>0).toString(16)).slice(-8)+("00000000"+(h2>>>0).toString(16)).slice(-8);
+    }
+    async function cloudHashData(data){return await cloudSha256(JSON.stringify(cloudCanonical(cloudStripStateData(data))));}
+    async function cloudSnapshot(){
+      const data=cloudStripStateData(state);
+      const hash=await cloudHashData(data);
+      return {data:data,hash:hash};
+    }
+    function cloudNewRevision(){return "rev-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);}
+    function cloudWrapBackup(data,hash,m){
+      const now=Date.now();
+      return {format:"classmaster-cloud-backup",formatVersion:1,app:"ClassMaster",savedAt:new Date(now).toISOString(),updatedAt:now,deviceId:m.deviceId,deviceName:m.deviceName,revision:cloudNewRevision(),dataHash:hash,summary:{className:(data.classInfo&&data.classInfo.name)||"",classes:(data.classes||[]).length,students:(data.students||[]).length,footprints:(data.footprints||[]).length},data:data};
+    }
+    function cloudParseRemote(got){
+      if(!got||!got.exists)return null;
+      let obj;
+      try{obj=JSON.parse(String(got.text||"").replace(/^\uFEFF/,""));}catch(e){throw new Error("云端文件不是有效的 JSON（可能损坏或不是本工作台备份）");}
+      let wrapper=null,data=null;
+      if(obj&&typeof obj==="object"&&obj.format==="classmaster-cloud-backup"){
+        if(Number(obj.formatVersion||0)>1)throw new Error("云端备份格式版本较新（v"+obj.formatVersion+"），请更新页面后再同步");
+        wrapper=obj;data=obj.data;
+      }else if(obj&&typeof obj==="object"&&!Array.isArray(obj)&&(Array.isArray(obj.classes)||obj.classProfiles||obj.classInfo||Array.isArray(obj.students))){
+        data=obj;wrapper={format:"classmaster-cloud-backup",formatVersion:0,deviceName:"（旧版或手工导出的备份）",deviceId:"",updatedAt:0,revision:"legacy-"+oaHashStr(JSON.stringify(obj).slice(0,4000)),summary:{className:(obj.classInfo&&obj.classInfo.name)||"",classes:(obj.classes||[]).length,students:(Array.isArray(obj.students)?obj.students:[]).length,footprints:(Array.isArray(obj.footprints)?obj.footprints:[]).length}};
+      }else{throw new Error("云端文件不是 ClassMaster 备份格式");}
+      if(!data||typeof data!=="object"||(!Array.isArray(data.classes)&&!data.classProfiles&&!data.classInfo&&!Array.isArray(data.students)))throw new Error("云端备份缺少班级或学生数据");
+      return {wrapper:wrapper,data:data};
+    }
+    async function cloudFetchRemote(){
+      const b=cloudBridge();if(!b)throw new Error("未检测到支持云备份的桥接脚本（需要 0.3.0 及以上）");
+      let got;
+      try{got=await b.cloudGet();}catch(e){throw new Error("读取云端失败："+(e&&e.message||e));}
+      if(!got||!got.exists)return {exists:false,size:0,url:(got&&got.url)||""};
+      const parsed=cloudParseRemote(got);
+      const w=parsed.wrapper||{};
+      const hash=await cloudHashData(parsed.data);
+      const updatedAt=Number(w.updatedAt)||(w.savedAt?Date.parse(w.savedAt):0)||0;
+      return {exists:true,wrapper:w,data:parsed.data,hash:hash,updatedAt:updatedAt,revision:String(w.revision||""),deviceName:String(w.deviceName||""),deviceId:String(w.deviceId||""),savedAt:String(w.savedAt||""),summary:w.summary||null,size:Number(got.size||0)||String(got.text||"").length,etag:got.etag||"",lastModified:got.lastModified||""};
+    }
+    function cloudRelation(localHash,m,remote){
+      if(!remote||!remote.exists)return {code:"remoteMissing",label:"云端暂无备份"};
+      if(remote.hash===localHash)return {code:"synced",label:"两端一致"};
+      const base=m.lastSyncedHash||"";
+      if(!base)return {code:"initial",label:"云端已有备份"};
+      const remoteChanged=remote.revision?String(remote.revision)!==String(m.lastRemoteRev||""):remote.hash!==(m.lastRemoteHash||"");
+      const localChanged=localHash!==base;
+      if(localChanged&&remoteChanged)return {code:"diverged",label:"两端均有修改"};
+      if(localChanged)return {code:"localChanged",label:"本机有修改待上传"};
+      if(remoteChanged)return {code:"remoteChanged",label:"云端有更新待拉取"};
+      return {code:"diverged",label:"两端内容不一致"};
+    }
+    function cloudRememberRemote(m,remote){
+      if(!remote)return;
+      m.lastRemoteUpdatedAt=remote.updatedAt||0;
+      m.lastRemoteDevice=remote.deviceId||"";
+      m.lastRemoteDeviceName=remote.deviceName||"";
+    }
+    function cloudRunExclusive(task){
+      const run=cloudBusyChain.then(task,task);
+      cloudBusyChain=run.then(()=>{},()=>{});
+      return run;
+    }
+    function cloudSafeRender(){
+      try{
+        if(state.page!=="cloudBackup")return;
+        const ui=cloudUi();if(ui.busy)return;
+        const ae=document.activeElement,ws=document.getElementById("workspace");
+        if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ws&&ws.contains(ae))return;
+        renderPage();
+      }catch(e){}
+    }
+    function cloudOnEnter(){
+      try{
+        const ui=cloudUi();
+        if(ui.busy)return;
+        if(!cloudBridge()){renderPage();return;}
+        ui.checkedOnce=false;ui.msg="";ui.err="";ui.test=null;
+        cloudLoadUi();
+      }catch(e){}
+    }
+    async function cloudReloadCfg(resetForm){
+      const ui=cloudUi(),b=cloudBridge();if(!b)return null;
+      const cfg=await b.getCloudConfig();ui.cfg=cfg;ui.loaded=true;
+      if(resetForm||!ui.form)ui.form={url:cfg.url||"",username:cfg.username||"",dir:cfg.dir||"ClassMaster",file:cfg.file||"classmaster-backup.json"};
+      return cfg;
+    }
+    async function cloudLoadUi(){
+      const ui=cloudUi(),b=cloudBridge();if(!b)return;if(ui.loading)return;
+      ui.loading=true;ui.loaded=true;
+      try{
+        const cfg=await cloudReloadCfg(!ui.checkedOnce);
+        ui.meta=cloudMeta();
+        if(!ui.checkedOnce&&cfg&&cfg.configured){
+          ui.checkedOnce=true;
+          if(ui.meta.auto)cloudAutoSync("enter");else cloudCheckNow(true);
+        }
+      }catch(e){ui.err="读取云盘配置失败："+(e&&e.message||e);}
+      finally{ui.loading=false;if(state.page==="cloudBackup")renderPage();}
+    }
+    function cloudInitAuto(){
+      try{
+        const m=cloudMeta();
+        if(!m.auto||!cloudBridge())return;
+        setTimeout(()=>{try{if(cloudMeta().auto)cloudAutoSync("boot");}catch(e){}},2600);
+      }catch(e){}
+    }
+    function cloudOnLocalSave(){
+      try{
+        if(cloudApplyingRemote)return;
+        const m=cloudMeta();if(!m.auto)return;
+        if(!cloudBridge())return;
+        if(cloudDebounceTimer)clearTimeout(cloudDebounceTimer);
+        cloudDebounceTimer=setTimeout(()=>{cloudDebounceTimer=null;cloudAutoSync("local");},CLOUD_DEBOUNCE_MS);
+      }catch(e){}
+    }
+    function cloudFormInput(){
+      const ui=cloudUi(),g=id=>{const e=cloudEl(id);return e?e.value:"";};
+      ui.form={url:g("cloudUrl"),username:g("cloudUser"),dir:g("cloudDir"),file:g("cloudFile")};
+    }
+    function cloudUsePreset(name){
+      const ui=cloudUi();const f=Object.assign({url:"",username:"",dir:"ClassMaster",file:"classmaster-backup.json"},ui.form||{});
+      if(name==="jianguoyun"){f.url="https://dav.jianguoyun.com/dav/";f.dir="ClassMaster";f.file="classmaster-backup.json";}
+      else if(name==="infini"){f.url="https://";f.dir="ClassMaster";f.file="classmaster-backup.json";}
+      else if(/jianguoyun|teracloud\.jp/i.test(f.url)){f.url="";}
+      ui.form=f;renderPage();
+    }
+    async function cloudRefreshAll(){
+      const ui=cloudUi(),b=cloudBridge();if(ui.busy)return;
+      if(!b){renderPage();return;}
+      ui.busy="load";ui.err="";ui.msg="";renderPage();
+      try{const cfg=await cloudReloadCfg(false);ui.meta=cloudMeta();if(!cfg||!cfg.configured)ui.msg="尚未配置 WebDAV 云盘";}
+      catch(e){ui.err="读取配置失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="cloudBackup")renderPage();}
+      if(ui.cfg&&ui.cfg.configured){
+        let r=null;
+        if(cloudMeta().auto)r=await cloudAutoSync("manual");else await cloudCheckNow(false);
+        if(r&&state.page==="cloudBackup"){ui.msg=r.ok?(r.action==="push"?"已上传本机数据":r.action==="pull"?"已拉取云端更新":r.action==="conflict"?"检测到需要选择的同步状态":"云端与本机已一致"):"同步失败："+(r.error||"");renderPage();}
+      }
+    }
+    async function cloudSaveAndTest(){
+      const ui=cloudUi(),b=cloudBridge();if(!b||ui.busy)return;
+      cloudFormInput();
+      const f=ui.form||{};
+      const url=String(f.url||"").trim(),username=String(f.username||"").trim(),dir=String(f.dir||"").trim(),file=String(f.file||"").trim()||"classmaster-backup.json";
+      const passEl=cloudEl("cloudPass"),pwd=passEl?passEl.value:"";
+      ui.err="";ui.msg="";ui.test=null;
+      if(!url)return toast("请填写 WebDAV 服务器地址");
+      if(!username)return toast("请填写 WebDAV 账号");
+      if(!pwd&&!(ui.cfg&&ui.cfg.hasPassword))return toast("请填写 WebDAV 应用密码");
+      ui.busy="test";renderPage();
+      try{
+        const oldUrl=(ui.cfg&&ui.cfg.remoteUrl)||"";
+        const nextCfg=await b.saveCloudConfig({url:url,username:username,password:pwd||undefined,dir:dir,file:file});
+        ui.cfg=nextCfg;ui.loaded=true;ui.form={url:nextCfg.url||"",username:nextCfg.username||"",dir:nextCfg.dir||"ClassMaster",file:nextCfg.file||"classmaster-backup.json"};
+        if(oldUrl&&oldUrl!==nextCfg.remoteUrl){
+          const m=cloudMeta();m.lastSyncedHash="";m.lastRemoteHash="";m.lastRemoteRev="";m.lastRemoteUpdatedAt=0;m.lastRemoteDevice="";m.lastRemoteDeviceName="";m.lastSyncAt=0;m.lastPushAt=0;m.lastPullAt=0;m.lastStatus="idle";m.lastConflict="";m.lastError="";cloudSaveMeta(m);
+          ui.remote=null;ui.relation=null;
+        }
+        const tested=await b.cloudTest();
+        ui.test=tested||{ok:true,message:"连接成功"};ui.msg=ui.test.message||"连接成功";ui.checkedOnce=true;
+      }catch(e){ui.err="连接验证失败："+(e&&e.message||e);ui.cfg=await b.getCloudConfig().catch(()=>ui.cfg);}
+      finally{ui.busy="";if(state.page==="cloudBackup")renderPage();}
+      if(ui.test&&ui.test.ok){await cloudCheckNow(true);if(state.page==="cloudBackup")renderPage();}
+    }
+    async function cloudClearConfig(){
+      const ui=cloudUi(),b=cloudBridge();if(!b||ui.busy)return;
+      if(!confirm("确定清除本机保存的云盘地址、账号与应用密码，并关闭自动同步吗？\n\n这不会删除云端已上传的备份文件。"))return;
+      ui.busy="clear";ui.err="";ui.msg="";renderPage();
+      try{
+        await b.clearCloudConfig();
+        const m=cloudMeta();m.auto=false;m.lastSyncedHash="";m.lastRemoteHash="";m.lastRemoteRev="";m.lastRemoteUpdatedAt=0;m.lastRemoteDevice="";m.lastRemoteDeviceName="";m.lastSyncAt=0;m.lastStatus="idle";m.lastConflict="";m.lastError="";m.lastCheckedAt=0;cloudSaveMeta(m);
+        ui.cfg={configured:false,url:"",username:"",hasPassword:false,dir:"ClassMaster",file:"classmaster-backup.json",remoteUrl:""};ui.form={url:"",username:"",dir:"ClassMaster",file:"classmaster-backup.json"};ui.remote=null;ui.relation=null;ui.test=null;ui.checkedOnce=true;ui.msg="已清除本机云盘凭据并关闭自动同步（云端备份文件未删除）";
+      }catch(e){ui.err="清除失败："+(e&&e.message||e);}
+      finally{ui.busy="";if(state.page==="cloudBackup")renderPage();}
+    }
+    async function cloudToggleAuto(checked){
+      const ui=cloudUi();if(ui.busy)return;
+      const m=cloudMeta();m.auto=!!checked;cloudSaveMeta(m);ui.meta=m;
+      if(checked){
+        if(!cloudBridge()||!ui.cfg||!ui.cfg.configured){m.auto=false;cloudSaveMeta(m);ui.meta=m;toast("请先保存并验证 WebDAV 连接");renderPage();return;}
+        ui.msg="已开启自动同步";renderPage();
+        const r=await cloudAutoSync("toggle");
+        if(r&&r.action==="conflict")ui.msg="已开启自动同步：云端已有备份或两端均有修改，请在下方选择同步方向";
+        else if(r&&r.ok)ui.msg=r.action==="push"?"已开启自动同步，并已上传本机数据":r.action==="pull"?"已开启自动同步，并已拉取云端更新":"已开启自动同步，当前两端一致";
+        else if(r&&!r.ok)ui.err="自动同步失败："+(r.error||"");
+        if(state.page==="cloudBackup")renderPage();
+      }else{ui.msg="已关闭自动同步（仍可手动上传或恢复）";renderPage();}
+    }
+    async function cloudCheckNow(silent){
+      const ui=cloudUi(),b=cloudBridge();if(!b)return null;
+      if(!silent){if(ui.busy)return null;ui.busy="check";ui.err="";ui.msg="";renderPage();}
+      let out=null;
+      try{
+        out=await cloudRunExclusive(async()=>{
+          const m=cloudMeta(),snap=await cloudSnapshot();
+          const remote=await cloudFetchRemote();
+          const rel=cloudRelation(snap.hash,m,remote);
+          ui.remote=remote;ui.relation=rel;cloudRememberRemote(m,remote);
+          if(rel.code==="synced"){m.lastSyncedHash=snap.hash;m.lastRemoteHash=remote.hash;m.lastRemoteRev=remote.revision;m.lastStatus="synced";m.lastConflict="";m.lastError="";m.lastSyncAt=m.lastSyncAt||Date.now();}
+          else if(rel.code==="diverged"||rel.code==="initial"){m.lastStatus="conflict";m.lastConflict=rel.code;m.lastError="";}
+          else{if(m.lastStatus==="conflict"){m.lastStatus="idle";m.lastConflict="";}if(m.lastStatus==="error"){m.lastStatus="idle";m.lastError="";}}
+          m.lastCheckedAt=Date.now();cloudSaveMeta(m);ui.meta=m;
+          return {remote:remote,rel:rel};
+        });
+        ui.err="";
+        if(!silent)ui.msg="已检查云端："+out.rel.label+(out.remote.exists?"":"（云端暂无备份）");
+      }catch(e){ui.err="检查云端失败："+(e&&e.message||e);ui.remote=null;ui.relation=null;}
+      finally{if(ui.busy==="check")ui.busy="";if(state.page==="cloudBackup")renderPage();}
+      return out;
+    }
+    async function cloudPushSnapshot(b,snap,m,ui){
+      const backup=cloudWrapBackup(snap.data,snap.hash,m);
+      const text=JSON.stringify(backup);
+      const res=await b.cloudPut(text);
+      const now=Date.now();
+      m.lastSyncedHash=snap.hash;m.lastRemoteHash=snap.hash;m.lastRemoteRev=backup.revision;m.lastRemoteUpdatedAt=backup.updatedAt;m.lastRemoteDevice=m.deviceId;m.lastRemoteDeviceName=m.deviceName;m.lastPushAt=now;m.lastSyncAt=now;m.lastCheckedAt=now;m.lastStatus="synced";m.lastConflict="";m.lastError="";
+      cloudSaveMeta(m);
+      if(ui){ui.remote={exists:true,hash:snap.hash,updatedAt:backup.updatedAt,revision:backup.revision,deviceName:m.deviceName,deviceId:m.deviceId,summary:backup.summary,size:(res&&res.bytes)||text.length};ui.relation={code:"synced",label:"两端一致"};ui.meta=m;}
+      return {bytes:(res&&res.bytes)||text.length,backup:backup};
+    }
+    async function cloudApplyRemote(remote,m,opts){
+      opts=opts||{};
+      const keepPage=state.page;let keepTabs;
+      try{keepTabs=JSON.parse(JSON.stringify(state.subtabs||{}));}catch(e){keepTabs={};}
+      cloudApplyingRemote=true;
+      try{
+        applyBackup(JSON.parse(JSON.stringify(remote.data)));
+        state.page=keepPage;
+        if(keepTabs&&typeof keepTabs==="object")state.subtabs=keepTabs;
+        save();
+      }finally{cloudApplyingRemote=false;}
+      const now=Date.now();
+      m.lastSyncedHash=remote.hash;m.lastRemoteHash=remote.hash;m.lastRemoteRev=remote.revision;m.lastRemoteUpdatedAt=remote.updatedAt||0;m.lastRemoteDevice=remote.deviceId||"";m.lastRemoteDeviceName=remote.deviceName||"";m.lastPullAt=now;m.lastSyncAt=now;m.lastCheckedAt=now;m.lastStatus="synced";m.lastConflict="";m.lastError="";
+      cloudSaveMeta(m);
+      const ui=cloudUi();ui.meta=m;ui.remote=remote;ui.relation={code:"synced",label:"两端一致"};
+      renderNav();renderPage();
+      if(opts.toastMsg!==false)toast(opts.toastMsg||"已从云端恢复备份");
+    }
+    async function cloudAutoSync(reason){
+      const b=cloudBridge();if(!b)return {ok:false,error:"未检测到桥接脚本"};
+      return await cloudRunExclusive(async()=>{
+        const m=cloudMeta(),ui=cloudUi();
+        if(!m.auto)return {ok:false,skipped:true};
+        ui.meta=m;
+        try{
+          const snap=await cloudSnapshot();
+          const remote=await cloudFetchRemote();
+          ui.remote=remote;
+          const rel=cloudRelation(snap.hash,m,remote);
+          ui.relation=rel;cloudRememberRemote(m,remote);
+          if(rel.code==="synced"){
+            m.lastSyncedHash=snap.hash;m.lastRemoteHash=remote.hash;m.lastRemoteRev=remote.revision;m.lastStatus="synced";m.lastConflict="";m.lastError="";m.lastSyncAt=m.lastSyncAt||Date.now();m.lastCheckedAt=Date.now();cloudSaveMeta(m);ui.meta=m;cloudSafeRender();
+            return {ok:true,action:"none",relation:rel};
+          }
+          if(rel.code==="localChanged"||rel.code==="remoteMissing"){
+            const r=await cloudPushSnapshot(b,snap,m,ui);
+            ui.meta=m;cloudSaveMeta(m);
+            const after=await cloudSnapshot().catch(()=>null);
+            if(after&&after.hash!==snap.hash&&m.auto&&!cloudDebounceTimer)cloudDebounceTimer=setTimeout(()=>{cloudDebounceTimer=null;cloudAutoSync("local");},1500);
+            cloudSafeRender();
+            return {ok:true,action:"push",relation:rel,bytes:r.bytes};
+          }
+          if(rel.code==="remoteChanged"){
+            await cloudApplyRemote(remote,m,{toastMsg:"已自动拉取云端更新"});
+            return {ok:true,action:"pull",relation:rel};
+          }
+          m.lastStatus="conflict";m.lastConflict=rel.code;m.lastError="";m.lastCheckedAt=Date.now();cloudSaveMeta(m);ui.meta=m;cloudSafeRender();
+          return {ok:true,action:"conflict",relation:rel};
+        }catch(e){
+          const msg=(e&&e.message||String(e));
+          m.lastStatus="error";m.lastError=msg;m.lastCheckedAt=Date.now();cloudSaveMeta(m);ui.meta=m;cloudSafeRender();
+          return {ok:false,error:msg};
+        }
+      });
+    }
+    async function cloudUploadSafe(){await cloudUploadNow("safe");}
+    async function cloudForceUpload(){
+      const ui=cloudUi();if(ui.busy)return;
+      const r=ui.remote;
+      const desc=r&&r.exists?`云端现有备份：${cloudFormatTime(r.updatedAt)} · ${r.deviceName||"未知设备"}${r.summary?` · ${r.summary.className||""} ${r.summary.students??"?"} 人`:""}`:"云端文件可能无法解析或尚未检查";
+      if(!confirm(`将用本机当前全部数据完全覆盖云端备份文件。\n\n${desc}\n\n覆盖后云端旧备份无法恢复，确定继续吗？`))return;
+      await cloudUploadNow("overwrite");
+    }
+    async function cloudUploadNow(mode){
+      const ui=cloudUi(),b=cloudBridge();if(!b||ui.busy)return;
+      ui.busy="upload";ui.err="";ui.msg="";renderPage();
+      try{
+        const out=await cloudRunExclusive(async()=>{
+          const m=cloudMeta(),snap=await cloudSnapshot();
+          let remote=null,remoteErr=null;
+          try{remote=await cloudFetchRemote();}catch(e){remoteErr=e;}
+          if(remote)ui.remote=remote;
+          if(remoteErr&&mode!=="overwrite")throw remoteErr;
+          if(remote&&remote.exists&&remote.hash!==snap.hash&&mode!=="overwrite"){
+            const rel=cloudRelation(snap.hash,m,remote);ui.relation=rel;cloudRememberRemote(m,remote);
+            if(rel.code==="diverged"||rel.code==="initial"||rel.code==="remoteChanged"){
+              m.lastStatus="conflict";m.lastConflict=rel.code;m.lastCheckedAt=Date.now();cloudSaveMeta(m);ui.meta=m;
+              const err=new Error(rel.code==="remoteChanged"?"云端有新的备份尚未拉取到本机，请先「检查云端」，或确认后使用「以本机覆盖云端」":"云端备份与本机不一致，已阻止直接覆盖；请使用页面中的「以本机覆盖云端」或「从云端恢复并覆盖本机」");err.code="needs-choice";throw err;
+            }
+          }
+          const r=await cloudPushSnapshot(b,snap,m,ui);
+          const after=await cloudSnapshot().catch(()=>null);
+          ui.meta=m;
+          return {bytes:r.bytes,changed:!!(after&&after.hash!==snap.hash)};
+        });
+        ui.msg=`已上传本机数据到云端（${cloudFormatBytes(out.bytes)}）`+(out.changed?"；上传期间本机又有修改"+(cloudMeta().auto?"，将自动继续上传":""):"");
+      }catch(e){
+        if(e&&e.code==="needs-choice"){ui.err=e.message;}
+        else ui.err="上传云端失败："+(e&&e.message||e);
+      }
+      finally{ui.busy="";ui.meta=cloudMeta();if(state.page==="cloudBackup")renderPage();if(ui.msg)toast("已上传云端备份");}
+    }
+    async function cloudRestoreNow(){
+      const ui=cloudUi(),b=cloudBridge();if(!b||ui.busy)return;
+      let info=null;
+      try{info=await cloudFetchRemote();}catch(e){ui.err="读取云端失败："+(e&&e.message||e);renderPage();return;}
+      if(!info||!info.exists){ui.err="云端还没有备份文件，无法恢复";renderPage();return;}
+      const sm=info.summary||{};
+      const desc=`云端备份信息：\n· 时间：${cloudFormatTime(info.updatedAt)}\n· 设备：${info.deviceName||"—"}\n· 班级：${sm.className||"?"} · 学生 ${sm.students??"?"} 人 · 记录 ${sm.footprints??"?"} 条`;
+      if(!confirm(`将用云端备份完全覆盖本机工作台的全部数据。\n\n${desc}\n\n本机尚未上传到云端的修改会丢失，确定恢复吗？`))return;
+      ui.busy="restore";ui.err="";ui.msg="";renderPage();
+      try{
+        const out=await cloudRunExclusive(async()=>{
+          const m=cloudMeta();
+          const remote=await cloudFetchRemote();
+          if(!remote||!remote.exists)throw new Error("云端备份不存在");
+          await cloudApplyRemote(remote,m,{toastMsg:false});
+          return {remote:remote};
+        });
+        ui.msg=`已从云端恢复备份（${cloudFormatTime(out.remote.updatedAt)} · ${out.remote.deviceName||"未知设备"}）`;
+        toast("已从云端恢复备份");
+      }catch(e){ui.err="恢复失败："+(e&&e.message||e);}
+      finally{ui.busy="";ui.meta=cloudMeta();if(state.page==="cloudBackup")renderPage();}
+    }
+    function cloudScopeCard(){
+      return `<div class="card" style="margin-top:14px"><div class="card-title"><h3>备份范围与说明</h3><small>完整数据快照</small></div>
+        <div class="grid two">
+          <div><div class="section-label">会备份</div><div class="list">
+            <div class="list-row"><div class="grow"><strong>完整工作台数据</strong><small>班级与学生档案（含证件照）、成绩、座位、评语、宿舍、积分、工作留痕与谈话记录、待办、临界生跟进、自定义模块/页面、课表与设置等 state 全部内容</small></div><span class="badge green">全量</span></div>
+            <div class="list-row"><div class="grow"><strong>文件格式</strong><small>JSON 快照（与「备份与导出 → 完整数据备份」的数据部分兼容）；云端只保留最近一次快照，不保留历史版本</small></div><span class="badge blue">单文件</span></div>
+          </div></div>
+          <div><div class="section-label">不会上传 / 注意事项</div><div class="list">
+            <div class="list-row"><div class="grow"><strong>OA 账号密码与云盘账号密码</strong><small>仅保存在本机 ScriptCat 扩展存储（GM 存储），不进入工作台数据与导出的备份文件，也不会上传到云端</small></div><span class="badge">仅本机</span></div>
+            <div class="list-row"><div class="grow"><strong>AI 会话、加密 Key 与界面状态</strong><small>不随此备份同步；上传快照时会去掉当前页面位置等界面字段</small></div><span class="badge">不同步</span></div>
+            <div class="list-row"><div class="grow"><strong>冲突不自动合并</strong><small>两台设备都改过同一份数据时需二选一；多人同时使用同一云盘位置时请谨慎开启自动同步</small></div><span class="badge amber">需选择</span></div>
+          </div></div>
+        </div>
+        <div class="section-label" style="margin-top:12px">关于百度网盘</div>
+        <p class="module-field-help" style="line-height:1.9;margin:0">百度网盘开放接口需要注册开发者应用（OAuth 授权、回调域名、客户端密钥），纯静态网页与本机脚本无法做到「登录百度账号即用」，且非官方接口不稳定，因此本工作台不直接对接百度网盘。可选替代：<b>①（推荐）</b>直接使用本页 WebDAV，坚果云免费版即可；<b>②</b>用 Alist / CloudDrive 等工具将百度网盘挂载为 WebDAV，再在本页填写该 WebDAV 地址；<b>③</b>在「备份与导出」中手动导出完整 JSON 备份并保存到百度网盘同步目录。</p>
+      </div>`;
+    }
+    function renderCloudBackup(){
+      const ui=cloudUi(),m=cloudMeta(),b=oaBridge(),cb=cloudBridge();
+      const titleBar=`<div class="page-head"><div><div class="eyebrow">${escapeHtml(state.classInfo.name)} · ${escapeHtml(state.classInfo.year)}</div><h2>云备份</h2><p>把班主任工作台完整数据自动备份到 WebDAV 云盘（坚果云等），换电脑或重装后可一键恢复；账号与应用密码只保存在本机 ScriptCat 脚本存储，不进入工作台数据与备份。</p></div><div class="head-actions"><button class="btn" ${ui.busy?"disabled":""} onclick="cloudRefreshAll()">↻ ${ui.busy==="load"?"读取中…":"刷新状态"}</button></div></div>`;
+      if(!b){
+        return titleBar+`<div class="card" style="margin-top:14px"><div class="card-title"><h3>尚未检测到桥接脚本</h3><span class="badge amber">需要安装</span></div><p class="module-field-help" style="line-height:1.9;font-size:12px">云备份需要本机 Edge 的 ScriptCat 用户脚本 <b>ClassMaster OA 同步桥接</b>（0.3.0 及以上）提供 WebDAV 传输。请先在 ScriptCat 中安装或更新该脚本，然后刷新本页。未安装前本页不会发起任何网络请求，也不会保存任何凭据。</p></div>`+cloudScopeCard();
+      }
+      if(!cb){
+        return titleBar+`<div class="card" style="margin-top:14px"><div class="card-title"><h3>桥接脚本版本过低</h3><span class="badge amber">需更新至 0.3.0</span></div><p class="module-field-help" style="line-height:1.9;font-size:12px">当前桥接脚本版本为 ${escapeHtml(b.version||"未知")}，尚不支持 WebDAV 云备份。请在 ScriptCat 中更新 <b>ClassMaster OA 同步桥接</b> 至 0.3.0 后刷新本页。</p></div>`+cloudScopeCard();
+      }
+      if(!ui.loaded&&!ui.loading){setTimeout(()=>{cloudLoadUi();},30);}
+      if(!ui.loaded&&!ui.cfg){
+        return titleBar+`<div class="card" style="margin-top:14px"><div class="empty" style="padding:18px">正在读取云备份配置…</div></div>`;
+      }
+      const cfg=ui.cfg||{configured:false,url:"",username:"",hasPassword:false,dir:"ClassMaster",file:"classmaster-backup.json",remoteUrl:""};
+      const form=ui.form||{url:cfg.url||"",username:cfg.username||"",dir:cfg.dir||"ClassMaster",file:cfg.file||"classmaster-backup.json"};
+      const msgLine=ui.err?`<p style="color:var(--red);font-size:12px;line-height:1.8;margin:8px 0 0">${escapeHtml(ui.err)}</p>`:ui.msg?`<p style="color:var(--pine);font-size:12px;line-height:1.8;margin:8px 0 0">${escapeHtml(ui.msg)}</p>`:"";
+      const configCard=`<div class="card" style="margin-top:14px"><div class="card-title"><h3>1 · WebDAV 云盘连接</h3>${cfg.configured?`<span class="badge green">已配置 · ${escapeHtml(cfg.username||"")}</span>`:`<span class="badge amber">未配置</span>`}</div>
+        <p class="module-field-help" style="line-height:1.8;margin:0 0 8px">推荐使用<b>坚果云</b>：服务器填 <code>https://dav.jianguoyun.com/dav/</code>，账号为坚果云登录邮箱，密码为在坚果云「账户信息 → 安全选项 → 第三方应用管理」生成的<b>应用密码</b>（不是登录密码）。也支持 InfiniCLOUD、Nextcloud、群晖、Alist 等标准 WebDAV 服务。</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><span style="font-size:11px;color:var(--muted)">快速预设：</span><button class="btn sm" ${ui.busy?"disabled":""} onclick="cloudUsePreset('jianguoyun')">坚果云</button><button class="btn sm" ${ui.busy?"disabled":""} onclick="cloudUsePreset('infini')">InfiniCLOUD</button><button class="btn sm" ${ui.busy?"disabled":""} onclick="cloudUsePreset('custom')">其他 WebDAV</button></div>
+        <div class="form-grid">
+          <div class="form-group full"><label>WebDAV 服务器地址</label><input class="input" id="cloudUrl" value="${escapeHtml(form.url)}" placeholder="https://dav.jianguoyun.com/dav/" autocomplete="off" oninput="cloudFormInput()"></div>
+          <div class="form-group"><label>账号</label><input class="input" id="cloudUser" value="${escapeHtml(form.username)}" placeholder="坚果云登录邮箱 / WebDAV 用户名" autocomplete="off" oninput="cloudFormInput()"></div>
+          <div class="form-group"><label>应用密码</label><input class="input" id="cloudPass" type="password" value="" placeholder="${cfg.hasPassword?"已保存在本机 ScriptCat，留空表示不修改":"WebDAV 应用密码（坚果云勿填登录密码）"}" autocomplete="new-password"></div>
+          <div class="form-group"><label>远程目录</label><input class="input" id="cloudDir" value="${escapeHtml(form.dir)}" placeholder="ClassMaster（留空表示根目录）" autocomplete="off" oninput="cloudFormInput()"></div>
+          <div class="form-group"><label>备份文件名</label><input class="input" id="cloudFile" value="${escapeHtml(form.file)}" placeholder="classmaster-backup.json" autocomplete="off" oninput="cloudFormInput()"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+          <button class="btn primary" ${ui.busy?"disabled":""} onclick="cloudSaveAndTest()">${ui.busy==="test"?"正在验证连接…":"保存并验证连接"}</button>
+          <button class="btn danger" ${ui.busy?"disabled":""} onclick="cloudClearConfig()">清除云盘凭据</button>
+          <span style="font-size:11px;color:var(--muted)">${cfg.configured?`远程文件：${escapeHtml(cfg.remoteUrl||"")}`:"凭据仅保存在本机 ScriptCat 扩展存储，页面不回显、不进入备份"}</span>
+        </div>
+        ${ui.test&&ui.test.ok?`<p style="color:var(--pine);font-size:12px;line-height:1.8;margin:8px 0 0">✓ ${escapeHtml(ui.test.message||"连接成功")}（${escapeHtml(cfg.remoteUrl||"")}）</p>`:""}
+        ${cfg.configured?"":msgLine}
+      </div>`;
+      let backupCard="";
+      if(cfg.configured){
+        const meta2=cloudMeta();ui.meta=meta2;
+        const remote=ui.remote,rel=ui.relation;
+        const statusMap={synced:["green","已同步"],conflict:["red","需选择同步方式"],error:["amber","同步出错"],idle:["blue","待检查"]};
+        const sm=statusMap[meta2.lastStatus]||["","未同步"];
+        const remoteLine=remote?(remote.exists?`${cloudFormatTime(remote.updatedAt)} · ${remote.deviceName||"未知设备"}${remote.summary?` · ${remote.summary.className||""} ${remote.summary.students??"?"} 人`:""} · ${cloudFormatBytes(remote.size)}`:"云端暂无备份文件"):"尚未检查云端";
+        const needChoice=rel&&(rel.code==="diverged"||rel.code==="initial");
+        const conflictBox=needChoice?`<div class="card" style="margin-top:12px;border-color:var(--amber)"><div class="card-title"><h3>${rel.code==="initial"?"云端已有备份，请选择首次同步方向":"本机与云端均有修改，需要你选择"}</h3><span class="badge amber">${escapeHtml(rel.label)}</span></div><p class="module-field-help" style="line-height:1.8;margin:0 0 8px">${rel.code==="initial"?"这个云端位置已有一份备份，而本机尚未与此云端建立同步基线。请选择保留哪一端；被覆盖的一端无法自动恢复。":"上次同步之后，本机与云端都有新的修改。云备份不做自动合并，请选择保留哪一端；被覆盖的一端无法自动恢复。"}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" ${ui.busy?"disabled":""} onclick="cloudRestoreNow()">以云端覆盖本机（${remote&&remote.exists?escapeHtml(cloudFormatTime(remote.updatedAt)):"云端"}）</button><button class="btn" ${ui.busy?"disabled":""} onclick="cloudForceUpload()">以本机覆盖云端</button></div></div>`:"";
+        backupCard=`<div class="card" style="margin-top:14px"><div class="card-title"><h3>2 · 备份、恢复与自动同步</h3><span class="badge ${sm[0]}">${sm[1]}</span></div>
+          <div class="grid two" style="margin-bottom:10px">
+            <div class="info-cell"><small>当前关系</small><strong style="font-size:12px;font-weight:600">${escapeHtml(rel?rel.label:"尚未检查")}</strong></div>
+            <div class="info-cell"><small>上次同步</small><strong style="font-size:12px;font-weight:600">${escapeHtml(cloudFormatTime(meta2.lastSyncAt))}</strong></div>
+            <div class="info-cell"><small>云端备份</small><strong style="font-size:12px;font-weight:500">${escapeHtml(remoteLine)}</strong></div>
+            <div class="info-cell"><small>本机设备</small><strong style="font-size:12px;font-weight:500">${escapeHtml(meta2.deviceName)}</strong></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin:8px 0"><input type="checkbox" ${meta2.auto?"checked":""} onchange="cloudToggleAuto(this.checked)" ${ui.busy?"disabled":""}> 自动同步（本机数据修改后约 6 秒自动上传；打开工作台或进入本页时检查云端更新，本机无改动则自动拉取）</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
+            <button class="btn primary" ${ui.busy?"disabled":""} onclick="cloudUploadSafe()">${ui.busy==="upload"?"上传中…":"立即上传本机数据"}</button>
+            <button class="btn" ${ui.busy?"disabled":""} onclick="cloudRestoreNow()">${ui.busy==="restore"?"恢复中…":"从云端恢复并覆盖本机"}</button>
+            <button class="btn" ${ui.busy?"disabled":""} onclick="cloudCheckNow(false)">${ui.busy==="check"?"检查中…":"检查云端"}</button>
+          </div>
+          ${conflictBox}
+          ${meta2.lastError&&meta2.lastStatus==="error"?`<p style="color:var(--red);font-size:12px;line-height:1.8;margin:8px 0 0">最近一次自动同步失败：${escapeHtml(meta2.lastError)} <button class="btn sm" ${ui.busy?"disabled":""} onclick="cloudForceUpload()">仍要以本机覆盖云端</button></p>`:""}
+          ${msgLine}
+        </div>`;
+      }else{
+        backupCard=`<div class="card" style="margin-top:14px"><div class="empty" style="padding:16px">先在上方填写 WebDAV 账号并「保存并验证连接」，即可上传、恢复和开启自动同步。</div></div>`;
+      }
+      return titleBar+configCard+backupCard+cloudScopeCard();
+    }
+    window.addEventListener("classmaster-oa-bridge-ready",()=>{if(state.page==="cloudBackup"){const ui=cloudUi();ui.checkedOnce=false;ui.loaded=false;ui.cfg=null;ui.form=null;setTimeout(()=>cloudLoadUi(),30);}});
 
     init();
   </script>
