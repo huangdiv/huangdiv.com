@@ -90,7 +90,7 @@
 .eye-btn.show{color:var(--pine)}
 th .eye-btn{margin-left:4px;vertical-align:-1px}
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}.table{width:100%;border-collapse:collapse;font-size:11px;min-width:760px}.table th{background:#f2f0e9;color:#6b797b;text-align:left;font-size:9px;letter-spacing:.3px;padding:10px 11px;white-space:nowrap}.table td{padding:10px 11px;border-top:1px solid #efede7;white-space:nowrap}.table tr:hover td{background:#fbfaf6}.table .rank{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:7px;background:#edf2f0;font-weight:700}.table .rank.top{background:#e8d7a3;color:#7e5c10}
-    .student-cell{display:flex;align-items:center;gap:8px}.mini-avatar{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#dfeee9;color:#176b5b;font-size:10px;font-weight:700;overflow:hidden;flex:none}.mini-avatar.girl{background:#f3e7e5;color:#9b5851}.mini-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+    .student-cell{display:flex;align-items:center;gap:8px}.mini-avatar{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#dfeee9;color:#176b5b;font-size:10px;font-weight:700;overflow:hidden;flex:none}.mini-avatar.girl{background:#f3e7e5;color:#9b5851}.mini-avatar img{width:100%;height:100%;object-fit:cover;display:block}.student-avatar-pop{position:fixed;z-index:9999;display:none;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 44px rgba(20,40,38,.24);padding:8px;width:216px}.student-avatar-pop.show{display:block}.student-avatar-pop img{display:block;width:200px;height:250px;object-fit:cover;border-radius:10px;background:#f2f4f1}.student-avatar-pop .cap{font-size:11px;font-weight:700;color:var(--text);margin-top:6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .filterbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}.input,.select,.textarea{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 10px;font-size:11px;outline:none;color:var(--text)}.input:focus,.select:focus,.textarea:focus{border-color:#75ae9f;box-shadow:0 0 0 3px rgba(35,131,115,.08)}.input.search-in{min-width:210px}.textarea{width:100%;min-height:100px;resize:vertical}
     .profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.info-cell{background:#f7f5ef;border-radius:10px;padding:10px}.info-cell small{display:block;color:var(--muted);font-size:9px;margin-bottom:4px}.info-cell strong{font-size:11px}
     .section-label{font-size:10px;color:var(--muted);letter-spacing:.8px;margin:16px 0 8px;font-weight:700}
@@ -2134,6 +2134,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       openModal("待办提醒设置",`<div class="form-grid"><div class="form-group"><label>提前提醒</label><select class="select" id="remindAdvance"><option value="10" ${r.advance==="10"?"selected":""}>提前 10 分钟</option><option value="30" ${r.advance==="30"?"selected":""}>提前 30 分钟</option><option value="60" ${r.advance==="60"?"selected":""}>提前 1 小时</option><option value="1440" ${r.advance==="1440"?"selected":""}>提前 1 天</option></select></div><div class="form-group"><label>每日汇总</label><select class="select" id="remindDaily"><option value="true" ${r.dailySummary?"selected":""}>开启</option><option value="false" ${!r.dailySummary?"selected":""}>关闭</option></select></div><div class="form-group"><label>逾期重复提醒</label><select class="select" id="remindOverdue"><option value="true" ${r.overdueRepeat?"selected":""}>开启</option><option value="false" ${!r.overdueRepeat?"selected":""}>关闭</option></select></div><div class="form-group"><label>提示音</label><select class="select" id="remindSound"><option value="false" ${!r.sound?"selected":""}>静音</option><option value="true" ${r.sound?"selected":""}>开启</option></select></div></div>`,"保存设置",()=>{Object.assign(r,{advance:el("remindAdvance").value,dailySummary:el("remindDaily").value==="true",overdueRepeat:el("remindOverdue").value==="true",sound:el("remindSound").value==="true"});save();closeModal();toast("提醒设置已保存")});
     }
     function renderPage(){
+      if(window.__stuPhotoPopAnchor)hideStudentPhotoPop();
       syncFollowFootprints();
       const custom=state.customPages.find(x=>x.id===state.page);
       const map={dashboard:renderDashboard,class:renderClass,students:renderStudents,grades:renderGrades,seats:renderSeats,dorms:renderDorms,points:renderPoints,comments:renderComments,footprints:renderFootprints,todos:renderTodos,follow:(typeof renderFollow==="function"?renderFollow:()=>'<div class="empty" style="padding:18px">跟进模块加载中…</div>'),oaSync:(typeof renderOaSync==="function"?renderOaSync:()=>'<div class="empty" style="padding:18px">OA 同步模块加载中…</div>'),ai:(typeof renderAiPage==="function"?renderAiPage:()=>'<div class="empty" style="padding:18px">AI 模块加载中…</div>')};
@@ -2343,7 +2344,7 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     function iconSymbol(icon){return ICON_MAP[icon]||(/^[\u3400-\u9fff]$/.test(icon)?"◆":icon)}
     function metric(icon,val,label,sub,trend,cls=""){return `<div class="card metric"><div class="mi">${iconSymbol(icon)}</div><strong>${val}<span class="trend ${cls}">${trend||""}</span></strong><div class="label">${label} · ${sub}</div></div>`}
     function avgScore(s){return s&&Array.isArray(s.scores)&&s.scores.length?Math.round(s.scores.reduce((a,b)=>a+b,0)/s.scores.length):0}
-    function studentCell(s){return `<div class="student-cell"><span class="mini-avatar ${s.gender==="女"?"girl":""}">${s.photo?`<img src="${escapeHtml(s.photo)}" alt="">`:escapeHtml(s.name.slice(-1))}</span><div><b>${escapeHtml(s.name)}</b><div style="font-size:8px;color:var(--muted)">${escapeHtml(s.studentNo)}</div></div></div>`}
+    function studentCell(s){return `<div class="student-cell"><span class="mini-avatar ${s.gender==="女"?"girl":""}" ${s.photo?`style="cursor:zoom-in" onmouseenter="showStudentPhotoPop('${escapeHtml(s.id)}',this)" onmouseleave="hideStudentPhotoPop()"`:""}>${s.photo?`<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}证件照">`:escapeHtml(s.name.slice(-1))}</span><div><b>${escapeHtml(s.name)}</b><div style="font-size:8px;color:var(--muted)">${escapeHtml(s.studentNo)}</div></div></div>`}
     function studentRoles(s){
       if(!s)return[];
       const roles=[];
@@ -2973,8 +2974,30 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         }catch(e){resolve("")}
       });
     }
+    function studentPhotoPopEl(){
+      let el=document.getElementById("studentPhotoPop");
+      if(!el){el=document.createElement("div");el.id="studentPhotoPop";el.className="student-avatar-pop";document.body.appendChild(el);}
+      return el;
+    }
+    function showStudentPhotoPop(id,anchor){
+      const s=(state.students||[]).find(x=>x.id===id);if(!s||!s.photo||!anchor)return;
+      const pop=studentPhotoPopEl();
+      pop.innerHTML=`<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}证件照"><div class="cap">${escapeHtml(s.name)}${s.studentNo?" · "+escapeHtml(s.studentNo):""}</div>`;
+      pop.classList.add("show");
+      const r=anchor.getBoundingClientRect(),pw=pop.offsetWidth||216,ph=pop.offsetHeight||300,m=10;
+      let left=r.right+12;if(left+pw>window.innerWidth-m)left=r.left-pw-12;if(left<m)left=Math.min(m,Math.max(m,window.innerWidth-pw-m));
+      let top=r.top+r.height/2-ph/2;top=Math.max(m,Math.min(top,window.innerHeight-ph-m));
+      pop.style.left=Math.round(left)+"px";pop.style.top=Math.round(top)+"px";
+      window.__stuPhotoPopAnchor=anchor;
+    }
+    function hideStudentPhotoPop(){
+      const pop=document.getElementById("studentPhotoPop");if(pop)pop.classList.remove("show");
+      window.__stuPhotoPopAnchor=null;
+    }
+    document.addEventListener("scroll",()=>{if(window.__stuPhotoPopAnchor)hideStudentPhotoPop();},true);
+    window.addEventListener("resize",()=>{if(window.__stuPhotoPopAnchor)hideStudentPhotoPop();});
     function triggerStudentPhoto(){const inp=document.getElementById("stuPhotoFile");if(inp){inp.value="";inp.click();}}
-    async function onStudentPhotoPicked(id,input){
+    async function onStudentPhotoPicked(id,input,returnTo){
       const file=input&&input.files&&input.files[0];if(!file)return;
       if(!/^image\//i.test(file.type||"")){toast("请选择图片文件（JPG / PNG 等）");input.value="";return}
       try{
@@ -2984,28 +3007,90 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         if(!small){toast("图片处理失败，请更换图片");return}
         const s=state.students.find(x=>x.id===id);if(!s)return;
         s.photo=small;s.photoUpdatedAt=new Date().toISOString();save();
-        openStudent(id);if(state.page==="students")renderPage();
+        if(returnTo==="editor")openStudentEditor(id);else openStudent(id);
+        if(state.page==="students")renderPage();
         toast("证件照已更新");
       }catch(e){toast(e&&e.message||"证件照设置失败")}
     }
-    function removeStudentPhoto(id){
+    function removeStudentPhoto(id,returnTo){
       const s=state.students.find(x=>x.id===id);if(!s||!s.photo)return;
       if(!confirm(`确定移除「${s.name}」的证件照吗？`))return;
-      delete s.photo;delete s.photoUpdatedAt;save();openStudent(id);if(state.page==="students")renderPage();toast("证件照已移除");
+      delete s.photo;delete s.photoUpdatedAt;save();
+      if(returnTo==="editor")openStudentEditor(id);else openStudent(id);
+      if(state.page==="students")renderPage();toast("证件照已移除");
+    }
+    const STUDENT_KNOWN_KEYS=new Set(["id","name","gender","studentNo","schoolNo","examNo","birthday","guardian","phone","secondaryGuardian","secondaryPhone","idCard","address","special","role","group","dorm","bed","points","attendance","care","scores","photo","photoUpdatedAt","extraInfo","noteSamples","oaId","oaClass"]);
+    function stuFieldText(v){if(v===undefined||v===null||v==="")return "—";if(typeof v==="object"){try{return escapeHtml(JSON.stringify(v))}catch(e){return "—"}}return escapeHtml(String(v))}
+    function stuProfileCell(label,valueHtml){return `<div class="info-cell"><small>${label}</small><strong>${valueHtml}</strong></div>`}
+    function studentExtraEntries(s){
+      const rows=[],seen=new Set();
+      Object.entries(s.extraInfo||{}).forEach(([k,v])=>{if(seen.has(k))return;seen.add(k);if(v!==undefined&&v!==null&&v!=="")rows.push([k,v]);});
+      Object.keys(s).forEach(k=>{if(STUDENT_KNOWN_KEYS.has(k)||k.startsWith("_")||seen.has(k))return;seen.add(k);const v=s[k];if(v!==undefined&&v!==null&&v!==""&&typeof v!=="object")rows.push([k,v]);});
+      return rows;
     }
     function openStudent(id){
       const s=state.students.find(x=>x.id===id);if(!s)return;
       const avatar=s.photo?`<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}证件照" style="width:72px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#fff">`:`<span class="mini-avatar ${s.gender==="女"?"girl":""}" style="width:56px;height:56px;font-size:18px">${escapeHtml(s.name.slice(-1))}</span>`;
-      openModal("学生档案 · "+s.name,`<div style="display:flex;align-items:center;gap:12px;margin-bottom:15px;flex-wrap:wrap">${avatar}<div><h3 style="margin:0 0 4px">${escapeHtml(s.name)} <span class="badge ${s.gender==="女"?"red":"blue"}">${escapeHtml(s.gender)}</span></h3><small style="color:var(--muted)">${escapeHtml(s.studentNo)} · ${escapeHtml(s.group)}</small></div><div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="btn sm" onclick="triggerStudentPhoto()">${s.photo?"更换证件照":"设置证件照"}</button>${s.photo?`<button class="btn sm danger" onclick="removeStudentPhoto('${escapeHtml(s.id)}')">移除照片</button>`:""}<input type="file" id="stuPhotoFile" accept="image/*" style="display:none" onchange="onStudentPhotoPicked('${escapeHtml(s.id)}',this)"><small style="color:var(--muted);font-size:9px">自动压缩后保存到本机</small></div></div>
-      <div class="section-label">学籍与考试</div><div class="profile-grid"><div class="info-cell"><small>学籍号（G + 身份证号）</small><strong>${escapeHtml(s.schoolNo||"—")}</strong></div><div class="info-cell"><small>身份证号</small><strong>${s.idCard?escapeHtml(s.idCard):"—"}</strong></div><div class="info-cell"><small>学号（OA 档案编号）</small><strong>${escapeHtml(s.studentNo||"—")}</strong></div><div class="info-cell"><small>考试号</small><strong>${escapeHtml(s.examNo||"—")}</strong></div></div>
-      <div class="section-label">家庭与联系</div><div class="profile-grid"><div class="info-cell"><small>监护人</small><strong>${escapeHtml(s.guardian||"—")}</strong></div><div class="info-cell"><small>联系电话</small><strong>${phoneLink(s.phone)}</strong></div><div class="info-cell"><small>家庭住址</small><strong>${escapeHtml(s.address||"—")}</strong></div>${s.secondaryGuardian?`<div class="info-cell"><small>第二监护人</small><strong>${escapeHtml(s.secondaryGuardian)}</strong></div><div class="info-cell"><small>第二联系电话</small><strong>${phoneLink(s.secondaryPhone)}</strong></div>`:""}</div>
-      <div class="section-label">在校表现</div><div class="profile-grid"><div class="info-cell"><small>综合均分</small><strong>${avgScore(s)}</strong></div><div class="info-cell"><small>德育积分</small><strong>${s.points}</strong></div><div class="info-cell"><small>特殊情况</small><strong>${escapeHtml(s.special||"无")}</strong></div></div>`,"编辑档案",()=>openStudentEditor(s.id));
+      const extra=studentExtraEntries(s);
+      const extraHTML=extra.length?`<div class="section-label">附加信息</div><div class="profile-grid">${extra.map(([k,v])=>stuProfileCell(escapeHtml(k),stuFieldText(v))).join("")}</div>`:"";
+      const careHTML=s.care!==undefined?stuProfileCell("托育方式",stuFieldText(s.care)):"";
+      openModal("学生档案 · "+s.name,`<div style="display:flex;align-items:center;gap:12px;margin-bottom:15px;flex-wrap:wrap">${avatar}<div><h3 style="margin:0 0 4px">${escapeHtml(s.name)} <span class="badge ${s.gender==="女"?"red":"blue"}">${escapeHtml(s.gender)}</span></h3><small style="color:var(--muted)">${escapeHtml(s.studentNo||"—")} · ${escapeHtml(s.group||"—")}</small></div><div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="btn sm" onclick="triggerStudentPhoto()">${s.photo?"更换证件照":"设置证件照"}</button>${s.photo?`<button class="btn sm danger" onclick="removeStudentPhoto('${escapeHtml(s.id)}')">移除照片</button>`:""}<input type="file" id="stuPhotoFile" accept="image/*" style="display:none" onchange="onStudentPhotoPicked('${escapeHtml(s.id)}',this)"><small style="color:var(--muted);font-size:9px">自动压缩后保存到本机</small></div></div>
+      <div class="section-label">学籍与身份</div><div class="profile-grid">${stuProfileCell("学籍号（G + 身份证号）",stuFieldText(s.schoolNo))}${stuProfileCell("身份证号",stuFieldText(s.idCard))}${stuProfileCell("学号（OA 档案编号）",stuFieldText(s.studentNo))}${stuProfileCell("OA 档案编号",stuFieldText(s.oaId))}${stuProfileCell("考试号",stuFieldText(s.examNo))}${stuProfileCell("出生日期",stuFieldText(s.birthday))}${stuProfileCell("OA 班级",stuFieldText(s.oaClass))}</div>
+      <div class="section-label">班级与住宿</div><div class="profile-grid">${stuProfileCell("班级职务",stuFieldText(s.role))}${stuProfileCell("学习小组",stuFieldText(s.group))}${stuProfileCell("宿舍",stuFieldText(s.dorm))}${stuProfileCell("床位",stuFieldText(s.bed))}${careHTML}</div>
+      <div class="section-label">家庭与联系</div><div class="profile-grid">${stuProfileCell("监护人",stuFieldText(s.guardian))}${stuProfileCell("联系电话",s.phone?phoneLink(s.phone):"—")}${stuProfileCell("第二监护人",stuFieldText(s.secondaryGuardian))}${stuProfileCell("第二联系电话",s.secondaryPhone?phoneLink(s.secondaryPhone):"—")}${stuProfileCell("家庭住址",stuFieldText(s.address))}</div>
+      <div class="section-label">在校表现</div><div class="profile-grid">${stuProfileCell("综合均分",avgScore(s))}${stuProfileCell("德育积分",stuFieldText(s.points))}${stuProfileCell("出勤率",stuFieldText(s.attendance))}${stuProfileCell("特殊情况",s.special?escapeHtml(s.special):"无")}</div>
+      ${extraHTML}`,"编辑档案",()=>openStudentEditor(s.id));
     }
     function openStudentEditor(id){
       const s=state.students.find(x=>x.id===id);if(!s)return;
       const hint='font-weight:400;color:var(--muted);font-size:9px';
-      openModal("编辑学生档案 · "+s.name,`<div class="form-grid"><div class="form-group"><label>姓名</label><input class="input" id="stuEditName" value="${escapeHtml(s.name)}"></div><div class="form-group"><label>性别</label><select class="select" id="stuEditGender"><option ${s.gender==="男"?"selected":""}>男</option><option ${s.gender==="女"?"selected":""}>女</option></select></div><div class="form-group"><label>学籍号 <small style="${hint}">= 大写 G + 身份证号</small></label><input class="input" id="stuEditSchoolNo" value="${escapeHtml(s.schoolNo)}" oninput="studentLinkFromSchoolNo(this.value)" placeholder="如 G410728201001011234"></div><div class="form-group"><label>身份证号 <small style="${hint}">与学籍号自动联动</small></label><input class="input" id="stuEditIdCard" value="${escapeHtml(s.idCard||"")}" oninput="studentLinkFromIdCard(this.value)" placeholder="填一项即可自动补全另一项"></div><div class="form-group"><label>学号 <small style="${hint}">= OA 档案编号</small></label><input class="input" id="stuEditNo" value="${escapeHtml(s.studentNo)}" oninput="studentLinkFromStudentNo(this.value)"></div><div class="form-group"><label>OA 档案编号 <small style="${hint}">与学号自动联动</small></label><input class="input" id="stuEditOaId" value="${escapeHtml(s.oaId||"")}" oninput="studentLinkFromOaId(this.value)"></div><div class="form-group"><label>考试号</label><input class="input" id="stuEditExamNo" value="${escapeHtml(s.examNo)}"></div><div class="form-group"><label>班级职务</label><input class="input" id="stuEditRole" value="${escapeHtml(s.role)}"></div><div class="form-group"><label>监护人</label><input class="input" id="stuEditGuardian" value="${escapeHtml(s.guardian)}"></div><div class="form-group"><label>联系电话</label><input class="input" id="stuEditPhone" value="${escapeHtml(s.phone)}"></div><div class="form-group full"><label>家庭住址</label><input class="input" id="stuEditAddress" value="${escapeHtml(s.address)}"></div><div class="form-group full"><label>特殊情况</label><input class="input" id="stuEditSpecial" value="${escapeHtml(s.special)}" placeholder="无则留空"></div></div><p class="module-field-help" style="margin:8px 0 0">身份联动：学籍号 = 大写 “G” + 身份证号；学号为 OA 档案编号。输入其中任意一项，另一项会自动补全。</p><div style="margin-top:16px;border-top:1px dashed var(--border,#e5e7eb);padding-top:12px"><button class="btn danger" onclick="deleteStudent('${escapeHtml(s.id)}')">删除该学生</button><small style="color:var(--muted);margin-left:8px">将一并移除其座位、职务、评语、积分记录与历次成绩</small></div>`,"保存档案",()=>{
-        Object.assign(s,{name:el("stuEditName").value.trim(),gender:el("stuEditGender").value,schoolNo:el("stuEditSchoolNo").value.trim(),idCard:studentIdCardNormalize(el("stuEditIdCard").value),studentNo:el("stuEditNo").value.trim(),oaId:el("stuEditOaId").value.trim(),examNo:el("stuEditExamNo").value.trim(),role:el("stuEditRole").value.trim(),guardian:el("stuEditGuardian").value.trim(),phone:el("stuEditPhone").value.trim(),address:el("stuEditAddress").value.trim(),special:el("stuEditSpecial").value.trim()});
+      const fg=(label,html,full)=>`<div class="form-group${full?" full":""}"><label>${label}</label>${html}</div>`;
+      const inp=(id,value,extra)=>`<input class="input" id="${id}" value="${escapeHtml(value??"")}" ${extra||""}>`;
+      const genderOpts=["男","女"].concat(["男","女"].includes(s.gender)?[]:[s.gender||"未设置"]).map(g=>`<option ${s.gender===g?"selected":""}>${escapeHtml(g)}</option>`).join("");
+      const birthdayIso=/^\d{4}-\d{2}-\d{2}$/.test(s.birthday||"");
+      const careField=s.care!==undefined?fg("托育方式",`<select class="select" id="stuEditCare">${["日托","周托"].concat(["日托","周托"].includes(s.care)?[]:[s.care]).map(c=>`<option ${s.care===c?"selected":""}>${escapeHtml(c)}</option>`).join("")}</select>`):"";
+      const photoRow=`<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">${s.photo?`<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}证件照" style="width:52px;height:66px;object-fit:cover;border-radius:9px;border:1px solid var(--line);background:#fff">`:`<span class="mini-avatar ${s.gender==="女"?"girl":""}" style="width:48px;height:48px;font-size:16px">${escapeHtml(s.name.slice(-1))}</span>`}<div><b>证件照</b><div style="font-size:10px;color:var(--muted)">自动压缩为 240×300 JPEG 保存到本机；也可在查看档案页设置</div></div><div style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn sm" onclick="triggerStudentPhoto()">${s.photo?"更换证件照":"设置证件照"}</button>${s.photo?`<button class="btn sm danger" onclick="removeStudentPhoto('${escapeHtml(s.id)}','editor')">移除照片</button>`:""}<input type="file" id="stuPhotoFile" accept="image/*" style="display:none" onchange="onStudentPhotoPicked('${escapeHtml(s.id)}',this,'editor')"></div></div>`;
+      const fields=[
+        fg("姓名",inp("stuEditName",s.name)),fg("性别",`<select class="select" id="stuEditGender">${genderOpts}</select>`),
+        fg("出生日期",inp("stuEditBirthday",birthdayIso?s.birthday:"",`type="date"`)),
+        fg("学籍号 <small style=\"${hint}\">= 大写 G + 身份证号</small>",inp("stuEditSchoolNo",s.schoolNo,`oninput="studentLinkFromSchoolNo(this.value)" placeholder="如 G410728201001011234"`)),
+        fg("身份证号 <small style=\"${hint}\">与学籍号自动联动</small>",inp("stuEditIdCard",s.idCard||"",`oninput="studentLinkFromIdCard(this.value)" placeholder="填一项即可自动补全另一项"`)),
+        fg("学号 <small style=\"${hint}\">= OA 档案编号</small>",inp("stuEditNo",s.studentNo,`oninput="studentLinkFromStudentNo(this.value)"`)),
+        fg("OA 档案编号 <small style=\"${hint}\">与学号自动联动</small>",inp("stuEditOaId",s.oaId||"",`oninput="studentLinkFromOaId(this.value)"`)),
+        fg("考试号",inp("stuEditExamNo",s.examNo)),
+        fg("OA 班级",inp("stuEditOaClass",s.oaClass||"",`placeholder="如 高一(2)"`)),
+        fg("班级职务",inp("stuEditRole",s.role)),
+        fg("学习小组",inp("stuEditGroup",s.group,`placeholder="如 第1组"`)),
+        fg("宿舍",inp("stuEditDorm",s.dorm,`placeholder="如 A301 / 走读"`)),
+        fg("床位",inp("stuEditBed",s.bed,`type="number" step="1" min="0"`)),
+        careField,
+        fg("监护人",inp("stuEditGuardian",s.guardian)),
+        fg("联系电话",inp("stuEditPhone",s.phone)),
+        fg("第二监护人",inp("stuEditSecondaryGuardian",s.secondaryGuardian||"")),
+        fg("第二联系电话",inp("stuEditSecondaryPhone",s.secondaryPhone||"")),
+        fg("家庭住址",inp("stuEditAddress",s.address),true),
+        fg("特殊情况",inp("stuEditSpecial",s.special,`placeholder="无则留空"`),true),
+        fg("德育积分",inp("stuEditPoints",s.points,`type="number" step="1"`)),
+        fg("出勤率",inp("stuEditAttendance",s.attendance,`type="number" step="0.1" min="0" max="100"`))
+      ].filter(Boolean).join("");
+      const dyn=[];const seenDyn=new Set();
+      Object.keys(s.extraInfo||{}).forEach(k=>{if(seenDyn.has(k))return;seenDyn.add(k);dyn.push({kind:"extraInfo",key:k,val:s.extraInfo[k]});});
+      Object.keys(s).forEach(k=>{if(STUDENT_KNOWN_KEYS.has(k)||k.startsWith("_")||seenDyn.has(k))return;seenDyn.add(k);const v=s[k];if(v!==undefined&&v!==null&&typeof v!=="object")dyn.push({kind:"top",key:k,val:v});});
+      const dynHTML=dyn.length?`<div class="section-label" style="margin-top:14px">附加信息 <small style="font-weight:400">（导入表格带入或扩展字段）</small></div><div class="form-grid">${dyn.map(d=>`<div class="form-group"><label>${escapeHtml(d.key)}</label><input class="input" data-dyn-kind="${d.kind}" data-dyn-key="${escapeHtml(d.key)}" value="${escapeHtml(d.val??"")}"></div>`).join("")}</div>`:"";
+      openModal("编辑学生档案 · "+s.name,`${photoRow}<div class="form-grid">${fields}</div>${dynHTML}<p class="module-field-help" style="margin:8px 0 0">身份联动：学籍号 = 大写 “G” + 身份证号；学号为 OA 档案编号。输入其中任意一项，另一项会自动补全。</p><div style="margin-top:16px;border-top:1px dashed var(--border,#e5e7eb);padding-top:12px"><button class="btn danger" onclick="deleteStudent('${escapeHtml(s.id)}')">删除该学生</button><small style="color:var(--muted);margin-left:8px">将一并移除其座位、职务、评语、积分记录与历次成绩</small></div>`,"保存档案",()=>{
+        const val=k=>{const e=el(k);return e?e.value.trim():""};
+        const num=(k,def)=>{const v=parseFloat(val(k));return Number.isFinite(v)?v:def};
+        const name=val("stuEditName");if(!name){toast("请填写姓名");return}
+        const bInput=val("stuEditBirthday"),birthday=birthdayIso?bInput:(bInput||s.birthday||"");
+        Object.assign(s,{name,gender:el("stuEditGender").value,birthday,
+          schoolNo:val("stuEditSchoolNo"),idCard:studentIdCardNormalize(el("stuEditIdCard").value),studentNo:val("stuEditNo"),oaId:val("stuEditOaId"),
+          examNo:val("stuEditExamNo"),oaClass:val("stuEditOaClass"),role:val("stuEditRole"),group:val("stuEditGroup")||"待分组",dorm:val("stuEditDorm")||"待安排",bed:Math.max(0,Math.round(num("stuEditBed",0))),
+          guardian:val("stuEditGuardian"),phone:val("stuEditPhone"),secondaryGuardian:val("stuEditSecondaryGuardian"),secondaryPhone:val("stuEditSecondaryPhone"),address:val("stuEditAddress"),special:val("stuEditSpecial"),
+          points:num("stuEditPoints",s.points),attendance:num("stuEditAttendance",s.attendance)});
+        if(el("stuEditCare"))s.care=el("stuEditCare").value;
+        const extra=Object.assign({},s.extraInfo||{});
+        document.querySelectorAll("#modalBody [data-dyn-kind]").forEach(input=>{const kind=input.getAttribute("data-dyn-kind"),key=input.getAttribute("data-dyn-key"),v=input.value.trim();if(kind==="extraInfo"){if(v)extra[key]=v;else delete extra[key];}else{if(v)s[key]=v;else delete s[key];}});
+        if(Object.keys(extra).length)s.extraInfo=extra;else delete s.extraInfo;
         studentApplyIdentity(s);save();closeModal();renderPage();toast("学生档案已更新");
       });
     }
