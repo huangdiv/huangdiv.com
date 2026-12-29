@@ -394,6 +394,197 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
     .ai-drop-active{border-color:#5f9c85!important;background:#f4faf7}
     .ai-cap-bar{display:flex;gap:5px;flex-wrap:wrap;font-size:10px;color:#5d6f67;margin-top:4px}
     .ai-cap-tag{background:#f0f5f2;border-radius:5px;padding:1px 6px}
+/* ===================== 成绩分析工具（各科之星 / 重点关注 / 优生短板 / PK / 成绩条 / 科任报告 / 个人报告） ===================== */
+/* 防止网格子项被内部表格撑破（手机宽度） */
+#workspace .grid > *{min-width:0}
+.gt-teacher-dist > *,.gt-critical > *,.gt-pk-charts > *,.gt-pk-head > *,.gt-trend-grid > *,.gt-dist-grid > *,.gt-pd-grid2 > *{min-width:0}
+.gt-print-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;position:sticky;top:0;background:var(--card);padding:6px 0;z-index:2}
+.gt-print-preview{background:#e9e6df;padding:14px;border-radius:12px;max-height:68vh;overflow:auto}
+.gt-print-preview .gt-print-doc{width:210mm;max-width:100%;margin:0 auto;background:#fff;padding:13mm 11mm;border-radius:4px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+#gtPrintRoot{display:none}
+.gt-print-doc{color:#1f2a2c;background:#fff;font-size:12px;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.gt-print-doc h2{font-size:14px;margin:14px 0 6px;padding-left:8px;border-left:4px solid #176b5b;color:#14443c}
+.gt-pd-head{text-align:center;border-bottom:2px solid #176b5b;padding-bottom:8px;margin-bottom:10px}
+.gt-pd-head h1{margin:0;font-size:21px;letter-spacing:2px;color:#143f38}
+.gt-pd-sub{font-size:10.5px;color:#5f6b6d;margin-top:3px}
+.gt-pd-table{width:100%;border-collapse:collapse;font-size:10.5px;margin:8px 0}
+.gt-pd-table th,.gt-pd-table td{border:1px solid #d8d4ca;padding:5px 7px;text-align:left;vertical-align:middle}
+.gt-pd-table th{background:#f1efe8;color:#415355;font-weight:700;white-space:nowrap}
+.gt-pd-note{font-size:10px;color:#5f6b6d;line-height:1.75;margin:6px 0}
+.gt-pd-empty,.gt-empty-chart{padding:18px;text-align:center;color:#8a9698;font-size:11px}
+.gt-pd-grid2{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:14px;align-items:center}
+.gt-print-doc .gt-radar{width:100%;max-width:330px;height:auto;display:block;margin:0 auto}
+.gt-print-doc .gt-slip{max-width:none;margin:0}
+.gt-print-doc .gt-honor-page{page-break-after:always}
+.gt-print-doc .gt-page-break{page-break-after:always;height:0;overflow:hidden}
+.gt-print-doc .gt-slip-page.gt-page-break{page-break-after:always}
+.gt-print-doc .gt-slip-page{break-inside:avoid}
+.gt-print-doc .gt-slip-page + .gt-slip-page{margin-top:12px}
+@media print{
+  body.gt-printing > *:not(#gtPrintRoot){display:none!important}
+  body.gt-printing #gtPrintRoot{display:block!important;background:#fff!important}
+  body.gt-printing #gtPrintRoot,body.gt-printing #gtPrintRoot *{visibility:visible!important}
+  body.gt-printing{background:#fff!important}
+  #gtPrintRoot .gt-print-doc{width:auto;max-width:none;padding:0;margin:0;box-shadow:none;border-radius:0}
+  #gtPrintRoot .gt-honor-page{page-break-after:always;padding:4mm 0}
+  #gtPrintRoot .gt-page-break{page-break-after:always}
+  #gtPrintRoot .gt-slip-trends{display:block}
+  @page{size:A4;margin:10mm}
+}
+/* 单科统计分布 */
+.gt-dist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.gt-dist-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;min-width:0}
+.gt-dist-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:4px}
+.gt-dist-head small{font-size:9.5px;color:var(--muted)}
+.gt-chart{display:flex;align-items:flex-end;gap:5px;height:150px;padding:4px 2px 0}
+.gt-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%}
+.gt-val{font-size:9px;color:var(--muted);height:13px;line-height:13px}
+.gt-track{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.gt-bar{width:72%;max-width:34px;border-radius:4px 4px 0 0;min-height:2px}
+.gt-lab{font-size:8px;color:var(--muted);height:22px;line-height:1.15;text-align:center;padding-top:2px;white-space:nowrap}
+/* 分组柱状图 */
+.gt-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin:4px 0 2px}
+.gt-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.gt-groupchart{min-width:0}
+.gt-gplot{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:14px}
+.gt-gcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%}
+.gt-gtrack{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.gt-gbar{flex:1;max-width:16px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.gt-gbar span{font-size:7.5px;color:var(--muted);line-height:1.2;height:12px;white-space:nowrap}
+.gt-gbar i{width:100%;border-radius:3px 3px 0 0;display:block;min-height:2px}
+.gt-glab{font-size:9.5px;color:var(--muted);height:20px;line-height:20px;white-space:nowrap}
+/* 通用小部件 */
+.gt-name-cell{display:flex;align-items:center;gap:7px}
+.gt-pos{color:var(--pine)}
+.gt-neg{color:var(--red)}
+.gt-flat{color:var(--muted)}
+.gt-tie{font-size:8px;color:var(--amber);font-weight:400;line-height:1.2}
+.gt-empty-cell{text-align:center;color:var(--muted);padding:18px!important}
+.gt-rank-medal{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;background:#f1ede3;color:#7a6231;padding:0 4px;vertical-align:middle}
+.gt-rank-medal.r1{background:#f6e2a8;color:#8a5a00}
+.gt-rank-medal.r2{background:#e2e6ec;color:#4d5b6e}
+.gt-rank-medal.r3{background:#f1d3bd;color:#8a4b1e}
+.gt-layer-badge{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:8px;font-size:11px;font-weight:700;padding:0 5px;background:#eef2f0;color:#315f57;vertical-align:middle}
+.gt-layer-badge.lA{background:#e0f0ea;color:#0f5c4d}
+.gt-layer-badge.lB{background:#e3edf8;color:#315f8a}
+.gt-layer-badge.lC{background:#f8efd9;color:#8a6416}
+.gt-layer-badge.lD{background:#f8e4e1;color:#a8453f}
+.gt-custom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.gt-custom-item{display:flex;align-items:center;gap:6px;background:#f8f6f0;border-radius:9px;padding:6px 8px;font-size:11px;min-width:0}
+.gt-custom-item b{width:34px;flex:none}
+.gt-custom-item select{font-size:10px;padding:4px 4px;border:1px solid var(--line);border-radius:7px;background:#fff;min-width:0;flex:1}
+.gt-custom-item input{font-size:10px;padding:4px 5px;border:1px solid var(--line);border-radius:7px;background:#fff;flex:none}
+.gt-custom-item input:disabled{opacity:.45;background:#f0eee8}
+/* 成绩条 */
+.gt-slip-preview{padding:14px;background:#eae7df;border-radius:12px;overflow-x:auto}
+.gt-slip{background:#fff;border:1.5px solid #2c3a3d;border-radius:6px;padding:11px 13px;color:#1f2a2c;max-width:820px;margin:0 auto;box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.gt-slip-title{text-align:center;font-weight:800;font-size:18px;letter-spacing:2px;margin-bottom:6px}
+.gt-slip-meta{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:10.5px;margin-bottom:6px}
+.gt-slip-meta b{font-weight:700}
+.gt-slip-scroll{overflow-x:auto}
+.gt-slip-table{width:100%;border-collapse:collapse;font-size:10.5px;table-layout:fixed;min-width:560px}
+.gt-slip-table th,.gt-slip-table td{border:1px solid #3b4a4d;padding:4px 3px;text-align:center;vertical-align:middle}
+.gt-slip-table thead th{background:#eef3f2;font-weight:700}
+.gt-slip-table tbody th{background:#f5f2ea;font-weight:700;white-space:nowrap}
+.gt-slip-table td small{font-size:8px;color:#7a8688}
+.gt-slip-weak{background:#fff1ef;box-shadow:inset 0 0 0 1.5px #c94f4f}
+.gt-slip-flag{display:block;font-size:8px;color:#b64842;font-weight:700;line-height:1.1}
+.gt-slip-remark{border:1px solid #9fb3ae;border-radius:6px;padding:6px 8px;margin-top:7px;font-size:10.5px;line-height:1.75;background:#f7fbfa}
+.gt-slip-foot{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#5f6b6d;margin-top:6px}
+.gt-slip-trends{margin-top:8px}
+.gt-slip-page + .gt-slip-page{margin-top:16px;padding-top:14px;border-top:1px dashed #c9c5ba}
+/* 荣誉榜 */
+.gt-honor-page{background:#fff;padding:10mm 6mm;page-break-after:always}
+.gt-honor-frame{position:relative;border:2px solid #d9b25f;padding:22px 26px 16px;max-width:640px;margin:0 auto;color:#1e2a2c;background:#fffdf8}
+.gt-honor-corner{position:absolute;width:22px;height:22px;border:4px solid #d9b25f}
+.gt-honor-corner.tl{top:-9px;left:-9px;border-right:0;border-bottom:0}
+.gt-honor-corner.tr{top:-9px;right:-9px;border-left:0;border-bottom:0}
+.gt-honor-corner.bl{bottom:-9px;left:-9px;border-right:0;border-top:0}
+.gt-honor-corner.br{bottom:-9px;right:-9px;border-left:0;border-top:0}
+.gt-honor-star{text-align:center;color:#d9a53a;font-size:15px;line-height:1}
+.gt-honor-title{text-align:center;font-size:36px;font-weight:800;letter-spacing:8px;margin:6px 0 4px;font-family:"STKaiti","KaiTi","Songti SC",serif}
+.gt-honor-sub{text-align:center;font-size:11px;color:#7c888a;margin-bottom:12px}
+.gt-honor-row{display:flex;align-items:center;gap:12px;padding:5px 10px;border-bottom:1px dashed #e4dfd2}
+.gt-honor-row:nth-child(even){background:#faf8f2}
+.gt-honor-rank{width:46px;text-align:center;flex:none}
+.gt-honor-name{flex:1;font-size:19px;font-weight:600;letter-spacing:2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt-honor-score{width:64px;text-align:right;font-size:16px;font-weight:700;color:#3a4a4c;flex:none}
+.gt-honor-tie{width:56px;font-size:9px;color:#b08a3a;text-align:right;flex:none}
+.gt-honor-foot{text-align:center;font-size:9.5px;color:#8a9698;margin-top:12px}
+.gt-honor-empty{text-align:center;padding:20px;color:#888}
+/* 个人报告 */
+.gt-rpt-title{font-size:16px;font-weight:800;margin:4px 0 2px;color:#143f38}
+.gt-rpt-meta{font-size:10px;color:var(--muted);margin-bottom:10px}
+.gt-rpt-sec{margin-top:10px}
+.gt-rpt-sec h4{margin:0 0 4px;font-size:12.5px;color:#1b4d45}
+.gt-rpt-sec p{margin:3px 0;font-size:11.5px;line-height:1.85}
+.gt-rpt-strong{color:#133f38;font-weight:700}
+.gt-rpt-note{font-size:9.5px;color:var(--muted);line-height:1.7}
+.gt-row-weak td{background:#fff7f6}
+.gt-trend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.gt-trend-card{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;min-width:0}
+.gt-trend-total{border-color:#bfd8d1;background:#f6fbf9}
+.gt-trend-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:10.5px;margin-bottom:2px}
+.gt-trend-head small{color:var(--muted);font-size:8.5px;font-weight:400;text-align:right}
+.gt-linechart{width:100%;height:auto;display:block}
+/* 两两 PK */
+.gt-pk-pick{min-width:150px;flex:0 1 200px}
+.gt-pk-head{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin:4px 0 8px}
+.gt-pk-card{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:#f8f6f0;display:flex;flex-direction:column;gap:3px;text-align:center}
+.gt-pk-card.win{border-color:#75b7a3;background:#eef8f4}
+.gt-pk-card b{font-size:15px}
+.gt-pk-card small{font-size:10px;color:var(--muted)}
+.gt-pk-vs{align-self:center;font-weight:800;color:var(--muted);font-size:15px}
+.gt-pk-result{text-align:center;font-weight:700;font-size:13px;margin:8px 0 12px}
+.gt-pk-charts{display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,1.25fr);gap:14px;margin-bottom:10px}
+.gt-pk-panel{min-width:0}
+.gt-radar{width:100%;max-width:360px;height:auto;display:block;margin:0 auto}
+.gt-cell-win{background:#eef8f4;font-weight:700}
+/* 科任教师报告 */
+.gt-teacher-head{text-align:center;margin-bottom:10px}
+.gt-teacher-title{font-size:16px;font-weight:800;color:#14443c;letter-spacing:1px}
+.gt-teacher-sub{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.7}
+.gt-teacher-sec{margin-top:14px}
+.gt-teacher-sec h4{margin:0 0 6px;font-size:12.5px;color:#14443c;border-left:3px solid var(--pine);padding-left:7px}
+.gt-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.gt-metric-box{background:#f8f6f0;border-radius:10px;padding:9px 10px;text-align:center;min-width:0}
+.gt-metric-box small{display:block;font-size:9px;color:var(--muted);margin-bottom:3px;line-height:1.35}
+.gt-metric-box b{font-size:15px;color:var(--ink-2)}
+.gt-metric-box.good{background:#eef8f4}
+.gt-metric-box.good b{color:var(--pine)}
+.gt-metric-box.warn{background:#fdf3e7}
+.gt-metric-box.warn b{color:#a05c17}
+.gt-diag-box{background:#f5f8ef;border:1px solid #dfe8d5;border-radius:10px;padding:8px 10px;font-size:11px;line-height:1.75;margin-top:8px}
+.gt-teacher-dist{display:grid;grid-template-columns:minmax(160px,0.7fr) minmax(0,1.5fr);gap:12px;align-items:start}
+.gt-teacher-dist .table{min-width:0}
+.gt-critical{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gt-critical-col{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fffaf2;min-width:0}
+.gt-critical-col b{font-size:11px}
+.gt-critical-col p{font-size:10px;color:var(--muted);line-height:1.7;margin:6px 0 0}
+.gt-chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.gt-chip{display:inline-block;border-radius:14px;padding:3px 8px;font-size:10px;background:#eef2f0;color:#3d5b56;line-height:1.5}
+.gt-chip.amber{background:#fbf0da;color:#8a5c12}
+.gt-chip.red{background:#fbe6e3;color:#a8453f}
+.gt-chip.green{background:#e4f3ed;color:#155e4e}
+.gt-move-row{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:start;margin:6px 0;padding:6px 8px;background:#faf9f5;border-radius:9px}
+.gt-move-label{font-size:11px;font-weight:700}
+.gt-move-label small{font-weight:400;color:var(--muted);font-size:9px}
+@media (max-width:980px){
+  .gt-pk-charts,.gt-critical,.gt-teacher-dist,.gt-pd-grid2{grid-template-columns:1fr}
+  .gt-pk-head{grid-template-columns:1fr}
+  .gt-pk-vs{text-align:center}
+  .gt-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gt-slip-foot{flex-direction:column}
+}
+@media print{
+  .gt-chart{height:120px}
+  .gt-gplot{height:130px}
+  .gt-metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gt-pk-charts{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+  .gt-critical{grid-template-columns:1fr 1fr}
+  .gt-teacher-dist{grid-template-columns:minmax(0,0.7fr) minmax(0,1.5fr)}
+  .gt-pd-grid2{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr)}
+}
 </style>
 </head>
 <body data-page-node-id="OVkGKndGcNsr63IJ6Cdm30">
@@ -3157,19 +3348,19 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
       const exam=currentExam(),examSelect=state.exams.length?`<select class="select" onchange="switchGradeExam(this.value)">${orderedExams().map(item=>`<option value="${item.id}" ${item.id===state.activeExamId?"selected":""}>${escapeHtml(item.name)}${item.date?" · "+item.date:""}</option>`).join("")}</select>`:"",actions=`${examSelect}<button class="btn primary" onclick="openCreateExam()">＋ 创建考试</button>${exam?`<button class="btn" onclick="openExamSetup()">📋 本次考试设置</button><button class="btn" onclick="openGradeConfig()">⚙ 学科与赋分设置</button><button class="btn" onclick="openExamEditor()">管理考试</button><button class="btn" onclick="beginGradeImport()">⇧ 导入成绩</button><button class="btn" onclick="downloadGradeTemplate()">下载模板</button><button class="btn primary" onclick="exportGradeWorkbook()">导出完整分析.xlsx</button>`:""}`;
       if(!state.students.length)return pageHeader("成绩管理","先维护学生名单，再创建考试并导入成绩。",`<button class="btn" onclick="navigate('students')">前往学生管理</button>`)+`<div class="card empty"><div class="big">▥</div>当前班级还没有学生</div>`;
       if(!exam)return pageHeader("成绩管理","每次考试单独建档，导入后自动识别学科、总分、排名与等级。",actions)+`<div class="card empty"><div class="big">＋</div><b>请先创建考试名称</b><p>创建后可选择学校现有的 Excel 成绩表，无需按固定模板整理。</p><button class="btn primary" onclick="openCreateExam()">创建考试并导入</button></div>`;
-      const analysis=analyzeExam(exam),tab=state.subtabs.grades,tabs=[["overview","全班分析"],["passline","过线人数"],["subjects","各科分析"],["personal","个人分析"],["trends","历次对比"],["progress","进退步分析"],["records","成绩明细"]],scaledList=(isScaledMode()||supportsScaledSubjects())?[]:examScaledSubjects(exam,analysis.students);
+      const analysis=analyzeExam(exam),tab=state.subtabs.grades,tabs=[["overview","全班分析"],["passline","过线人数"],["subjects","各科分析"],["personal","个人分析"],["stars","各科之星"],["focus","重点关注"],["weak","优生短板"],["pk","两两PK"],["slips","成绩条"],["layers","分层名单"],["teachers","科任报告"],["trends","历次对比"],["progress","进退步分析"],["records","成绩明细"]],scaledList=(isScaledMode()||supportsScaledSubjects())?[]:examScaledSubjects(exam,analysis.students);
       if(!analysis.students.length)return pageHeader("成绩管理","已创建考试，请导入成绩表开始分析。",actions)+`<div class="card"><div class="card-title"><h3>${escapeHtml(exam.name)}</h3><span class="badge amber">等待导入</span></div><div class="profile-grid"><div class="info-cell"><small>考试日期</small><strong>${exam.date||"未设置"}</strong></div><div class="info-cell"><small>考试类型</small><strong>${escapeHtml(exam.type||"其他")}</strong></div><div class="info-cell"><small>已导入人数</small><strong>0 / ${state.students.length}</strong></div></div><div class="empty" style="padding:24px"><button class="btn primary" onclick="beginGradeImport()">选择 Excel 成绩表</button> <button class="btn" onclick="downloadGradeTemplate()">下载导入模板</button></div></div>`;
       const totalDelta=analysis.previous?Number((analysis.avgTotal-analysis.previousAvgTotal).toFixed(1)):0,topChanges=analysis.changes.filter(item=>(item.progressDelta??0)>0).slice(0,5),downChanges=analysis.changes.filter(item=>(item.progressDelta??0)<0).slice().sort((a,b)=>(a.progressDelta??0)-(b.progressDelta??0)||(a.totalDelta??0)-(b.totalDelta??0)).slice(0,5),progressBrief=item=>item.progressBasis==="rank"?`级排 ${item.gradePriorRank} → ${item.gradeRank} · 总分 ${item.currentTotal}（${formatChange(item.totalDelta)}）`:`总分 ${item.currentTotal}（${formatChange(item.totalDelta)}） · 班排 ${item.priorRank??"—"} → ${item.rank}`;
       let body="";
       if(tab==="overview")body=`<div class="grid four">${metric("均",analysis.avgTotal,"平均总分",analysis.previous?"较上次 "+formatChange(totalDelta):"首次考试",totalDelta?formatChange(totalDelta):"")}${metric("高",analysis.highestTotal,"最高总分",analysis.ranked[0]?.name||"—","")}${metric("换",analysis.progressCount,"排名进步","按年级排名（无则按总分）","")}${metric("全",analysis.gradeRankCount,"含年级排名",`共 ${analysis.students.length} 人`,"")}</div>
       <div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>学科表现</h3><small>${escapeHtml(exam.name)} · ${analysis.students.length} 人 · ${escapeHtml(exam.scoreMode||"数值")}</small></div>${analysis.subjectStats.length?analysis.subjectStats.map(stat=>`<div class="score-line"><span>${escapeHtml(stat.subject)}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.max(2,stat.avg))}%"></div></div><b>${stat.avg}${analysis.previous?` <small style="color:${stat.delta>=0?"var(--pine)":"var(--red)"}">${formatChange(stat.delta)}</small>`:""}</b></div>`).join(""):'<div class="empty">本表只有总分或排名，没有单科学科列。</div>'}</div><div class="card"><div class="card-title"><h3>排名与进退概览</h3><small>年级排名优先，无则按总分</small></div><div class="profile-grid"><div class="info-cell"><small>班级前 10</small><strong>${analysis.ranked.filter(student=>Number(rankInExam(exam,student.id))<=10).length} 人</strong></div><div class="info-cell"><small>排名进步</small><strong>${analysis.progressCount} 人</strong></div><div class="info-cell"><small>排名后退</small><strong>${analysis.regressCount} 人</strong></div><div class="info-cell"><small>年级排名</small><strong>${analysis.gradeRankCount} 人已识别</strong></div></div></div></div>
       <div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>进步学生</h3><small>${analysis.previous?"对比 "+analysis.previous.name+" · 年级排名口径":"采用表内进退字段"}</small></div><div class="list">${topChanges.length?topChanges.map(item=>`<div class="list-row">${studentAvatarHtml(item.student,{cls:"mini-avatar"})}<div class="grow"><strong>${item.student.name}</strong><small>${progressBrief(item)}</small></div><b style="color:var(--pine)">↑ ${item.progressDelta}</b></div>`).join(""):'<div class="empty">暂无可用的进退数据</div>'}</div></div><div class="card"><div class="card-title"><h3>重点跟进</h3><small>年级排名下降（无则总分下降）</small></div><div class="list">${downChanges.length?downChanges.map(item=>`<div class="list-row">${studentAvatarHtml(item.student,{cls:"mini-avatar girl"})}<div class="grow"><strong>${item.student.name}</strong><small>${progressBrief(item)}</small></div><b style="color:var(--red)">↓ ${Math.abs(item.progressDelta)}</b></div>`).join(""):'<div class="empty">暂无下降记录</div>'}</div></div></div>`;
-      if(tab==="subjects")body=analysis.subjectStats.length?`<div class="grid three">${analysis.subjectStats.map((stat,index)=>{const encoded=encodeURIComponent(stat.subject);return `<div class="card"><div class="card-title"><h3>${escapeHtml(stat.subject)}</h3><span class="badge ${index%2?"blue":"green"}">均分 ${stat.avg}</span></div><div class="profile-grid" style="grid-template-columns:repeat(2,1fr)"><div class="info-cell"><small>最高 / 最低</small><strong>${stat.max} / ${stat.min}</strong></div><div class="info-cell"><small>中位数 / 标准差</small><strong>${stat.median} / ${stat.std}</strong></div></div><div class="score-line"><span>${lineSecondLabel()}率</span><div class="track"><div class="fill" style="width:${stat.excellentRate}%"></div></div><b>${stat.excellentRate}%</b></div><div class="score-line"><span>${lineMainLabel()}率</span><div class="track"><div class="fill" style="width:${stat.passRate}%"></div></div><b>${stat.passRate}%</b></div><p style="font-size:10px;color:var(--muted);line-height:1.7">${subjectAdvice(stat)}</p><button class="btn sm" onclick="openSubjectReport(decodeURIComponent('${encoded}'))">详细报告</button> <button class="btn sm" onclick="exportSubjectWorkbook(decodeURIComponent('${encoded}'))">导出 Excel</button></div>`}).join("")}</div>`:`<div class="card empty">本次导入只有总分、排名或综合等级，没有可单独分析的学科列。</div>`;
+      if(tab==="subjects")body=analysis.subjectStats.length?gtSubjectsExtraHtml(exam,analysis)+`<div class="grid three">${analysis.subjectStats.map((stat,index)=>{const encoded=encodeURIComponent(stat.subject);return `<div class="card"><div class="card-title"><h3>${escapeHtml(stat.subject)}</h3><span class="badge ${index%2?"blue":"green"}">均分 ${stat.avg}</span></div><div class="profile-grid" style="grid-template-columns:repeat(2,1fr)"><div class="info-cell"><small>最高 / 最低</small><strong>${stat.max} / ${stat.min}</strong></div><div class="info-cell"><small>中位数 / 标准差</small><strong>${stat.median} / ${stat.std}</strong></div></div><div class="score-line"><span>${lineSecondLabel()}率</span><div class="track"><div class="fill" style="width:${stat.excellentRate}%"></div></div><b>${stat.excellentRate}%</b></div><div class="score-line"><span>${lineMainLabel()}率</span><div class="track"><div class="fill" style="width:${stat.passRate}%"></div></div><b>${stat.passRate}%</b></div><p style="font-size:10px;color:var(--muted);line-height:1.7">${subjectAdvice(stat)}</p><button class="btn sm" onclick="openSubjectReport(decodeURIComponent('${encoded}'))">详细报告</button> <button class="btn sm" onclick="exportSubjectWorkbook(decodeURIComponent('${encoded}'))">导出 Excel</button></div>`}).join("")}</div>`:`<div class="card empty">本次导入只有总分、排名或综合等级，没有可单独分析的学科列。</div>`;
       if(tab==="personal"){
         const sid=analysis.students.some(student=>student.id===window.gradeStudent)?window.gradeStudent:analysis.ranked[0].id,student=state.students.find(item=>item.id===sid),history=orderedExams().filter(item=>examParticipants(item).some(person=>person.id===student.id)),change=analysis.changes.find(item=>item.student.id===student.id),weakInfo=followWeakest(exam,student),subjectValues=analysis.subjects.map(subject=>({subject,value:examSubjectValue(exam,student,subject),rank:gradeRankNumber(gradeSubjectRankInExam(exam,student,subject))})).filter(item=>item.value!==null),best=subjectValues.slice().sort((a,b)=>{if(a.rank!==null&&b.rank!==null)return a.rank-b.rank;return b.value-a.value})[0],weak=weakInfo?{subject:weakInfo.subject,value:weakInfo.value,rank:weakInfo.rank}:subjectValues.slice().sort((a,b)=>a.value-b.value)[0],rankArrowText=value=>value===null||value===undefined?"":(value>0?"↑"+value:value<0?"↓"+Math.abs(value):"持平");
-        body=`<div class="filterbar">${studentSearchBox("gradeStudent",{selectedId:sid,onPick:v=>{window.gradeStudent=v;renderPage()}})}<button class="btn primary" onclick="downloadStudentReport('${student.id}')">导出个人分析.xlsx</button></div><div class="grid two"><div class="card"><div class="card-title"><h3>${escapeHtml(student.name)} · 当前成绩</h3><span class="badge green">级排 ${gradeRankInExam(exam,student)} · 班排 ${rankInExam(exam,student.id)}</span></div><div class="profile-grid"><div class="info-cell"><small>总分</small><strong>${studentExamTotal(exam,student)}</strong></div><div class="info-cell"><small>总分变化</small><strong>${formatChange(change?.totalDelta)}</strong></div><div class="info-cell"><small>年级排名</small><strong>${gradeRankInExam(exam,student)}</strong></div><div class="info-cell"><small>年级排名进退</small><strong>${change&&change.progressBasis==="rank"?rankArrowText(change.gradeDelta):"—"}</strong></div><div class="info-cell"><small>班内排名</small><strong>${rankInExam(exam,student.id)}</strong> <small>${rankArrowText(change?.rankDelta)}</small></div><div class="info-cell"><small>综合等级</small><strong>${escapeHtml(studentExamLevel(exam,student))}</strong></div></div>${analysis.subjects.map(subject=>{const value=examSubjectValue(exam,student,subject),scaled=supportsScaledSubjects()?scaledExamValue(exam,student,subject):null,prog=subjectRankProgress(exam,analysis.previous,student,subject),delta=prog.scoreDelta,rankNow=subjectRankInExam(exam,student,subject),rankPrior=subjectRankInExam(analysis.previous,student,subject),rankChange=rankDeltaValue(rankNow,rankPrior);return `<div class="score-line"><span>${escapeHtml(subject)}</span><div class="track"><div class="fill" style="width:${value===null?0:Math.min(100,Math.max(2,value))}%"></div></div><b>${escapeHtml(displayExamScore(exam,student,subject))}${scaled&&supportsScaledSubjects()?` <small style="color:var(--muted)">原始 ${rawSubjectValue(exam,student,subject)??"—"}</small>`:""}${delta!==null?` <small style="color:${delta>=0?"var(--pine)":"var(--red)"}">${formatChange(delta)}</small>`:""} <small style="color:var(--muted)">${prog.basis==="rank"?`级排 ${prog.priorRank} → ${prog.rank} ${rankArrowText(prog.delta)}`:`级排 ${prog.rank??"—"}`} · 班排 ${rankNow??"—"} ${rankArrowText(rankChange)}</small></b></div>`}).join("")||'<div class="empty">没有单科列，已保留总分、排名和等级。</div>'}</div><div class="card"><div class="card-title"><h3>历次综合走势</h3><small>${history.length} 次考试</small></div><div class="list">${history.map(item=>`<div class="list-row"><span class="bullet"></span><div class="grow"><strong>${escapeHtml(item.name)}</strong><small>${item.date||"未设置日期"} · 级排 ${gradeRankInExam(item,student)} · 班排 ${rankInExam(item,student.id)}</small></div><b>${studentExamTotal(item,student)}</b></div>`).join("")}</div><div class="section-label">个性化建议</div><p style="font-size:10px;color:var(--muted);line-height:1.8">${best&&weak?`优势学科为 ${escapeHtml(best.subject)}${best.rank!==null&&best.rank!==undefined?`（年级第 ${best.rank}）`:""}，薄弱学科为 ${escapeHtml(weak.subject)}${weakInfo&&weakInfo.basis==="rank"?`（年级第 ${weakInfo.rank}，总分排名第 ${weakInfo.totalRank}）`:""}。`:"可结合总分和名次变化设定下一阶段目标。"}建议持续记录错题归因、课堂表现和历次排名变化。</p></div></div>`;
+        body=`<div class="filterbar">${studentSearchBox("gradeStudent",{selectedId:sid,onPick:v=>{window.gradeStudent=v;renderPage()}})}<button class="btn primary" onclick="gtOpenStudentReportPrint('${student.id}')">打印个人分析报告</button><button class="btn" onclick="downloadStudentReport('${student.id}')">导出个人分析.xlsx</button></div>`+gtPersonalReportCard(exam,analysis,student)+`<div class="grid two"><div class="card"><div class="card-title"><h3>${escapeHtml(student.name)} · 当前成绩</h3><span class="badge green">级排 ${gradeRankInExam(exam,student)} · 班排 ${rankInExam(exam,student.id)}</span></div><div class="profile-grid"><div class="info-cell"><small>总分</small><strong>${studentExamTotal(exam,student)}</strong></div><div class="info-cell"><small>总分变化</small><strong>${formatChange(change?.totalDelta)}</strong></div><div class="info-cell"><small>年级排名</small><strong>${gradeRankInExam(exam,student)}</strong></div><div class="info-cell"><small>年级排名进退</small><strong>${change&&change.progressBasis==="rank"?rankArrowText(change.gradeDelta):"—"}</strong></div><div class="info-cell"><small>班内排名</small><strong>${rankInExam(exam,student.id)}</strong> <small>${rankArrowText(change?.rankDelta)}</small></div><div class="info-cell"><small>综合等级</small><strong>${escapeHtml(studentExamLevel(exam,student))}</strong></div></div>${analysis.subjects.map(subject=>{const value=examSubjectValue(exam,student,subject),scaled=supportsScaledSubjects()?scaledExamValue(exam,student,subject):null,prog=subjectRankProgress(exam,analysis.previous,student,subject),delta=prog.scoreDelta,rankNow=subjectRankInExam(exam,student,subject),rankPrior=subjectRankInExam(analysis.previous,student,subject),rankChange=rankDeltaValue(rankNow,rankPrior);return `<div class="score-line"><span>${escapeHtml(subject)}</span><div class="track"><div class="fill" style="width:${value===null?0:Math.min(100,Math.max(2,value))}%"></div></div><b>${escapeHtml(displayExamScore(exam,student,subject))}${scaled&&supportsScaledSubjects()?` <small style="color:var(--muted)">原始 ${rawSubjectValue(exam,student,subject)??"—"}</small>`:""}${delta!==null?` <small style="color:${delta>=0?"var(--pine)":"var(--red)"}">${formatChange(delta)}</small>`:""} <small style="color:var(--muted)">${prog.basis==="rank"?`级排 ${prog.priorRank} → ${prog.rank} ${rankArrowText(prog.delta)}`:`级排 ${prog.rank??"—"}`} · 班排 ${rankNow??"—"} ${rankArrowText(rankChange)}</small></b></div>`}).join("")||'<div class="empty">没有单科列，已保留总分、排名和等级。</div>'}</div><div class="card"><div class="card-title"><h3>历次综合走势</h3><small>${history.length} 次考试</small></div><div class="list">${history.map(item=>`<div class="list-row"><span class="bullet"></span><div class="grow"><strong>${escapeHtml(item.name)}</strong><small>${item.date||"未设置日期"} · 级排 ${gradeRankInExam(item,student)} · 班排 ${rankInExam(item,student.id)}</small></div><b>${studentExamTotal(item,student)}</b></div>`).join("")}</div><div class="section-label">个性化建议</div><p style="font-size:10px;color:var(--muted);line-height:1.8">${best&&weak?`优势学科为 ${escapeHtml(best.subject)}${best.rank!==null&&best.rank!==undefined?`（年级第 ${best.rank}）`:""}，薄弱学科为 ${escapeHtml(weak.subject)}${weakInfo&&weakInfo.basis==="rank"?`（年级第 ${weakInfo.rank}，总分排名第 ${weakInfo.totalRank}）`:""}。`:"可结合总分和名次变化设定下一阶段目标。"}建议持续记录错题归因、课堂表现和历次排名变化。</p></div></div>`;
       }
-      if(tab==="trends"){const historyAnalyses=orderedExams().map(item=>analyzeExam(item)).filter(Boolean),historySubjects=[...new Set(orderedExams().flatMap(item=>examSubjects(item)))];body=`<div class="card"><div class="card-title"><h3>班级历次成绩对比</h3><small>${historyAnalyses.length} 次考试</small></div>${analysis.crossSplit?'<p class="module-field-help" style="margin:0 0 8px">提示：分科前为全科成绩、分科后仅为所选 6 科，平均总分满分不同，跨分科的总分变化请结合共同科目均分与年级排名查看。</p>':""}<div class="table-wrap"><table class="table"><thead><tr><th>考试</th><th>日期</th><th>参考人数</th><th>平均总分</th>${historySubjects.map(subject=>`<th>${escapeHtml(subject)}</th>`).join("")}</tr></thead><tbody>${historyAnalyses.map(item=>`<tr><td><b>${escapeHtml(item.exam.name)}</b></td><td>${item.exam.date||"—"}</td><td>${item.students.length}</td><td><b>${item.avgTotal}</b></td>${historySubjects.map(subject=>`<td>${item.subjectStats.find(stat=>stat.subject===subject)?.avg??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div><div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>本次排名进步榜</h3><small>按年级排名进退（无则总分）</small></div><div class="list">${topChanges.map(item=>`<div class="list-row"><span class="rank top">${item.progressBasis==="rank"?(item.gradeRank??"—"):item.rank}</span><div class="grow"><strong>${item.student.name}</strong><small>${progressBrief(item)}</small></div><b>↑ ${item.progressDelta}</b></div>`).join("")||'<div class="empty">暂无进退数据</div>'}</div></div><div class="card"><div class="card-title"><h3>学科均分变化</h3><small>${analysis.previous?"对比 "+analysis.previous.name:"暂无上次考试"} · 数值辅助</small></div>${analysis.subjectStats.length?analysis.subjectStats.map(stat=>`<div class="score-line"><span>${escapeHtml(stat.subject)}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.max(4,50+stat.delta*6))}%"></div></div><b style="color:${stat.delta>=0?"var(--pine)":"var(--red)"}">${formatChange(stat.delta)}</b></div>`).join(""):'<div class="empty">没有单科学科列</div>'}</div></div>`;}
+      if(tab==="trends"){const historyAnalyses=orderedExams().map(item=>analyzeExam(item)).filter(Boolean),historySubjects=[...new Set(orderedExams().flatMap(item=>examSubjects(item)))];body=gtClassTrendHtml(historyAnalyses)+`<div class="card"><div class="card-title"><h3>班级历次成绩对比</h3><small>${historyAnalyses.length} 次考试</small></div>${analysis.crossSplit?'<p class="module-field-help" style="margin:0 0 8px">提示：分科前为全科成绩、分科后仅为所选 6 科，平均总分满分不同，跨分科的总分变化请结合共同科目均分与年级排名查看。</p>':""}<div class="table-wrap"><table class="table"><thead><tr><th>考试</th><th>日期</th><th>参考人数</th><th>平均总分</th>${historySubjects.map(subject=>`<th>${escapeHtml(subject)}</th>`).join("")}</tr></thead><tbody>${historyAnalyses.map(item=>`<tr><td><b>${escapeHtml(item.exam.name)}</b></td><td>${item.exam.date||"—"}</td><td>${item.students.length}</td><td><b>${item.avgTotal}</b></td>${historySubjects.map(subject=>`<td>${item.subjectStats.find(stat=>stat.subject===subject)?.avg??"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div><div class="grid two" style="margin-top:14px"><div class="card"><div class="card-title"><h3>本次排名进步榜</h3><small>按年级排名进退（无则总分）</small></div><div class="list">${topChanges.map(item=>`<div class="list-row"><span class="rank top">${item.progressBasis==="rank"?(item.gradeRank??"—"):item.rank}</span><div class="grow"><strong>${item.student.name}</strong><small>${progressBrief(item)}</small></div><b>↑ ${item.progressDelta}</b></div>`).join("")||'<div class="empty">暂无进退数据</div>'}</div></div><div class="card"><div class="card-title"><h3>学科均分变化</h3><small>${analysis.previous?"对比 "+analysis.previous.name:"暂无上次考试"} · 数值辅助</small></div>${analysis.subjectStats.length?analysis.subjectStats.map(stat=>`<div class="score-line"><span>${escapeHtml(stat.subject)}</span><div class="track"><div class="fill" style="width:${Math.min(100,Math.max(4,50+stat.delta*6))}%"></div></div><b style="color:${stat.delta>=0?"var(--pine)":"var(--red)"}">${formatChange(stat.delta)}</b></div>`).join(""):'<div class="empty">没有单科学科列</div>'}</div></div>`;}
       if(tab==="passline"){
         const senior=supportsScaledSubjects();
         if(senior){
@@ -3204,9 +3395,16 @@ th .eye-btn{margin-left:4px;vertical-align:-1px}
         const hasGrade=rows.some(row=>row.gradeRank!==null);
         const hasGradeSubject=rows.some(row=>row.subjects.some(entry=>entry.gradeRank!==null));
         body=`<div class="grid four">${metric("进",totalUp,"年级排名进步",analysis.previous?"对比 "+analysis.previous.name+" · 无级排按总分":"需有上一次考试","")}${metric("退",totalDown,"年级排名后退","建议逐一沟通","")}${metric("级",hasGrade?(gradeUp+" / "+gradeDown):"—","年级名次 进/退",hasGrade?"仅统计含年级排名学生":"表内未提供年级排名","")}${metric("科",subjectStats.length?(subjectUp+" / "+subjectDown):"—","各科名次 进/退",hasGradeSubject?"按各科年级排名，无则成绩":"按各科成绩计算","")}</div>
-        <div class="card" style="margin-top:14px"><div class="card-title"><h3>名次进退总表</h3><small>年级排名为核心口径 · 分数变化作参考</small></div><p style="font-size:10px;color:var(--muted);line-height:1.8;margin:0 0 8px">进步/退步以<b>年级排名</b>为核心口径（总分看年级排名，单科看单科年级排名），总分及各科分数变化只作辅助参考；没有年级排名时退回看成绩数值。导入的「总分名次」「各科名次」全部按<b>年级名次</b>处理；班内排名由系统按本次成绩重新计算。${supportsScaledSubjects()?"高中一律按<b>赋分成绩</b>统计，原始分与原始分名次只做记录，不参与进退比较。":"原始分名次按未赋分的原始成绩计算，用来核对赋分前后名次是否一致。"}</p><div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>学生</th><th>总分</th><th>年级排</th><th>班排</th>${supportsScaledSubjects()?"":"<th>原始班排</th>"}${analysis.subjects.map(subject=>`<th>${escapeHtml(subject)}<br><small style="font-weight:400;color:var(--muted)">级 / 班</small></th>`).join("")}</tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td>${studentCell(row.student)}</td><td><b>${row.change.currentTotal}</b><div style="font-size:9px;color:var(--muted);line-height:1.5">上次 ${row.change.priorTotal??"—"} · ${formatChange(row.change.totalDelta)}</div></td><td>${rankCell(row.gradeRank,row.gradePriorRank,row.gradeDelta)}</td><td>${rankCell(row.totalRank,row.totalPriorRank,row.totalRankDelta)}</td>${supportsScaledSubjects()?"":'<td>'+rankCell(row.rawRank,row.rawPriorRank,row.rawRankDelta)+'</td>'}${row.subjects.map(entry=>`<td>${(entry.gradeRank!==null||entry.gradePriorRank!==null)?`${rankCell(entry.gradeRank,entry.gradePriorRank,entry.gradeDelta)}<div style="font-size:9px;color:var(--muted);line-height:1.6;border-top:1px dashed #e2e8e4;margin-top:2px">班 ${entry.rank??"—"} · ${rankArrow(entry.rankDelta)}</div>`:rankCell(entry.rank,entry.priorRank,entry.rankDelta)}</td>`).join("")}</tr>`).join("")||'<tr><td colspan="99"><div class="empty" style="padding:16px">还没有可对比的数据，先导入本次与上一次考试</div></td></tr>'}</tbody></table></div></div>
+        ${gtProgressListsHtml(exam, analysis)}<div class="card" style="margin-top:14px"><div class="card-title"><h3>名次进退总表</h3><small>年级排名为核心口径 · 分数变化作参考</small></div><p style="font-size:10px;color:var(--muted);line-height:1.8;margin:0 0 8px">进步/退步以<b>年级排名</b>为核心口径（总分看年级排名，单科看单科年级排名），总分及各科分数变化只作辅助参考；没有年级排名时退回看成绩数值。导入的「总分名次」「各科名次」全部按<b>年级名次</b>处理；班内排名由系统按本次成绩重新计算。${supportsScaledSubjects()?"高中一律按<b>赋分成绩</b>统计，原始分与原始分名次只做记录，不参与进退比较。":"原始分名次按未赋分的原始成绩计算，用来核对赋分前后名次是否一致。"}</p><div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>学生</th><th>总分</th><th>年级排</th><th>班排</th>${supportsScaledSubjects()?"":"<th>原始班排</th>"}${analysis.subjects.map(subject=>`<th>${escapeHtml(subject)}<br><small style="font-weight:400;color:var(--muted)">级 / 班</small></th>`).join("")}</tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td>${studentCell(row.student)}</td><td><b>${row.change.currentTotal}</b><div style="font-size:9px;color:var(--muted);line-height:1.5">上次 ${row.change.priorTotal??"—"} · ${formatChange(row.change.totalDelta)}</div></td><td>${rankCell(row.gradeRank,row.gradePriorRank,row.gradeDelta)}</td><td>${rankCell(row.totalRank,row.totalPriorRank,row.totalRankDelta)}</td>${supportsScaledSubjects()?"":'<td>'+rankCell(row.rawRank,row.rawPriorRank,row.rawRankDelta)+'</td>'}${row.subjects.map(entry=>`<td>${(entry.gradeRank!==null||entry.gradePriorRank!==null)?`${rankCell(entry.gradeRank,entry.gradePriorRank,entry.gradeDelta)}<div style="font-size:9px;color:var(--muted);line-height:1.6;border-top:1px dashed #e2e8e4;margin-top:2px">班 ${entry.rank??"—"} · ${rankArrow(entry.rankDelta)}</div>`:rankCell(entry.rank,entry.priorRank,entry.rankDelta)}</td>`).join("")}</tr>`).join("")||'<tr><td colspan="99"><div class="empty" style="padding:16px">还没有可对比的数据，先导入本次与上一次考试</div></td></tr>'}</tbody></table></div></div>
         <div class="section-label">单科名次进退榜（年级排名口径）</div><div class="grid two">${subjectStats.map(stat=>{const statMeta=entry=>entry.item.progressBasis==="rank"?`级排 ${entry.item.gradePriorRank} → ${entry.item.gradeRank} · 成绩 ${formatChange(entry.item.scoreDelta)}`:`成绩 ${formatChange(entry.item.scoreDelta)}`;return `<div class="card"><div class="card-title"><h3>${escapeHtml(stat.subject)}</h3><small>进步 ${stat.upCount} · 后退 ${stat.downCount} · ${stat.basis==="rank"?"年级排名":"成绩口径"}</small></div><div class="list">${stat.up.slice(0,3).map(entry=>`<div class="list-row">${studentAvatarHtml(entry.row.student,{cls:"mini-avatar"})}<div class="grow"><strong>${entry.row.student.name}</strong><small>${statMeta(entry)}</small></div><b style="color:var(--pine)">↑ ${entry.item.progressDelta}</b></div>`).join("")}${stat.down.slice(0,3).map(entry=>`<div class="list-row">${studentAvatarHtml(entry.row.student,{cls:"mini-avatar girl"})}<div class="grow"><strong>${entry.row.student.name}</strong><small>${statMeta(entry)}</small></div><b style="color:var(--red)">↓ ${Math.abs(entry.item.progressDelta)}</b></div>`).join("")||'<div class="empty" style="padding:10px">该科暂无名次变化</div>'}</div></div>`}).join("")||'<div class="empty">本次没有学科列，无法统计单科名次</div>'}</div>`;
       }
+      if(tab==="stars")body=gtStarsTabHtml(exam,analysis);
+      if(tab==="focus")body=gtFocusTabHtml(exam,analysis);
+      if(tab==="weak")body=gtWeakTabHtml(exam,analysis);
+      if(tab==="pk")body=gtPkTabHtml(exam,analysis);
+      if(tab==="slips")body=gtSlipsTabHtml(exam,analysis);
+      if(tab==="layers")body=gtLayersTabHtml(exam,analysis);
+      if(tab==="teachers")body=gtTeacherTabHtml(exam,analysis);
       if(tab==="records")body=`<div class="card"><div class="card-title"><h3>${escapeHtml(exam.name)}成绩明细</h3><small>${analysis.students.length} / ${state.students.length} 人已导入 · ${exam.importFileName?escapeHtml(exam.importFileName):"内置数据"}</small></div><p class="module-field-help" style="margin:0 0 8px">进步/退步以<b>年级排名</b>为核心口径（总分看年级排名，单科看单科年级排名），总分及各科分数变化只作辅助参考；未提供年级排名时退回看成绩数值。班级排名由系统按本次成绩计算。${supportsScaledSubjects()?"高中各科成绩与总分一律按<b>赋分</b>口径统计（化学/生物/政治/地理显示赋分），原始分仅存档于导出文件的「原始导入数据」。":""}${supportsScaledSubjects()&&!examScaledSubjects(exam,analysis.students).length?"<b style=\"color:var(--red)\">本次未导入赋分成绩，化学/生物/政治/地理暂按原始分统计。</b>":""}</p><div class="table-wrap"><table class="table"><thead><tr><th>学生</th><th>总分</th><th>年级排名</th><th>年级排名进退</th><th>班级排名</th><th>班级排名进退</th>${analysis.subjects.map(subject=>`<th>${escapeHtml(subject)}</th>`).join("")}${scaledList.map(subject=>`<th>${escapeHtml(subject)}赋分</th>`).join("")}${analysis.subjects.map(subject=>`<th>${escapeHtml(subject)}级排</th>`).join("")}<th>上次总分</th><th>总分变化</th><th>等级</th></tr></thead><tbody>${analysis.ranked.map(student=>{const change=analysis.changes.find(item=>item.student.id===student.id),rank=rankInExam(exam,student.id),gradeRank=gradeRankInExam(exam,student),gradeDelta=change&&change.progressBasis==="rank"?change.gradeDelta:null;
     return `<tr><td>${studentCell(student)}</td><td><b>${studentExamTotal(exam,student)}</b></td><td>${gradeRank??"—"}</td><td><b style="color:${(gradeDelta??0)>=0?"var(--pine)":"var(--red)"}">${rankArrow(gradeDelta)}</b></td><td><span class="rank ${Number(rank)<=3?"top":""}">${rank}</span></td><td><b style="color:${(change?.rankDelta??0)>=0?"var(--pine)":"var(--red)"}">${formatChange(change?.rankDelta)}</b></td>${analysis.subjects.map(subject=>`<td>${escapeHtml(displayExamScore(exam,student,subject))}</td>`).join("")}${scaledList.map(subject=>`<td>${escapeHtml(scaledExamValue(exam,student,subject)||"—")}</td>`).join("")}${analysis.subjects.map(subject=>`<td>${gradeSubjectRankInExam(exam,student,subject)??"—"}</td>`).join("")}<td>${change?.priorTotal??"—"}</td><td>${formatChange(change?.totalDelta)}</td><td>${escapeHtml(studentExamLevel(exam,student))}</td></tr>`}).join("")}</tbody></table></div></div>`;
 
@@ -6009,6 +6207,1587 @@ function seatIndexOf(index, cols) {
       return titleBar+configCard+backupCard+cloudScopeCard();
     }
     window.addEventListener("classmaster-oa-bridge-ready",()=>{if(state.page==="cloudBackup"){const ui=cloudUi();ui.checkedOnce=false;ui.loaded=false;ui.cfg=null;ui.form=null;setTimeout(()=>cloudLoadUi(),30);}});
+
+/* ==========================================================================
+   成绩分析工具（对标「班级成绩可视化分析」：单科统计、各科之星、重点关注、
+   优生未聚焦科目、两两 PK、成绩条、分层名单、科任教师报告、个人分析报告）
+   口径约定：排名/进退优先使用年级排名（无年级排名时退回班级排名）；
+   高中过线优先使用特控线 / 本科线（非高中使用优秀线 / 及格线）。
+   所有界面与打印内容均不改动既有成绩页签的统计口径。
+   ========================================================================== */
+var GT_UI_KEY = "cm_grade_tools_v1";
+var GT_UI = null;
+function gtUi(){
+  if(GT_UI) return GT_UI;
+  try{ GT_UI = JSON.parse(localStorage.getItem(GT_UI_KEY) || "{}") || {}; }catch(e){ GT_UI = {}; }
+  return GT_UI;
+}
+function gtUiSet(key, val, rerender){
+  var ui = gtUi(); ui[key] = val;
+  try{ localStorage.setItem(GT_UI_KEY, JSON.stringify(ui)); }catch(e){}
+  if(rerender !== false){ try{ renderPage(); }catch(e){} }
+}
+function gtUiNum(key, def, min, max){
+  var v = Number(gtUi()[key]);
+  if(!Number.isFinite(v)) v = def;
+  return Math.max(min, Math.min(max, v));
+}
+function gtEsc(v){
+  return (typeof escapeHtml === "function") ? escapeHtml(String(v == null ? "" : v)) : String(v == null ? "" : v);
+}
+function gtNum(v, digits){
+  var n = Number(v);
+  if(!Number.isFinite(n)) return "—";
+  var d = digits == null ? 1 : digits;
+  return String(Number(n.toFixed(d)));
+}
+function gtSigned(v, digits){
+  var n = Number(v);
+  if(!Number.isFinite(n)) return "—";
+  var s = gtNum(Math.abs(n), digits);
+  return (n > 0 ? "+" : n < 0 ? "-" : "") + s;
+}
+function gtRate(part, total, digits){
+  if(!total) return 0;
+  return Number((part / total * 100).toFixed(digits == null ? 1 : digits));
+}
+function gtFullTotal(exam){
+  var subjects = (typeof examSubjects === "function") ? examSubjects(exam) : [];
+  return subjects.reduce(function(sum, sub){ return sum + (Number(examSubjectFullMark(exam, sub)) || 0); }, 0);
+}
+function gtSchoolLabel(){
+  try{
+    var c = state.classes && state.classes.find(function(x){ return x.id === state.activeClassId; });
+    return (state.classInfo && state.classInfo.name) || (c && c.name) || "班级";
+  }catch(e){ return "班级"; }
+}
+
+/* ---------- 排名口径：年级排名优先，缺失时回退班级排名 ---------- */
+function gtTotalRank(exam, student){
+  var g = null;
+  try{ g = gradeRankNumber(gradeRankInExam(exam, student)); }catch(e){}
+  if(g !== null) return { rank: g, basis: "grade", label: "年级", short: "级" };
+  var c = null;
+  try{ var cv = Number(rankInExam(exam, student.id)); if(Number.isFinite(cv) && cv > 0) c = cv; }catch(e){}
+  return { rank: c, basis: "class", label: "班级", short: "班" };
+}
+function gtClassRank(exam, student){
+  try{ var cv = Number(rankInExam(exam, student.id)); return Number.isFinite(cv) && cv > 0 ? cv : null; }catch(e){ return null; }
+}
+function gtSubjectRank(exam, student, subject){
+  var g = null;
+  try{ g = gradeRankNumber(gradeSubjectRankInExam(exam, student, subject)); }catch(e){}
+  if(g !== null) return { rank: g, basis: "grade", label: "年级", short: "级" };
+  var c = null;
+  try{ var cv = subjectRankInExam(exam, student, subject); if(cv !== null && cv !== undefined && Number.isFinite(Number(cv)) && Number(cv) > 0) c = Number(cv); }catch(e){}
+  return { rank: c, basis: "class", label: "班级", short: "班" };
+}
+function gtTotalChange(exam, previous, student){
+  var cur = gtTotalRank(exam, student);
+  if(!previous) return { basis: cur.basis, label: cur.label, now: cur.rank, prior: null, delta: null };
+  var pg = null;
+  try{ pg = gradeRankNumber(gradeRankInExam(previous, student)); }catch(e){}
+  if(cur.basis === "grade" && pg !== null) return { basis: "grade", label: "年级", now: cur.rank, prior: pg, delta: pg - cur.rank };
+  var cc = gtClassRank(exam, student), pc = gtClassRank(previous, student);
+  if(cc !== null && pc !== null) return { basis: "class", label: "班级", now: cc, prior: pc, delta: pc - cc };
+  return { basis: cur.basis, label: cur.label, now: cur.rank, prior: null, delta: null };
+}
+function gtSubjectChange(exam, previous, student, subject){
+  var cur = gtSubjectRank(exam, student, subject);
+  if(!previous) return { basis: cur.basis, label: cur.label, now: cur.rank, prior: null, delta: null };
+  var pg = null;
+  try{ pg = gradeRankNumber(gradeSubjectRankInExam(previous, student, subject)); }catch(e){}
+  if(cur.basis === "grade" && pg !== null) return { basis: "grade", label: "年级", now: cur.rank, prior: pg, delta: pg - cur.rank };
+  var cc = null, pc = null;
+  try{ var ccv = subjectRankInExam(exam, student, subject); if(ccv !== null && ccv !== undefined && Number.isFinite(Number(ccv)) && Number(ccv) > 0) cc = Number(ccv); }catch(e){}
+  try{ var pcv = subjectRankInExam(previous, student, subject); if(pcv !== null && pcv !== undefined && Number.isFinite(Number(pcv)) && Number(pcv) > 0) pc = Number(pcv); }catch(e){}
+  if(cc !== null && pc !== null) return { basis: "class", label: "班级", now: cc, prior: pc, delta: pc - cc };
+  return { basis: cur.basis, label: cur.label, now: cur.rank, prior: null, delta: null };
+}
+function gtRankBasisText(exam, students){
+  var list = students || examParticipants(exam);
+  var hasGrade = list.some(function(s){ try{ return gradeRankNumber(gradeRankInExam(exam, s)) !== null; }catch(e){ return false; } });
+  return hasGrade ? "年级排名（主口径）" : "班级排名（未导入年级排名，自动回退）";
+}
+function gtSubjectBasisText(exam, students, subject){
+  var list = students || examParticipants(exam);
+  var hasGrade = list.some(function(s){ try{ return gradeRankNumber(gradeSubjectRankInExam(exam, s, subject)) !== null; }catch(e){ return false; } });
+  return hasGrade ? "年级单科排名" : "班内单科排名";
+}
+
+/* ---------- 分数线口径：高中特控线/本科线优先，其他学段优秀线/及格线 ---------- */
+function gtIsSenior(){ try{ return !!supportsScaledSubjects(); }catch(e){ return false; } }
+function gtLines(exam, subject){
+  if(gtIsSenior()){
+    return { top: examSpecialLine(exam, subject), base: examBachelorLine(exam, subject), topLabel: "特控线", baseLabel: "本科线" };
+  }
+  return { top: examExcellentLine(exam, subject), base: examPassLine(exam, subject), topLabel: "优秀线", baseLabel: "及格线" };
+}
+function gtTotalLines(exam){
+  if(gtIsSenior()){
+    return { top: examTotalSpecialLine(exam), base: examTotalBachelorLine(exam), topLabel: "特控线", baseLabel: "本科线" };
+  }
+  return { top: examTotalExcellentLine(exam), base: examTotalPassLine(exam), topLabel: "优秀线", baseLabel: "及格线" };
+}
+function gtCriticalBand(exam){
+  try{ var b = examCriticalBand(exam); return { up: Number(b.up) || 0, down: Number(b.down) || 0 }; }catch(e){ return { up: 10, down: 30 }; }
+}
+
+/* ---------- 单科统计（得分率、极差、达标率、短板人数、区分度） ---------- */
+function gtSubjectStats(exam, analysis){
+  return analysis.subjectStats.map(function(stat){
+    var subject = stat.subject;
+    var full = Number(examSubjectFullMark(exam, subject)) || 100;
+    var values = [];
+    analysis.students.forEach(function(s){
+      var v = examSubjectValue(exam, s, subject);
+      if(v !== null && v !== undefined && Number.isFinite(Number(v))) values.push(Number(v));
+    });
+    var sorted = values.slice().sort(function(a, b){ return b - a; });
+    var lines = gtLines(exam, subject);
+    var topCount = values.filter(function(v){ return v >= lines.top; }).length;
+    var baseCount = values.filter(function(v){ return v >= lines.base; }).length;
+    var below = values.length - baseCount;
+    var k = Math.max(1, Math.round(values.length * 0.27));
+    var kk = Math.min(k, sorted.length);
+    var highAvg = kk ? sorted.slice(0, kk).reduce(function(a, b){ return a + b; }, 0) / kk : 0;
+    var lowAvg = kk ? sorted.slice(-kk).reduce(function(a, b){ return a + b; }, 0) / kk : 0;
+    var disc = full ? Math.max(0, Math.min(1, (highAvg - lowAvg) / full)) : 0;
+    return Object.assign({}, stat, {
+      full: full,
+      avgRate: gtRate(stat.avg, full),
+      range: Number((stat.max - stat.min).toFixed(1)),
+      topCount: topCount,
+      topRate: gtRate(topCount, values.length),
+      baseCount: baseCount,
+      baseRate: gtRate(baseCount, values.length),
+      belowCount: below,
+      belowRate: gtRate(below, values.length),
+      distinction: Number(disc.toFixed(2)),
+      lines: lines,
+      valueCount: values.length
+    });
+  });
+}
+
+/* ---------- 分数分布 ---------- */
+function gtDistBins(exam, analysis, subject){
+  var full = Number(examSubjectFullMark(exam, subject)) || 100;
+  var values = analysis.students.map(function(s){ return examSubjectValue(exam, s, subject); })
+    .filter(function(v){ return v !== null && v !== undefined && Number.isFinite(Number(v)); })
+    .map(Number);
+  function build(width){
+    var bins = [];
+    for(var hi = full; hi > 0.0001; hi -= width){
+      var lo = Math.max(0, hi - width);
+      bins.push({ lo: Number(lo.toFixed(1)), hi: Number(hi.toFixed(1)), count: 0 });
+    }
+    bins.reverse();
+    values.forEach(function(v){
+      for(var i = 0; i < bins.length; i++){
+        var b = bins[i];
+        if(v > b.lo && v <= b.hi){ b.count++; return; }
+        if(v === 0 && i === 0){ b.count++; return; }
+      }
+      if(bins.length && v > bins[bins.length - 1].hi) bins[bins.length - 1].count++;
+    });
+    var a = 0, z = bins.length - 1;
+    while(a < z && bins[a].count === 0) a++;
+    while(z > a && bins[z].count === 0) z--;
+    return bins.slice(a, z + 1);
+  }
+  var width = 5;
+  var bins = build(width);
+  if(bins.length > 20){ width = 10; bins = build(width); }
+  return { full: full, bins: bins, max: Math.max.apply(null, bins.map(function(b){ return b.count; }).concat([1])) };
+}
+function gtDistChartHtml(bins, maxCount, accent){
+  var c1 = accent || "#c98a2e", c2 = "#176b5b";
+  if(!bins || !bins.length) return '<div class="gt-empty-chart">暂无分数分布数据</div>';
+  return '<div class="gt-chart">' + bins.map(function(b){
+    var h = maxCount ? Math.max(2, Math.round(b.count / maxCount * 100)) : 0;
+    return '<div class="gt-col"><div class="gt-val">' + (b.count || "") + '</div><div class="gt-track"><div class="gt-bar" style="height:' + (b.count ? h : 0) + '%;background:' + (b.count >= maxCount * 0.8 ? c1 : c2) + '"></div></div><div class="gt-lab">' + gtEsc(b.lo + "-" + b.hi) + '</div></div>';
+  }).join("") + '</div>';
+}
+
+/* ---------- 通用图表：分组柱状图 / 折线趋势图（SVG） ---------- */
+function gtGroupBarsHtml(labels, series, opts){
+  opts = opts || {};
+  var maxV = Number(opts.max) || 0;
+  series.forEach(function(s){
+    (s.values || []).forEach(function(v){ if(v !== null && v !== undefined && Number.isFinite(Number(v)) && Number(v) > maxV) maxV = Number(v); });
+  });
+  if(!maxV) maxV = 1;
+  var legend = '<div class="gt-legend">' + series.map(function(s){
+    return '<span><i style="background:' + s.color + '"></i>' + gtEsc(s.name) + '</span>';
+  }).join("") + '</div>';
+  var cols = labels.map(function(lab, i){
+    var bars = series.map(function(s){
+      var v = s.values ? s.values[i] : null;
+      var ok = v !== null && v !== undefined && Number.isFinite(Number(v));
+      var h = ok ? Math.max(2, Math.round(Number(v) / maxV * 100)) : 0;
+      return '<div class="gt-gbar" title="' + gtEsc(s.name + " " + (ok ? gtNum(v, 1) : "—")) + '"><span>' + (ok ? gtNum(v, 1) : "") + '</span><i style="height:' + h + '%;background:' + s.color + '"></i></div>';
+    }).join("");
+    return '<div class="gt-gcol"><div class="gt-gtrack">' + bars + '</div><div class="gt-glab">' + gtEsc(lab) + '</div></div>';
+  }).join("");
+  return '<div class="gt-groupchart">' + legend + '<div class="gt-gplot">' + cols + '</div></div>';
+}
+function gtLineChartSvg(points, opts){
+  opts = opts || {};
+  var W = opts.width || 260, H = opts.height || 140, L = 30, R = 12, T = 18, B = 28;
+  var valid = (points || []).filter(function(p){ return p.value !== null && p.value !== undefined && Number.isFinite(Number(p.value)); });
+  if(!valid.length) return '<div class="gt-empty-chart">暂无趋势数据</div>';
+  var vals = valid.map(function(p){ return Number(p.value); });
+  var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+  var lo, hi;
+  if(opts.rank){
+    var padR = Math.max(1, (vmax - vmin) * 0.18);
+    lo = Math.max(0.5, vmin - padR); hi = vmax + padR;
+  }else{
+    var padN = (vmax - vmin) * 0.18 || 1;
+    lo = Math.max(0, vmin - padN); hi = vmax + padN;
+  }
+  if(hi <= lo) hi = lo + 1;
+  var x = function(i){ return (points.length === 1) ? (L + (W - L - R) / 2) : (L + i * (W - L - R) / (points.length - 1)); };
+  var y = function(v){
+    var t = (v - lo) / (hi - lo);
+    if(!opts.rank) t = 1 - t;
+    return T + t * (H - T - B);
+  };
+  var color = opts.color || "#176b5b";
+  var svg = '<svg class="gt-linechart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + gtEsc(opts.title || "趋势图") + '">';
+  for(var g = 0; g <= 2; g++){
+    var gy = T + g * (H - T - B) / 2;
+    var gv = opts.rank ? (lo + g * (hi - lo) / 2) : (hi - g * (hi - lo) / 2);
+    svg += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#e8e4da" stroke-width="1"/>';
+    svg += '<text x="' + (L - 5) + '" y="' + (gy + 3) + '" text-anchor="end" font-size="8" fill="#8a9698">' + gtNum(Math.round(gv), 0) + '</text>';
+  }
+  var segs = [], cur = [];
+  (points || []).forEach(function(p, i){
+    var ok = p.value !== null && p.value !== undefined && Number.isFinite(Number(p.value));
+    if(ok) cur.push([x(i), y(Number(p.value)), Number(p.value)]);
+    if((!ok || i === points.length - 1) && cur.length){ segs.push(cur); cur = []; }
+  });
+  segs.forEach(function(seg){
+    if(seg.length > 1){
+      svg += '<polyline fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="' + seg.map(function(pt){ return pt[0].toFixed(1) + "," + pt[1].toFixed(1); }).join(" ") + '"/>';
+    }
+    seg.forEach(function(pt){
+      svg += '<circle cx="' + pt[0].toFixed(1) + '" cy="' + pt[1].toFixed(1) + '" r="2.6" fill="#fff" stroke="' + color + '" stroke-width="1.6"/>';
+      svg += '<text x="' + pt[0].toFixed(1) + '" y="' + (pt[1] - 5).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="#263437">' + gtNum(pt[2], 0) + '</text>';
+    });
+  });
+  var step = Math.max(1, Math.ceil(points.length / 4));
+  points.forEach(function(p, i){
+    if(i !== 0 && i !== points.length - 1 && (i % step) !== 0) return;
+    var label = String(p.label || "");
+    if(label.length > 6) label = label.slice(0, 6) + "…";
+    svg += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="8" fill="#7a8789">' + gtEsc(label) + '</text>';
+  });
+  svg += '</svg>';
+  return svg;
+}
+function gtPearson(xs, ys){
+  var n = Math.min(xs.length, ys.length);
+  if(n < 2) return null;
+  var mx = 0, my = 0, i;
+  for(i = 0; i < n; i++){ mx += xs[i]; my += ys[i]; }
+  mx /= n; my /= n;
+  var num = 0, dx = 0, dy = 0;
+  for(i = 0; i < n; i++){ var a = xs[i] - mx, b = ys[i] - my; num += a * b; dx += a * a; dy += b * b; }
+  if(dx <= 0 || dy <= 0) return null;
+  return Number((num / Math.sqrt(dx * dy)).toFixed(2));
+}
+
+/* ---------- 并列排名榜（各科之星 / 学习之星 / 优生范围） ---------- */
+function gtRankRows(exam, students, subject, topN){
+  var list = (students || []).map(function(s){
+    var value = subject ? examSubjectValue(exam, s, subject) : studentExamTotal(exam, s);
+    return { student: s, value: value };
+  }).filter(function(r){ return r.value !== null && r.value !== undefined && Number.isFinite(Number(r.value)); });
+  list.sort(function(a, b){ return Number(b.value) - Number(a.value); });
+  var out = [], prevVal = null, prevRank = 0;
+  list.forEach(function(r, i){
+    var rank = (prevVal !== null && Number(r.value) === prevVal) ? prevRank : i + 1;
+    prevVal = Number(r.value); prevRank = rank;
+    if(rank <= topN) out.push({ student: r.student, value: Number(r.value), rank: rank });
+  });
+  var groups = {};
+  out.forEach(function(r){ groups[r.rank] = (groups[r.rank] || 0) + 1; });
+  out.forEach(function(r){ r.shared = groups[r.rank] || 1; });
+  return out;
+}
+
+/* ---------- 薄弱学科判定 ---------- */
+function gtWeakMark(exam, student, subject, totalRank, totalBasis){
+  var v = examSubjectValue(exam, student, subject);
+  if(v === null || v === undefined || !Number.isFinite(Number(v))) return { weak: false, reasons: [] };
+  var full = Number(examSubjectFullMark(exam, subject)) || 100;
+  var rate = Number(v) / full * 100;
+  var rb = gtSubjectRank(exam, student, subject);
+  var N = examParticipants(exam).length;
+  var cr = gtClassRank(exam, student);
+  var sameBasis = rb.basis === "grade" ? (totalBasis == null || totalBasis === "grade") : (totalBasis == null || totalBasis === "class");
+  var gap = (rb.rank !== null && totalRank !== null && sameBasis) ? (rb.rank - totalRank) : null;
+  var reasons = [];
+  if(rate < 60) reasons.push("得分率 " + gtNum(rate) + "% 低于 60%");
+  if(rate < 75 && gap !== null && gap >= 8) reasons.push("单科" + rb.label + "第 " + rb.rank + " 名，落后总分 " + gap + " 名");
+  if(rb.rank !== null && N && rb.basis === "class" && rb.rank > N * 0.75 && gap !== null && gap >= 5) reasons.push("班内后 25% 且落后总分 " + gap + " 名");
+  return { weak: reasons.length > 0, reasons: reasons, rate: rate, rank: rb.rank, basis: rb.basis, label: rb.label, full: full, value: Number(v), classRank: cr, gap: gap };
+}
+function gtRankArrow(delta){
+  if(delta === null || delta === undefined || !Number.isFinite(Number(delta))) return '<span style="color:var(--muted)">—</span>';
+  if(delta > 0) return '<b style="color:var(--pine)">↑' + delta + '</b>';
+  if(delta < 0) return '<b style="color:var(--red)">↓' + Math.abs(delta) + '</b>';
+  return '<span style="color:var(--muted)">持平</span>';
+}
+function gtRankChangeInline(ch){
+  if(!ch || ch.now === null || ch.now === undefined) return "—";
+  var sameBasis = ch.prior !== null && ch.prior !== undefined;
+  var priorTxt = sameBasis ? ("上次 " + ch.label + "第 " + ch.prior + " 名 · ") : "";
+  return priorTxt + gtRankArrow(ch.delta);
+}
+/* ---------- 打印 / 弹窗预览通用 ---------- */
+var GT_PRINT_HTML = "";
+function gtOpenPrint(title, bodyHtml, opts){
+  opts = opts || {};
+  GT_PRINT_HTML = bodyHtml;
+  var actions = '<div class="gt-print-actions"><span class="badge green">A4 打印预览</span><span style="font-size:11px;color:var(--muted)">点「打印 / 另存为 PDF」后可在打印对话框选择横向、页边距或保存为 PDF</span><span style="flex:1"></span><button class="btn primary" onclick="gtPrintNow()">打印 / 另存为 PDF</button><button class="btn" onclick="closeModal()">关闭</button></div>';
+  openModal(title, actions + '<div class="gt-print-preview">' + bodyHtml + '</div>', "打印", function(){ gtPrintNow(); }, true);
+}
+function gtPrintNow(){
+  if(!GT_PRINT_HTML){ toast("没有可打印的内容"); return; }
+  var root = document.getElementById("gtPrintRoot");
+  if(!root){ root = document.createElement("div"); root.id = "gtPrintRoot"; document.body.appendChild(root); }
+  root.innerHTML = GT_PRINT_HTML;
+  document.body.classList.add("gt-printing");
+  var cleanup = function(){ document.body.classList.remove("gt-printing"); };
+  window.addEventListener("afterprint", cleanup, { once: true });
+  try{ window.print(); }catch(e){}
+  setTimeout(cleanup, 4000);
+}
+function gtPrintHead(title, sub){
+  return '<div class="gt-pd-head"><h1>' + gtEsc(title) + '</h1>' + (sub ? '<div class="gt-pd-sub">' + gtEsc(sub) + '</div>' : '') + '</div>';
+}
+function gtPrintTable(headers, rowsHtml, cls){
+  return '<table class="gt-pd-table ' + (cls || "") + '"><thead><tr>' + headers.map(function(h){ return '<th>' + h + '</th>'; }).join("") + '</tr></thead><tbody>' + rowsHtml.join("") + '</tbody></table>';
+}
+function gtCsvCell(v){
+  var s = String(v == null ? "" : v);
+  return /[",\r\n]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+}
+function gtDownloadText(filename, text, mime){
+  try{
+    var blob = new Blob(["\ufeff" + text], { type: mime || "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+    toast("已导出 " + filename);
+  }catch(e){ toast("导出失败：" + (e.message || e)); }
+}
+function gtExamLabel(exam){
+  return gtSchoolLabel() + " · " + (exam.name || "考试") + (exam.date ? "（" + exam.date + "）" : "");
+}
+function gtMedalHtml(rank){
+  var icons = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  return '<span class="gt-rank-medal r' + Math.min(rank, 9) + '">' + (icons[rank] || rank) + '</span>';
+}
+function gtTieText(shared){
+  return shared > 1 ? '<div class="gt-tie">并列 ' + shared + ' 人</div>' : "";
+}
+
+/* ---------- 各科分析页增强：单科统计总表 + 各科分数分布 ---------- */
+function gtSubjectsExtraHtml(exam, analysis){
+  var stats = gtSubjectStats(exam, analysis);
+  var senior = gtIsSenior();
+  var basis = gtRankBasisText(exam, analysis.students);
+  var lineNote = senior ? "特控线 / 本科线口径（特控线与本科线按本次考试设置）" : "优秀线 / 及格线口径";
+  var rows = stats.map(function(stat){
+    var ls = stat.lines;
+    return '<tr><td><b>' + gtEsc(stat.subject) + '</b></td><td>' + gtNum(stat.full, 0) + '</td><td><b>' + gtNum(stat.avg) + '</b></td><td><b style="color:' + (stat.avgRate >= 80 ? "var(--pine)" : stat.avgRate >= 60 ? "var(--amber)" : "var(--red)") + '">' + gtNum(stat.avgRate) + '%</b></td><td>' + gtNum(stat.max, 1) + '</td><td>' + gtNum(stat.min, 1) + '</td><td>' + gtNum(stat.range, 1) + '</td><td>' + gtNum(stat.std, 1) + '</td><td>' + gtNum(stat.topRate) + '%<small style="color:var(--muted)">（' + stat.topCount + '人）</small></td><td>' + gtNum(stat.baseRate) + '%<small style="color:var(--muted)">（' + stat.baseCount + '人）</small></td><td>' + stat.belowCount + ' 人</td><td title="区分度 =（前 27% 均分 − 后 27% 均分）÷ 满分">' + gtNum(stat.distinction, 2) + '</td></tr>';
+  }).join("");
+  var table = '<div class="card" style="margin-bottom:14px"><div class="card-title"><h3>单科统计总表</h3><small>' + escapeHtml(lineNote) + ' · 排名口径：' + escapeHtml(basis) + '</small></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>科目</th><th>满分</th><th>平均分</th><th>得分率</th><th>最高分</th><th>最低分</th><th>极差</th><th>标准差</th><th>' + (senior ? "特控率" : "优秀率") + '</th><th>' + (senior ? "本科率" : "及格率") + '</th><th title="低于' + (senior ? "本科线" : "及格线") + '的人数">短板人数</th><th>区分度</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p style="font-size:10px;color:var(--muted);line-height:1.8;margin:8px 0 0">得分率 = 平均分 ÷ 满分；' + (senior ? '特控率 / 本科率分别按各科特控线、本科线统计；' : '优秀率 / 及格率分别按各科优秀线、及格线统计；') + '短板人数 = 低于' + (senior ? "本科线" : "及格线") + '的人数；区分度取前 27% 与后 27% 学生的均分差除以满分（0—1，越大区分越明显）。</p></div>';
+  var charts = '<div class="card" style="margin-bottom:14px"><div class="card-title"><h3>各科分数分布</h3><small>横轴为分数段，纵轴为人数（每 5 分一段，过密时自动合并为 10 分）</small></div><div class="gt-dist-grid">' + stats.map(function(stat){
+    var dist = gtDistBins(exam, analysis, stat.subject);
+    return '<div class="gt-dist-card"><div class="gt-dist-head"><b>' + gtEsc(stat.subject) + '</b><small>满分 ' + gtNum(stat.full, 0) + ' · 均分 ' + gtNum(stat.avg) + ' · 得分率 ' + gtNum(stat.avgRate) + '%</small></div>' + gtDistChartHtml(dist.bins, dist.max) + '</div>';
+  }).join("") + '</div></div>';
+  return table + charts;
+}
+
+/* ---------- 各科之星 / 学习之星（荣誉榜） ---------- */
+function gtStarsState(analysis){
+  var N = analysis.students.length;
+  var topN = gtUiNum("starsTopN", 10, 1, Math.max(1, N));
+  var sel = gtUi().starsSel || "total";
+  if(sel !== "total" && analysis.subjects.indexOf(sel) < 0) sel = "total";
+  return { topN: topN, sel: sel };
+}
+function gtStarRowsFor(exam, analysis, subject, topN){
+  return gtRankRows(exam, analysis.students, subject || null, topN);
+}
+function gtStarCompare(exam, student, subject, totalRankRow){
+  var sb = gtSubjectRank(exam, student, subject);
+  var tb = gtTotalRank(exam, student);
+  if(sb.rank === null || tb.rank === null) return { text: "—", cls: "", diff: null };
+  if(sb.basis === tb.basis){
+    var diff = tb.rank - sb.rank;
+    if(diff > 0) return { text: "单科领先总分 " + diff + " 名", cls: "gt-pos", diff: diff };
+    if(diff < 0) return { text: "单科落后总分 " + Math.abs(diff) + " 名", cls: "gt-neg", diff: diff };
+    return { text: "与总分名次持平", cls: "gt-flat", diff: 0 };
+  }
+  return { text: "单科" + sb.label + "第 " + sb.rank + " 名 · 总分" + tb.label + "第 " + tb.rank + " 名", cls: "gt-flat", diff: null };
+}
+function gtHonorPageHtml(title, subtitle, rows, topN){
+  return '<div class="gt-honor-page"><div class="gt-honor-frame">' +
+    '<div class="gt-honor-corner tl"></div><div class="gt-honor-corner tr"></div><div class="gt-honor-corner bl"></div><div class="gt-honor-corner br"></div>' +
+    '<div class="gt-honor-star">★</div>' +
+    '<div class="gt-honor-title">' + gtEsc(title) + '</div>' +
+    '<div class="gt-honor-sub">' + gtEsc(subtitle) + '</div>' +
+    '<div class="gt-honor-list">' + (rows.length ? rows.map(function(r){
+      return '<div class="gt-honor-row"><span class="gt-honor-rank">' + gtMedalHtml(r.rank) + '</span><span class="gt-honor-name">' + gtEsc(r.student.name) + '</span><span class="gt-honor-score">' + gtNum(r.value, 1) + '</span>' + (r.shared > 1 ? '<span class="gt-honor-tie">并列 ' + r.shared + ' 人</span>' : '<span class="gt-honor-tie"></span>') + '</div>';
+    }).join("") : '<div class="gt-honor-empty">暂无成绩数据</div>') + '</div>' +
+    '<div class="gt-honor-foot">' + gtEsc(gtExamLabel(gtUiStarExamRef || currentExam())) + ' · 每科前 ' + topN + ' 名（含并列）</div>' +
+    '</div></div>';
+}
+var gtUiStarExamRef = null;
+function gtHonorAllHtml(exam, analysis){
+  var st = gtStarsState(analysis);
+  var sub = gtExamLabel(exam);
+  var pages = [];
+  var totalRows = gtStarRowsFor(exam, analysis, null, st.topN);
+  pages.push(gtHonorPageHtml("学 习 之 星", sub + " · 总分前 " + st.topN + " 名（含并列）", totalRows, st.topN));
+  analysis.subjects.forEach(function(subject){
+    var rows = gtStarRowsFor(exam, analysis, subject, st.topN);
+    pages.push(gtHonorPageHtml(subject + " 之 星", sub + " · " + subject + "前 " + st.topN + " 名（含并列）", rows, st.topN));
+  });
+  return pages.join('<div class="gt-page-break"></div>');
+}
+function gtExportStarsCsv(exam, analysis){
+  var st = gtStarsState(analysis);
+  var lines = [["榜单", "名次", "姓名", "分数", "并列人数", "总分排名口径", "总分排名", "单科排名口径", "单科排名"].join(",")];
+  function pushList(name, subject, rows){
+    rows.forEach(function(r){
+      var tb = gtTotalRank(exam, r.student);
+      var sb = subject ? gtSubjectRank(exam, r.student, subject) : tb;
+      lines.push([name, r.rank, r.student.name, r.value, r.shared, tb.label, tb.rank == null ? "" : tb.rank, sb.label, sb.rank == null ? "" : sb.rank].map(gtCsvCell).join(","));
+    });
+  }
+  pushList("学习之星", null, gtStarRowsFor(exam, analysis, null, st.topN));
+  analysis.subjects.forEach(function(subject){ pushList(subject + "之星", subject, gtStarRowsFor(exam, analysis, subject, st.topN)); });
+  gtDownloadText("各科之星_" + (exam.name || "考试") + ".csv", lines.join("\r\n"));
+}
+function gtStarsTabHtml(exam, analysis){
+  gtUiStarExamRef = exam;
+  var st = gtStarsState(analysis);
+  var N = analysis.students.length;
+  var selected = st.sel;
+  var rows = gtStarRowsFor(exam, analysis, selected === "total" ? null : selected, st.topN);
+  var basisTotal = gtRankBasisText(exam, analysis.students);
+  var subtitle = selected === "total" ? "总分前 " + st.topN + " 名（含并列）" : selected + "前 " + st.topN + " 名（含并列）· 单科排名口径：" + gtSubjectBasisText(exam, analysis.students, selected);
+  var pills = '<button class="btn sm ' + (selected === "total" ? "primary" : "") + '" onclick="gtSetStarsSel(\'total\')">学习之星</button>' + analysis.subjects.map(function(subject){
+    return '<button class="btn sm ' + (selected === subject ? "primary" : "") + '" onclick="gtSetStarsSel(\'' + encodeURIComponent(subject) + '\')">' + gtEsc(subject) + '之星</button>';
+  }).join("");
+  var tableRows = rows.map(function(r){
+    var sr = selected === "total" ? null : gtStarCompare(exam, r.student, selected, r);
+    var tb = gtTotalRank(exam, r.student);
+    var sb = selected === "total" ? tb : gtSubjectRank(exam, r.student, selected);
+    var nameCell = '<td><div class="gt-name-cell">' + studentAvatarHtml(r.student, { cls: "mini-avatar" + (r.student.gender === "女" ? " girl" : "") }) + '<b>' + gtEsc(r.student.name) + '</b></div></td>';
+    var top = '<td>' + gtMedalHtml(r.rank) + ' <b>' + r.rank + '</b>' + gtTieText(r.shared) + '</td>' + nameCell + '<td><b>' + gtNum(r.value, 1) + '</b></td>';
+    if(selected === "total"){
+      var cr = gtClassRank(exam, r.student);
+      return '<tr>' + top + '<td>' + (cr == null ? "—" : cr) + '</td><td>' + (tb.basis === "grade" && tb.rank != null ? tb.rank : "—") + '</td></tr>';
+    }
+    var totalRankTxt = tb.rank == null ? "—" : tb.label + "第 " + tb.rank + " 名";
+    return '<tr>' + top + '<td>' + (sb.rank == null ? "—" : sb.label + "第 " + sb.rank + " 名") + '</td><td>' + totalRankTxt + '</td><td><span class="' + sr.cls + '">' + sr.text + '</span></td></tr>';
+  }).join("");
+  var head = selected === "total" ? '<th>名次</th><th>姓名</th><th>总分</th><th>班级排名</th><th>年级排名</th>' : '<th>名次</th><th>姓名</th><th>分数</th><th>单科排名（' + (gtSubjectBasisText(exam, analysis.students, selected).indexOf("年级") >= 0 ? "年级排名优先" : "班内排名") + '）</th><th>总分排名（' + (basisTotal.indexOf("年级") >= 0 ? "年级排名优先" : "班内排名") + '）</th><th>单科 vs 总分</th>';
+  return '<div class="card" style="margin-bottom:14px"><div class="filterbar" style="margin-bottom:8px"><label style="font-size:11px;color:var(--muted)">每科前 <input class="input" type="number" min="1" max="' + N + '" value="' + st.topN + '" style="width:74px" onchange="gtSetStarsTopN(this.value)"> 名（含并列，回车生效）</label><span style="flex:1"></span><button class="btn" onclick="gtOpenPrint(\'各科之星 / 学习之星 · 荣誉榜\', gtHonorAllHtml(currentExam(), analyzeExam(currentExam())))">打印全部荣誉榜</button><button class="btn" onclick="gtExportStarsCsv(currentExam(), analyzeExam(currentExam()))">导出 CSV</button></div>' +
+    '<div class="filterbar" style="margin-bottom:10px">' + pills + '</div>' +
+    '<div class="card-title"><h3>' + (selected === "total" ? "学习之星（总分榜）" : gtEsc(selected) + "之星") + '</h3><small>' + gtEsc(subtitle) + '</small></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr>' + head + '</tr></thead><tbody>' + (tableRows || '<tr><td colspan="6" class="gt-empty-cell">暂无成绩数据</td></tr>') + '</tbody></table></div>' +
+    '<p style="font-size:10px;color:var(--muted);line-height:1.8;margin:8px 0 0">同分并列、后续名次跳号（如 1、2、2、4）；「单科 vs 总分」= 总分排名 − 单科排名，正数为单科领先总分，负数为单科落后总分。' + (selected === "total" ? "" : "荣誉榜按分数从高到低排列。") + '</p></div>';
+}
+function gtSetStarsSel(subject){
+  gtUiSet("starsSel", subject === "total" ? "total" : decodeURIComponent(subject), true);
+}
+function gtSetStarsTopN(v){
+  var N = examParticipants(currentExam()).length || 1;
+  var n = Math.max(1, Math.min(N, Math.round(Number(v) || 10)));
+  gtUiSet("starsTopN", n, true);
+}
+
+/* ---------- 分层（A/B/C/D） ---------- */
+function gtLayerOf(exam, student, classRank, N){
+  var imported = "";
+  try{ imported = cleanCell(studentExamLevel(exam, student)); }catch(e){ try{ imported = studentExamLevel(exam, student); }catch(e2){} }
+  if(imported && imported !== "—" && imported !== "-") return String(imported);
+  var r = Number(classRank) || gtClassRank(exam, student);
+  if(!r || !N) return "—";
+  var p = r / N;
+  if(p <= 0.25) return "A";
+  if(p <= 0.5) return "B";
+  if(p <= 0.75) return "C";
+  return "D";
+}
+function gtLayersData(exam, analysis){
+  var N = analysis.students.length;
+  var layers = { A: [], B: [], C: [], D: [] };
+  var order = [];
+  analysis.ranked.forEach(function(student){
+    var cr = gtClassRank(exam, student) || N;
+    var layer = gtLayerOf(exam, student, cr, N);
+    var key = String(layer || "—").toUpperCase().charAt(0);
+    if(!layers[key]){ layers[key] = []; order.push(key); }
+    layers[key].push({
+      student: student, layer: layer, classRank: cr,
+      total: studentExamTotal(exam, student), avg: studentExamAverage(exam, student),
+      gradeRank: gtTotalRank(exam, student)
+    });
+  });
+  var keys = ["A", "B", "C", "D"].concat(order.filter(function(k){ return ["A","B","C","D"].indexOf(k) < 0; }));
+  return { keys: keys.filter(function(k, i){ return keys.indexOf(k) === i && layers[k] && layers[k].length; }), layers: layers, N: N };
+}
+function gtLayersPrintHtml(exam, analysis){
+  var data = gtLayersData(exam, analysis);
+  var rows = [];
+  data.keys.forEach(function(key){
+    data.layers[key].forEach(function(item){
+      rows.push('<tr><td>' + gtEsc(item.layer) + '</td><td>' + item.classRank + '</td><td>' + gtEsc(item.student.name) + '</td><td>' + gtNum(item.total, 1) + '</td><td>' + gtNum(item.avg, 1) + '</td><td>' + (item.gradeRank.rank == null ? "—" : gtEsc(item.gradeRank.label) + "第 " + item.gradeRank.rank + " 名") + '</td></tr>');
+    });
+  });
+  return '<div class="gt-print-doc">' + gtPrintHead("班级分层名单", gtExamLabel(exam) + " · 共 " + data.N + " 人 · 排名口径：" + gtRankBasisText(exam, analysis.students)) +
+    '<div class="gt-pd-note">分层规则：优先使用导入表格中的层级字段；未提供时按班内排名分层（A 前 25%、B 25%—50%、C 50%—75%、D 后 25%）。进退与名次展示优先采用年级排名，无年级排名时回退班级排名。</div>' +
+    gtPrintTable(["层级", "班级排名", "姓名", "总分", "平均分", "年级排名"], rows) + '</div>';
+}
+function gtLayersTabHtml(exam, analysis){
+  var data = gtLayersData(exam, analysis);
+  var cards = data.keys.map(function(key){
+    var list = data.layers[key];
+    var totals = list.map(function(x){ return x.total; });
+    var avg = totals.length ? totals.reduce(function(a, b){ return a + b; }, 0) / totals.length : 0;
+    var hasGrade = list.some(function(x){ return x.gradeRank.basis === "grade"; });
+    return '<div class="card"><div class="card-title"><h3><span class="gt-layer-badge l' + gtEsc(key) + '">' + gtEsc(list[0].layer) + '</span> ' + (key === "A" ? "A 层 · 尖子层" : key === "B" ? "B 层 · 中上层" : key === "C" ? "C 层 · 中下层" : key === "D" ? "D 层 · 基础层" : gtEsc(key) + " 层") + '</h3><small>' + list.length + ' 人 · 均分 ' + gtNum(avg) + '</small></div>' +
+      '<div class="list">' + list.map(function(item){
+        return '<div class="list-row"><span class="rank ' + (item.classRank <= 3 ? "top" : "") + '">' + item.classRank + '</span>' + studentAvatarHtml(item.student) + '<div class="grow"><strong>' + gtEsc(item.student.name) + '</strong><small>总分 ' + gtNum(item.total, 1) + ' · ' + (hasGrade ? "年级排 " + (item.gradeRank.rank == null ? "—" : item.gradeRank.rank) : "班级排 " + item.classRank) + '</small></div><b>' + gtNum(item.avg, 1) + '</b></div>';
+      }).join("") + '</div></div>';
+  }).join("");
+  return '<div class="card" style="margin-bottom:14px"><div class="filterbar" style="margin-bottom:0"><span style="font-size:11px;color:var(--muted)">分层规则：优先使用导入表格中的层级；未提供时按班内排名分层（A 前 25%、B 25%—50%、C 50%—75%、D 后 25%）。进退与名次优先采用<b>年级排名</b>，无年级排名时回退班级排名。</span><span style="flex:1"></span><button class="btn" onclick="gtOpenPrint(\'班级分层名单\', gtLayersPrintHtml(currentExam(), analyzeExam(currentExam())))">打印分层名单</button></div></div><div class="grid two">' + cards + '</div>';
+}
+
+/* ---------- 重点关注：性价比高（临界可突破）+ 提分快（名次进步大） ---------- */
+function gtPotentialRows(exam, analysis, limit){
+  var stats = gtSubjectStats(exam, analysis);
+  var N = analysis.students.length;
+  var rows = analysis.students.map(function(student){
+    var total = studentExamTotal(exam, student);
+    var totalRank = gtTotalRank(exam, student);
+    var gaps = [];
+    stats.forEach(function(st){
+      var v = examSubjectValue(exam, student, st.subject);
+      if(v === null || v === undefined || !Number.isFinite(Number(v))) return;
+      var gap = Number((st.avg - Number(v)).toFixed(1));
+      if(gap > 0.5) gaps.push({ subject: st.subject, gap: gap, value: Number(v), avg: st.avg, full: st.full });
+    });
+    gaps.sort(function(a, b){ return b.gap - a.gap; });
+    var top = gaps.slice(0, 2);
+    var gain = Number(top.reduce(function(s, g){ return s + g.gap; }, 0).toFixed(1));
+    var newTotal = Number((total + gain).toFixed(1));
+    var better = analysis.students.filter(function(s){ return studentExamTotal(exam, s) > newTotal; }).length;
+    var projectedClass = better + 1;
+    var classRank = gtClassRank(exam, student) || N;
+    return {
+      student: student, total: total, totalRank: totalRank,
+      layer: gtLayerOf(exam, student, classRank, N),
+      weakest: top, gain: gain, newTotal: newTotal,
+      projectedClass: projectedClass, projectedImprove: Math.max(0, classRank - projectedClass), classRank: classRank
+    };
+  }).filter(function(r){ return r.gain > 0 && r.weakest.length; });
+  rows.sort(function(a, b){ return b.projectedImprove - a.projectedImprove || b.gain - a.gain || a.classRank - b.classRank; });
+  return { rows: rows.slice(0, limit || rows.length), stats: stats };
+}
+function gtFocusProgressRows(exam, analysis){
+  var list = analysis.changes.filter(function(c){ return (c.progressDelta ?? 0) > 0; }).map(function(c){
+    var basisLabel = c.progressBasis === "rank" ? "年级" : "班级";
+    var now = c.progressBasis === "rank" ? c.gradeRank : c.rank;
+    var prior = c.progressBasis === "rank" ? c.gradePriorRank : c.priorRank;
+    return { student: c.student, basis: c.progressBasis === "rank" ? "grade" : "class", basisLabel: basisLabel, now: now, prior: prior, delta: c.progressDelta, totalDelta: c.totalDelta, total: c.currentTotal };
+  }).sort(function(a, b){ return b.delta - a.delta || (b.totalDelta ?? 0) - (a.totalDelta ?? 0); });
+  return list;
+}
+function gtFocusPrintHtml(exam, analysis){
+  var pot = gtPotentialRows(exam, analysis, 12);
+  var prog = gtFocusProgressRows(exam, analysis).slice(0, 15);
+  var potRows = pot.rows.map(function(r){
+    return '<tr><td>' + gtEsc(r.student.name) + '</td><td>班级第 ' + r.classRank + ' 名' + (r.totalRank.basis === "grade" && r.totalRank.rank != null ? '（年级第 ' + r.totalRank.rank + ' 名）' : '') + ' · ' + gtEsc(r.layer) + '</td><td>+' + gtNum(r.gain) + ' 分</td><td>班级第 ' + r.projectedClass + ' 名（↑' + r.projectedImprove + '）</td><td>' + gtEsc(r.weakest.map(function(w){ return w.subject; }).join("、")) + '</td></tr>';
+  });
+  var progRows = prog.map(function(r){
+    return '<tr><td>' + gtEsc(r.student.name) + '</td><td>' + (r.prior ?? "—") + ' → ' + (r.now ?? "—") + '（' + r.basisLabel + '）</td><td>↑' + r.delta + ' 名</td><td>' + gtSigned(r.totalDelta) + '</td></tr>';
+  });
+  return '<div class="gt-print-doc">' + gtPrintHead("重点关注学生名单", gtExamLabel(exam) + (analysis.previous ? " · 对比 " + analysis.previous.name : "")) +
+    '<h2>一、性价比高（临界可突破）</h2><div class="gt-pd-note">提分空间 = 与班级平均分差距最大的两门学科缺口之和；预计可达名次按总分加上提分空间后在全班重新排序估算（班级口径，仅供参考）。</div>' + gtPrintTable(["姓名", "现名次/层级", "提分空间", "预计可达", "主攻短板"], potRows) +
+    '<h2>二、提分快（名次进步大）</h2><div class="gt-pd-note">排名口径：有年级排名时按年级排名比较，否则按班级排名比较；Δ总分为本次与上次总分差值。</div>' + (progRows.length ? gtPrintTable(["姓名", "上次→本次名次", "名次变化", "Δ总分"], progRows) : '<div class="gt-pd-empty">暂无上次考试可对比</div>') + '</div>';
+}
+function gtFocusTabHtml(exam, analysis){
+  var pot = gtPotentialRows(exam, analysis, 12);
+  var prog = gtFocusProgressRows(exam, analysis).slice(0, 15);
+  var potRows = pot.rows.map(function(r){
+    return '<tr><td><div class="gt-name-cell">' + studentAvatarHtml(r.student, { cls: "mini-avatar" + (r.student.gender === "女" ? " girl" : "") }) + '<b>' + gtEsc(r.student.name) + '</b></div></td><td>班级第 ' + r.classRank + ' 名' + (r.totalRank.basis === "grade" && r.totalRank.rank != null ? '<br><small style="color:var(--muted)">年级第 ' + r.totalRank.rank + ' 名</small>' : "") + ' · <span class="gt-layer-badge l' + gtEsc(String(r.layer).charAt(0).toUpperCase()) + '">' + gtEsc(r.layer) + '</span></td><td><b class="gt-pos">+' + gtNum(r.gain) + ' 分</b></td><td><b class="gt-pos">第 ' + r.projectedClass + ' 名</b> <small style="color:var(--muted)">(↑' + r.projectedImprove + ')</small></td><td>' + gtEsc(r.weakest.map(function(w){ return w.subject; }).join("、")) + '</td></tr>';
+  }).join("");
+  var progRows = prog.map(function(r){
+    return '<tr><td><div class="gt-name-cell">' + studentAvatarHtml(r.student, { cls: "mini-avatar" + (r.student.gender === "女" ? " girl" : "") }) + '<b>' + gtEsc(r.student.name) + '</b></div></td><td>' + (r.prior ?? "—") + ' → <b>' + (r.now ?? "—") + '</b> <small style="color:var(--muted)">' + r.basisLabel + '名次</small></td><td><b class="gt-pos">↑' + r.delta + ' 名</b></td><td>' + gtSigned(r.totalDelta) + '</td></tr>';
+  }).join("");
+  return '<div class="card" style="margin-bottom:14px"><div class="card-title"><h3>最值得关注的学生</h3><small>排名口径：' + gtRankBasisText(exam, analysis.students) + ' · 总分达线口径：' + gtTotalLines(exam).baseLabel + ' / ' + gtTotalLines(exam).topLabel + '</small></div>' +
+    '<div class="grid two"><div><div class="section-label">💎 性价比高（临界可突破）</div><div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>现名次 / 层级</th><th>提分空间</th><th>预计可达（班级重排）</th><th>主攻短板</th></tr></thead><tbody>' + (potRows || '<tr><td colspan="5" class="gt-empty-cell">暂无数据</td></tr>') + '</tbody></table></div><p style="font-size:10px;color:var(--muted);line-height:1.8;margin:8px 0 0">提分空间 = 与班级平均分差距最大的两门学科缺口之和；预计可达名次按「当前总分 + 提分空间」在全班重新排序估算（班级口径，年级排名仅作对照），仅作动员参考。</p></div>' +
+    '<div><div class="section-label">🚀 提分快（名次进步大）' + (analysis.previous ? ' · 对比「' + gtEsc(analysis.previous.name) + '」· 共 ' + gtFocusProgressRows(exam, analysis).length + ' 人进步' : '') + '</div><div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>上次→本次名次</th><th>名次变化</th><th>Δ总分</th></tr></thead><tbody>' + (progRows || '<tr><td colspan="4" class="gt-empty-cell">' + (analysis.previous ? "本次暂无进步学生" : "需存在上一次考试才可对比") + '</td></tr>') + '</tbody></table></div><p style="font-size:10px;color:var(--muted);line-height:1.8;margin:8px 0 0">名次进退以<b>年级排名</b>为核心口径，无年级排名时按班级排名；Δ总分为原始总分变化。</p></div></div>' +
+    '<div class="filterbar" style="margin:12px 0 0"><button class="btn" onclick="gtOpenPrint(\'重点关注学生名单\', gtFocusPrintHtml(currentExam(), analyzeExam(currentExam())))">打印重点关注名单</button></div></div>';
+}
+
+/* ---------- 优生未聚焦科目（优生短板清单） ---------- */
+function gtWeakCfg(analysis){
+  var N = Math.max(1, analysis.students.length);
+  var ui = gtUi();
+  var w = (ui.weak && typeof ui.weak === "object") ? ui.weak : {};
+  var defaultTop = Math.max(1, Math.min(N, Math.round(N * 0.28)));
+  var topN = Number(w.topN); if(!Number.isFinite(topN) || topN <= 0) topN = defaultTop;
+  topN = Math.max(1, Math.min(N, Math.round(topN)));
+  var gapMin = Number(w.gapMin); if(!Number.isFinite(gapMin) || gapMin < 0) gapMin = 10;
+  gapMin = Math.min(500, Math.round(gapMin));
+  var rankN = Number(w.rankN); if(!Number.isFinite(rankN) || rankN < 0) rankN = 0;
+  rankN = Math.min(N, Math.round(rankN));
+  var rateMin = Number(w.rateMin); if(!Number.isFinite(rateMin) || rateMin < 0) rateMin = 0;
+  rateMin = Math.min(100, rateMin);
+  var maxPer = Number(w.maxPer); if(!Number.isFinite(maxPer) || maxPer < 0) maxPer = 0;
+  maxPer = Math.min(N, Math.round(maxPer));
+  var sortBy = w.sortBy === "rank" ? "rank" : "subject";
+  var custom = (w.custom && typeof w.custom === "object") ? w.custom : {};
+  return { topN: topN, gapMin: gapMin, rankN: rankN, rateMin: rateMin, maxPer: maxPer, sortBy: sortBy, custom: custom };
+}
+function gtWeakRows(exam, analysis, cfg){
+  cfg = cfg || gtWeakCfg(analysis);
+  var topRows = gtRankRows(exam, analysis.students, null, cfg.topN);
+  var records = [];
+  analysis.subjects.forEach(function(subject){
+    var full = Number(examSubjectFullMark(exam, subject)) || 100;
+    var cust = (cfg.custom && cfg.custom[subject] && typeof cfg.custom[subject] === "object") ? cfg.custom[subject] : null;
+    var mode = cust && (cust.mode === "gap" || cust.mode === "rank" || cust.mode === "rate") ? cust.mode : "global";
+    var gapLimit = 0, rankLimit = 0, rateLimit = 0;
+    if(mode === "gap"){ var cn = Number(cust.n); gapLimit = (Number.isFinite(cn) && cn > 0) ? Math.round(cn) : cfg.gapMin; }
+    else if(mode === "rank"){ var cr = Number(cust.n); rankLimit = (Number.isFinite(cr) && cr > 0) ? Math.round(cr) : (cfg.rankN || cfg.topN); }
+    else if(mode === "rate"){ var ct = Number(cust.rate); rateLimit = (Number.isFinite(ct) && ct > 0) ? ct : (cfg.rateMin || 80); }
+    else { gapLimit = cfg.gapMin; rankLimit = cfg.rankN; rateLimit = cfg.rateMin; }
+    topRows.forEach(function(row){
+      var student = row.student;
+      var v = examSubjectValue(exam, student, subject);
+      if(v === null || v === undefined || !Number.isFinite(Number(v))) return;
+      v = Number(v);
+      var rate = v / full * 100;
+      var rb = gtSubjectRank(exam, student, subject);
+      var totalRank = gtTotalRank(exam, student);
+      var sameBasis = rb.basis === totalRank.basis;
+      var gap = (rb.rank !== null && totalRank.rank !== null && sameBasis) ? (rb.rank - totalRank.rank) : null;
+      var missGap = gapLimit > 0 && gap !== null && gap >= gapLimit;
+      var missRank = rankLimit > 0 && rb.rank !== null && rb.rank > rankLimit;
+      var missRate = rateLimit > 0 && rate < rateLimit;
+      if(!missGap && !missRank && !missRate) return;
+      var reasons = [];
+      if(missGap) reasons.push("单科" + rb.label + "第 " + rb.rank + " 名，落后总分 " + gap + " 名（≥" + gapLimit + "）");
+      if(missRank) reasons.push("单科" + rb.label + "第 " + rb.rank + " 名（在前 " + rankLimit + " 名之外）");
+      if(missRate) reasons.push("得分率 " + gtNum(rate) + "%（低于 " + gtNum(rateLimit) + "%）");
+      records.push({
+        student: student, subject: subject, value: v, full: full, rate: rate,
+        rank: rb.rank, basis: rb.basis, rankLabel: rb.label,
+        totalRank: totalRank.rank, totalBasis: totalRank.basis, totalLabel: totalRank.label,
+        topRank: row.rank, topValue: row.value, gap: gap,
+        reason: reasons.join("；")
+      });
+    });
+  });
+  if(cfg.maxPer > 0){
+    var byStudent = {};
+    records.forEach(function(r){ (byStudent[r.student.id] = byStudent[r.student.id] || []).push(r); });
+    var kept = [];
+    Object.keys(byStudent).forEach(function(sid){
+      var list = byStudent[sid].slice().sort(function(a, b){
+        var ga = a.gap === null ? -999 : a.gap, gb = b.gap === null ? -999 : b.gap;
+        return gb - ga || a.rate - b.rate;
+      });
+      kept = kept.concat(list.slice(0, cfg.maxPer));
+    });
+    records = kept;
+  }
+  var subjectOrder = analysis.subjects;
+  records.sort(function(a, b){
+    if(cfg.sortBy === "rank"){
+      return (a.topRank - b.topRank) || (subjectOrder.indexOf(a.subject) - subjectOrder.indexOf(b.subject)) || ((a.rank || 999) - (b.rank || 999));
+    }
+    return (subjectOrder.indexOf(a.subject) - subjectOrder.indexOf(b.subject)) || (a.topRank - b.topRank) || ((a.rank || 999) - (b.rank || 999));
+  });
+  var bySubject = {};
+  records.forEach(function(r){ bySubject[r.subject] = (bySubject[r.subject] || 0) + 1; });
+  return { rows: records, topRows: topRows, topCount: topRows.length, involved: new Set(records.map(function(r){ return r.student.id; })).size, bySubject: bySubject, cfg: cfg };
+}
+function gtWeakParamsSubtitle(res, exam, analysis){
+  var cfg = res.cfg;
+  var parts = ["优生范围：总分前 " + cfg.topN + " 名（含并列）"];
+  var customList = [];
+  Object.keys(cfg.custom || {}).forEach(function(sub){
+    var c = cfg.custom[sub];
+    if(c && c.mode === "gap") customList.push(sub + "·落差≥" + (c.n || cfg.gapMin));
+    if(c && c.mode === "rank") customList.push(sub + "·名次在前" + (c.n || cfg.rankN || cfg.topN) + "名之外");
+    if(c && c.mode === "rate") customList.push(sub + "·得分率<" + (c.rate || cfg.rateMin || 80) + "%");
+  });
+  if(customList.length) parts.push("分科独立阈值：" + customList.join("、"));
+  else {
+    var rules = [];
+    if(cfg.gapMin > 0) rules.push("单科名次落后总分 ≥ " + cfg.gapMin + " 名");
+    if(cfg.rankN > 0) rules.push("单科名次在前 " + cfg.rankN + " 名之外");
+    if(cfg.rateMin > 0) rules.push("得分率低于 " + cfg.rateMin + "%");
+    parts.push("未聚焦判定：" + (rules.length ? rules.join(" 或 ") : "未设置判定条件"));
+  }
+  if(cfg.maxPer > 0) parts.push("每人最多 " + cfg.maxPer + " 科");
+  parts.push("排名口径：" + (res.topRows.length ? gtRankBasisText(exam, analysis.students) + "；同口径比较单科与总分名次" : "年级排名优先，回退班级排名"));
+  return parts.join(" ｜ ");
+}
+function gtWeakPrintHtml(exam, analysis){
+  var cfg = gtWeakCfg(analysis);
+  var res = gtWeakRows(exam, analysis, cfg);
+  var rows = res.rows.map(function(r){
+    return '<tr><td>' + gtEsc(r.student.name) + '</td><td>' + gtEsc(r.subject) + '</td><td>' + gtNum(r.value, 1) + ' / ' + gtNum(r.full, 0) + '</td><td>' + (r.rank == null ? "—" : r.rankLabel + "第 " + r.rank + " 名") + '</td><td>' + (r.totalRank == null ? "—" : r.totalLabel + "第 " + r.totalRank + " 名") + '</td><td>' + (r.gap == null ? "—" : (r.gap > 0 ? "+" : "") + r.gap) + '</td><td>' + gtEsc(r.reason) + '</td></tr>';
+  });
+  return '<div class="gt-print-doc">' + gtPrintHead("优生未聚焦科目清单", gtExamLabel(exam)) +
+    '<div class="gt-pd-note">优生 ' + res.topCount + ' 人 · 未聚焦记录 ' + res.rows.length + ' 条 · 涉及 ' + res.involved + ' 人 ｜ ' + gtEsc(gtWeakParamsSubtitle(res, exam, analysis)) + '</div>' +
+    (rows.length ? gtPrintTable(["姓名", "学科", "分数", "单科名次", "总分名次", "落差(名)", "判定依据"], rows) : '<div class="gt-pd-empty">当前口径下没有未聚焦科目</div>') +
+    '<div class="gt-pd-note" style="margin-top:10px">使用建议：按学科分组发给对应科任老师，请任课老师在课堂上多提问、面批作业或安排专项训练；优先关注「落差大」「得分率低」的科目。名次优先采用年级排名，未导入年级排名时回退班级排名。</div></div>';
+}
+function gtExportWeakCsv(){
+  var exam = currentExam(), analysis = analyzeExam(exam);
+  if(!exam || !analysis || !analysis.students.length) return toast("当前考试还没有可分析的成绩");
+  var cfg = gtWeakCfg(analysis), res = gtWeakRows(exam, analysis, cfg);
+  var lines = [["姓名", "学科", "分数", "满分", "得分率%", "单科名次", "单科名次口径", "总分名次", "总分名次口径", "落差", "优生总分名次", "判定依据"].join(",")];
+  res.rows.forEach(function(r){
+    lines.push([r.student.name, r.subject, r.value, r.full, gtNum(r.rate), r.rank == null ? "" : r.rank, r.rankLabel, r.totalRank == null ? "" : r.totalRank, r.totalLabel, r.gap == null ? "" : r.gap, r.topRank, r.reason].map(gtCsvCell).join(","));
+  });
+  gtDownloadText("优生未聚焦科目_" + (exam.name || "考试") + ".csv", lines.join("\r\n"));
+}
+function gtWeakSet(key, value){
+  var ui = gtUi();
+  var w = (ui.weak && typeof ui.weak === "object") ? Object.assign({}, ui.weak) : {};
+  w[key] = value;
+  ui.weak = w;
+  gtUiSet("weak", w, true);
+}
+function gtWeakSetCustom(subject, mode){
+  subject = decodeURIComponent(subject);
+  var ui = gtUi();
+  var w = (ui.weak && typeof ui.weak === "object") ? Object.assign({}, ui.weak) : {};
+  var c = (w.custom && typeof w.custom === "object") ? Object.assign({}, w.custom) : {};
+  if(!mode || mode === "global"){ delete c[subject]; }
+  else {
+    var cur = (c[subject] && typeof c[subject] === "object") ? Object.assign({}, c[subject]) : {};
+    var cfg = gtWeakCfg(analyzeExam(currentExam()));
+    cur.mode = mode;
+    if(mode === "gap" && !(Number(cur.n) > 0)) cur.n = cfg.gapMin || 10;
+    if(mode === "rank" && !(Number(cur.n) > 0)) cur.n = cfg.rankN || cfg.topN;
+    if(mode === "rate" && !(Number(cur.rate) > 0)) cur.rate = cfg.rateMin || 80;
+    c[subject] = cur;
+  }
+  w.custom = c;
+  ui.weak = w;
+  gtUiSet("weak", w, true);
+}
+function gtWeakSetCustomNum(subject, mode, value){
+  subject = decodeURIComponent(subject);
+  var n = Number(value);
+  if(!Number.isFinite(n) || n <= 0) return;
+  var ui = gtUi();
+  var w = (ui.weak && typeof ui.weak === "object") ? Object.assign({}, ui.weak) : {};
+  var c = (w.custom && typeof w.custom === "object") ? Object.assign({}, w.custom) : {};
+  var cur = (c[subject] && typeof c[subject] === "object") ? Object.assign({}, c[subject]) : {};
+  cur.mode = mode;
+  if(mode === "rate") cur.rate = Math.min(100, n); else cur.n = Math.max(1, Math.round(n));
+  c[subject] = cur;
+  w.custom = c;
+  ui.weak = w;
+  gtUiSet("weak", w, true);
+}
+function gtWeakTabHtml(exam, analysis){
+  var N = analysis.students.length;
+  var cfg = gtWeakCfg(analysis);
+  var res = gtWeakRows(exam, analysis, cfg);
+  var subjectChips = analysis.subjects.map(function(sub){ return '<span class="badge ' + (res.bySubject[sub] ? "amber" : "") + '">' + gtEsc(sub) + ' ' + (res.bySubject[sub] || 0) + '</span>'; }).join(" ");
+  var customRows = analysis.subjects.map(function(subject){
+    var c = (cfg.custom && cfg.custom[subject]) || {};
+    var mode = (c.mode === "gap" || c.mode === "rank" || c.mode === "rate") ? c.mode : "global";
+    var val, unit, def;
+    if(mode === "rate"){ def = Number(c.rate) > 0 ? Number(c.rate) : 80; val = def; unit = "%"; }
+    else if(mode === "rank"){ def = Number(c.n) > 0 ? Number(c.n) : (cfg.rankN || cfg.topN); val = def; unit = "名"; }
+    else if(mode === "gap"){ def = Number(c.n) > 0 ? Number(c.n) : (cfg.gapMin || 10); val = def; unit = "名"; }
+    else { val = 0; unit = ""; }
+    return '<div class="gt-custom-item"><b>' + gtEsc(subject) + '</b><select class="select" onchange="gtWeakSetCustom(\'' + encodeURIComponent(subject) + '\', this.value)"><option value="global"' + (mode === "global" ? " selected" : "") + '>跟随全局</option><option value="gap"' + (mode === "gap" ? " selected" : "") + '>落后总分落差≥</option><option value="rank"' + (mode === "rank" ? " selected" : "") + '>单科名次在前</option><option value="rate"' + (mode === "rate" ? " selected" : "") + '>得分率低于</option></select>' + (mode === "global" ? '<span style="font-size:9.5px;color:var(--muted)">全局</span>' : '<input class="input" type="number" min="1" max="' + (mode === "rate" ? 100 : 500) + '" value="' + gtNum(val, 0) + '" onchange="gtWeakSetCustomNum(\'' + encodeURIComponent(subject) + '\',\'' + mode + '\',this.value)" style="width:62px"><span style="font-size:9.5px;color:var(--muted)">' + unit + '</span>') + '</div>';
+  }).join("");
+  var rows = res.rows.map(function(r){
+    return '<tr><td><div class="gt-name-cell">' + studentAvatarHtml(r.student, { cls: "mini-avatar" + (r.student.gender === "女" ? " girl" : "") }) + '<b>' + gtEsc(r.student.name) + '</b></div></td><td>' + gtEsc(r.subject) + '</td><td><b>' + gtNum(r.value, 1) + '</b><small style="color:var(--muted)"> / ' + gtNum(r.full, 0) + '</small></td><td>' + (r.rank == null ? "—" : r.rankLabel + "第 " + r.rank + " 名") + '</td><td>' + (r.totalRank == null ? "—" : r.totalLabel + "第 " + r.totalRank + " 名") + '</td><td>' + (r.gap == null ? "—" : (r.gap > 0 ? "+" : "") + r.gap) + '</td><td style="white-space:normal;min-width:200px">' + gtEsc(r.reason) + '</td></tr>';
+  }).join("");
+  return '<div class="card" style="margin-bottom:14px"><div class="card-title"><h3>优生未聚焦科目（优生短板清单）</h3><small>' + gtEsc(gtWeakParamsSubtitle(res, exam, analysis)) + '</small></div>' +
+    '<div class="filterbar"><label style="font-size:11px;color:var(--muted)">优生范围：总分前 <input class="input" type="number" min="1" max="' + N + '" value="' + cfg.topN + '" style="width:68px" onchange="gtWeakSet(\'topN\', Math.max(1, Math.min(' + N + ', Math.round(Number(this.value)||1))))"> 名（含并列）</label>' +
+    '<label style="font-size:11px;color:var(--muted)">未聚焦判定：单科名次落后总分 ≥ <input class="input" type="number" min="0" max="500" value="' + cfg.gapMin + '" style="width:62px" onchange="gtWeakSet(\'gapMin\', Math.max(0, Math.min(500, Math.round(Number(this.value)||0))))"> 名</label>' +
+    '<label style="font-size:11px;color:var(--muted)">或 单科名次在前 <input class="input" type="number" min="0" max="' + N + '" value="' + cfg.rankN + '" style="width:62px" onchange="gtWeakSet(\'rankN\', Math.max(0, Math.min(' + N + ', Math.round(Number(this.value)||0))))"> 名之外（0=不启用）</label>' +
+    '<label style="font-size:11px;color:var(--muted)">或 得分率低于 <input class="input" type="number" min="0" max="100" value="' + cfg.rateMin + '" style="width:56px" onchange="gtWeakSet(\'rateMin\', Math.max(0, Math.min(100, Number(this.value)||0)))"> %（0=不启用）</label>' +
+    '<label style="font-size:11px;color:var(--muted)">每人最多 <input class="input" type="number" min="0" max="' + N + '" value="' + cfg.maxPer + '" style="width:54px" onchange="gtWeakSet(\'maxPer\', Math.max(0, Math.min(' + N + ', Math.round(Number(this.value)||0))))"> 科（0=不限）</label>' +
+    '<select class="select" onchange="gtWeakSet(\'sortBy\', this.value)"><option value="subject"' + (cfg.sortBy === "subject" ? " selected" : "") + '>排序：按学科分组</option><option value="rank"' + (cfg.sortBy === "rank" ? " selected" : "") + '>排序：按优生名次</option></select>' +
+    '<span style="flex:1"></span><button class="btn" onclick="gtOpenPrint(\'优生未聚焦科目清单\', gtWeakPrintHtml(currentExam(), analyzeExam(currentExam())))">打印清单</button><button class="btn" onclick="gtExportWeakCsv()">导出 CSV</button></div>' +
+    '<div class="section-label">分科判定（默认全部跟随全局；可单独指定某科按落差 / 名次 / 得分率判定）</div><div class="gt-custom-grid">' + customRows + '</div>' +
+    '<div class="filterbar" style="margin:12px 0 8px"><span style="font-size:11px;color:var(--muted)">优生 <b>' + res.topCount + '</b> 人 · 未聚焦记录 <b>' + res.rows.length + '</b> 条 · 涉及 <b>' + res.involved + '</b> 人</span><span style="flex:1"></span>' + subjectChips + '</div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>学科</th><th>分数 / 满分</th><th>单科名次</th><th>总分名次</th><th>落差(名)</th><th>判定依据</th></tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="gt-empty-cell">当前口径下没有未聚焦科目</td></tr>') + '</tbody></table></div>' +
+    '<p style="font-size:10px;color:var(--muted);line-height:1.8;margin:8px 0 0">优生范围按总分排名（同分并列）；单科名次与总分名次均优先采用<b>年级排名</b>，无年级排名时回退班内名次，且只在同一口径下计算落差（单科名次 − 总分名次）。建议先按学科分组发给科任老师，优先关注落差大、得分率低的科目。</p></div>';
+}
+/* ---------- 学生个人成绩分析报告 ---------- */
+function gtSubjectClassRank(exam, student, subject){
+  try{ var v = subjectRankInExam(exam, student, subject); return (v !== null && v !== undefined && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null; }catch(e){ return null; }
+}
+function gtStudentHistory(exam, student){
+  var all = orderedExams();
+  if(exam && exam.id){
+    var cut = all.findIndex(function(e){ return e.id === exam.id; });
+    if(cut >= 0) all = all.slice(0, cut + 1);
+  }
+  return all.filter(function(e){
+    try{ return examParticipants(e).some(function(p){ return p.id === student.id; }); }catch(err){ return false; }
+  }).map(function(e){
+    var g = null;
+    try{ g = gradeRankNumber(gradeRankInExam(e, student)); }catch(err){}
+    return { exam: e, total: studentExamTotal(e, student), classRank: gtClassRank(e, student), gradeRank: g };
+  });
+}
+function gtTrendValueFor(exam, student, subject, basis){
+  if(subject){
+    if(basis === "grade"){
+      try{ return gradeRankNumber(gradeSubjectRankInExam(exam, student, subject)); }catch(e){ return null; }
+    }
+    return gtSubjectClassRank(exam, student, subject);
+  }
+  if(basis === "grade"){
+    try{ return gradeRankNumber(gradeRankInExam(exam, student)); }catch(e){ return null; }
+  }
+  return gtClassRank(exam, student);
+}
+function gtStudentReport(exam, analysis, student){
+  var N = analysis.students.length || 1;
+  var prev = analysis.previous;
+  var total = studentExamTotal(exam, student);
+  var fullTotal = gtFullTotal(exam);
+  var totalRate = gtRate(total, fullTotal);
+  var classRank = gtClassRank(exam, student);
+  var totalRank = gtTotalRank(exam, student);
+  var totalCh = gtTotalChange(exam, prev, student);
+  var change = analysis.changes.find(function(c){ return c.student.id === student.id; });
+  var layer = gtLayerOf(exam, student, classRank, N);
+  var layerName = ({ A: "尖子层", B: "中上层", C: "中下层", D: "基础层" })[String(layer).charAt(0).toUpperCase()] || "当前层次";
+  var beatPct = (classRank && N > 1) ? Math.max(0, Math.min(100, Math.round((N - classRank) / (N - 1) * 100))) : null;
+  var rows = analysis.subjects.map(function(subject){
+    var raw = examSubjectValue(exam, student, subject);
+    var hasVal = raw !== null && raw !== undefined && Number.isFinite(Number(raw));
+    var value = hasVal ? Number(raw) : null;
+    var full = Number(examSubjectFullMark(exam, subject)) || 100;
+    var rate = hasVal ? Number((value / full * 100).toFixed(1)) : null;
+    var rank = gtSubjectRank(exam, student, subject);
+    var ch = gtSubjectChange(exam, prev, student, subject);
+    var stat = analysis.subjectStats.find(function(s){ return s.subject === subject; });
+    var avg = stat ? stat.avg : null;
+    var classRankSub = gtSubjectClassRank(exam, student, subject);
+    var weak = hasVal ? gtWeakMark(exam, student, subject, totalRank.rank, totalRank.basis) : { weak: false, reasons: [] };
+    var pv = prev ? examSubjectValue(prev, student, subject) : null;
+    var scoreDelta = (hasVal && pv !== null && pv !== undefined && Number.isFinite(Number(pv))) ? Number((value - Number(pv)).toFixed(1)) : null;
+    return {
+      subject: subject, value: value, full: full, rate: rate,
+      rank: rank, classRank: classRankSub, change: ch,
+      avg: avg, vsAvg: (hasVal && avg !== null) ? Number((value - avg).toFixed(1)) : null,
+      weak: !!weak.weak, weakReasons: weak.reasons || [], scoreDelta: scoreDelta
+    };
+  });
+  var strengths = rows.filter(function(r){
+    return r.value !== null && r.classRank !== null && r.classRank <= Math.max(3, Math.ceil(N * 0.3)) && (r.vsAvg === null || r.vsAvg >= 0);
+  }).sort(function(a, b){ return a.classRank - b.classRank || b.rate - a.rate; });
+  if(!strengths.length){
+    strengths = rows.filter(function(r){ return r.value !== null; }).sort(function(a, b){ return (b.rate || 0) - (a.rate || 0); }).slice(0, 2);
+  }
+  var weakRows = rows.filter(function(r){ return r.weak; }).sort(function(a, b){ return (a.rate || 0) - (b.rate || 0); });
+  var validRows = rows.filter(function(r){ return r.value !== null; });
+  var byFair = validRows.slice().sort(function(a, b){ return (a.rate || 0) - (b.rate || 0); });
+  var byClassRank = validRows.slice().sort(function(a, b){ return (a.classRank || 9999) - (b.classRank || 9999) || (b.rate || 0) - (a.rate || 0); });
+  var weakest = byFair[0] || null;
+  var strongest = byClassRank[0] || null;
+  var byClassRankDesc = validRows.slice().sort(function(a, b){ return (b.classRank || 0) - (a.classRank || 0); });
+  var weakestByRank = byClassRankDesc[0] || weakest;
+  var strengthNames = strengths.slice(0, 3).map(function(r){
+    return r.subject + "（班内第 " + r.classRank + " 名" + (r.classRank <= Math.max(5, Math.ceil(N * 0.25)) ? "，班内前 " + Math.max(5, Math.ceil(N * 0.25)) : "") + "）";
+  });
+  /* 偏科指数：各科班内名次相对位置的离散度（越小越均衡） */
+  var posList = rows.filter(function(r){ return r.classRank !== null && N > 1; }).map(function(r){ return (r.classRank - 1) / (N - 1); });
+  var biasIndex = 0;
+  if(posList.length > 1){
+    var mean = posList.reduce(function(a, b){ return a + b; }, 0) / posList.length;
+    var vari = posList.reduce(function(a, b){ return a + (b - mean) * (b - mean); }, 0) / posList.length;
+    biasIndex = Number((Math.sqrt(vari) * 100).toFixed(1));
+  }
+  var bestRankRow = byClassRank[0], worstRankRow = byClassRankDesc[0];
+  var rankGap = (bestRankRow && worstRankRow) ? (worstRankRow.classRank - bestRankRow.classRank) : null;
+  var biasText = biasIndex < 8 ? "各科名次接近，整体较均衡，注意同步提升。" : (biasIndex < 15 ? "存在一定偏科，建议在保持优势科的同时补齐弱科基础。" : "偏科较明显，需要优先处理最弱科目，避免单科拖累总分。");
+  /* 历次趋势（旧→新），年级排名优先，整条线统一口径 */
+  var history = gtStudentHistory(exam, student);
+  var recentAll = history.slice(-6);
+  var totalBasis = recentAll.length && recentAll.every(function(h){ return h.gradeRank !== null; }) ? "grade" : "class";
+  var totalTrend = recentAll.map(function(h){
+    return { label: h.exam.name, value: totalBasis === "grade" ? h.gradeRank : h.classRank, examId: h.exam.id };
+  });
+  var subjectTrends = {};
+  analysis.subjects.forEach(function(subject){
+    var subjBasis = recentAll.length && recentAll.every(function(h){
+      try{ return gradeRankNumber(gradeSubjectRankInExam(h.exam, student, subject)) !== null; }catch(e){ return false; }
+    }) ? "grade" : "class";
+    subjectTrends[subject] = recentAll.map(function(h){
+      var has = false;
+      try{ has = examParticipants(h.exam).some(function(p){ return p.id === student.id; }); }catch(e){}
+      var val = null;
+      if(has){
+        var sc = examSubjectValue(h.exam, student, subject);
+        if(sc !== null && sc !== undefined && Number.isFinite(Number(sc))) val = gtTrendValueFor(h.exam, student, subject, subjBasis);
+      }
+      return { label: h.exam.name, value: val };
+    });
+  });
+  var totalLines = gtTotalLines(exam);
+  var lineGapBase = Number((total - totalLines.base).toFixed(1));
+  var lineGapTop = Number((totalLines.top - total).toFixed(1));
+  /* 补弱还是保强 */
+  var hasRealWeak = weakRows.length > 0;
+  var weakSub = weakRows[0] || weakestByRank;
+  var historyRecent = history.slice(-3);
+  function rankSeq(list){ return list.map(function(x){ return x.value === null || x.value === undefined ? "—" : x.value; }).join(" → "); }
+  function subjSeq(subject){
+    var subjBasis = recentAll.length && recentAll.every(function(h){
+      try{ return gradeRankNumber(gradeSubjectRankInExam(h.exam, student, subject)) !== null; }catch(e){ return false; }
+    }) ? "grade" : "class";
+    return historyRecent.map(function(h){
+      var sc = examSubjectValue(h.exam, student, subject);
+      if(sc === null || sc === undefined || !Number.isFinite(Number(sc))) return "未考";
+      var v = gtTrendValueFor(h.exam, student, subject, subjBasis);
+      return v === null ? "未考" : v;
+    }).join(" → ");
+  }
+  var conclusion = hasRealWeak
+    ? "补弱优先，强科维持：先把「" + weakSub.subject + "」的基础止损，再守住「" + (strongest ? strongest.subject : "优势科") + "」的基本盘。"
+    : "保强为主：当前没有拖后腿的科目，「" + (strongest ? strongest.subject : "优势科") + "」是最稳的得分基本盘，先保住它；弱科只做基础止损。";
+  var weakTrendTxt = weakSub ? subjSeq(weakSub.subject) : "";
+  var strongTrendTxt = strongest ? subjSeq(strongest.subject) : "";
+  var recentTotalSeq = rankSeq(historyRecent.map(function(h){
+    var basis = historyRecent.length && historyRecent.every(function(x){ return x.gradeRank !== null; }) ? "grade" : "class";
+    return { value: basis === "grade" ? h.gradeRank : h.classRank };
+  }));
+  var recentBasis = historyRecent.length && historyRecent.every(function(h){ return h.gradeRank !== null; }) ? "年级" : "班级";
+  var basisTxt = (hasRealWeak && weakSub && weakSub.weakReasons.length) ? weakSub.weakReasons.join("；") : (weakSub ? ("本次得分率 " + gtNum(weakSub.rate) + "%，班内第 " + weakSub.classRank + " 名") : "");
+  var strongBasisTxt = strongest ? ("本次 " + gtNum(strongest.value) + "/" + gtNum(strongest.full, 0) + "，满分按本次考试记录；近3次" + recentBasis + "名次 " + strongTrendTxt + "。") : "";
+  var weakPlan = weakSub ? ("弱科（止损）：" + weakSub.subject + "每天 10 分钟，只做课本例题和基础题，先保证不因概念不清 / 审题丢分；不额外加难题。") : "";
+  var strongPlan = strongest ? (strongest.subject + "（保，本次 " + gtNum(strongest.value) + "/" + gtNum(strongest.full, 0) + "，" + (strongest.rank.label || "班级") + "第 " + (strongest.rank.rank == null ? "—" : strongest.rank.rank) + " 名）：每周 2 次、每次 15 分钟，做 1 道典型中档题 + 限时基础练，重点跟紧课本当前进度，正确率保持 90% 以上；强科的任务是少丢冤枉分，不再追加晚自习大块时间。") : "";
+  var recentVals = historyRecent.map(function(h){
+    var basis = historyRecent.length && historyRecent.every(function(x){ return x.gradeRank !== null; }) ? "grade" : "class";
+    return { value: basis === "grade" ? h.gradeRank : h.classRank };
+  }).filter(function(x){ return x.value !== null; });
+  var statusTxt = "整体基本稳定，可在保持优势科的基础上，集中突破最弱科。";
+  if(recentVals.length >= 2){
+    var firstV = recentVals[0].value, lastV = recentVals[recentVals.length - 1].value;
+    if(lastV < firstV) statusTxt = "整体在往前走，方向对；别换方法，按上面的计划再坚持两周，把上升变成稳定。";
+    else if(lastV > firstV) statusTxt = "近期名次有所回落，建议先复盘最近两次考试的失分点，稳住基础题再谈拔高。";
+  }
+  var totalRankNow = totalRank.rank != null ? totalRank.rank : classRank;
+  var nextGoal = hasRealWeak && weakSub
+    ? "把 " + weakSub.subject + " 的" + (weakSub.rank.label || "班级") + "名次从第 " + (weakSub.rank.rank == null ? "—" : weakSub.rank.rank) + " 名提升到前 " + Math.max(1, Math.floor((weakSub.rank.rank || 10) * 0.7)) + " 名；总分" + totalRank.label + "名次守住前 " + Math.max(1, (totalRankNow || N) - 2) + " 名。"
+    : "守住" + totalRank.label + "第 " + (totalRankNow || "—") + " 名，把领先分差再拉开；弱科只做基础止损，不让单科塌陷。";
+  /* 与班级对比 */
+  var above = rows.filter(function(r){ return r.vsAvg !== null && r.vsAvg > 0; }).length;
+  var below = rows.filter(function(r){ return r.vsAvg !== null && r.vsAvg < 0; }).length;
+  var compareTxt = "共有 " + above + " 科高于班级均值、" + below + " 科低于班级均值" + (above > below ? "，整体略优于班级平均水平。" : above === below ? "，与班级平均水平基本持平。" : "，整体略低于班级平均水平，建议优先补齐低于均值的科目。");
+  /* 提升建议 */
+  var advices = [];
+  weakRows.slice(0, 2).forEach(function(r){
+    advices.push(r.subject + "（得分率 " + gtNum(r.rate) + "%，班内第 " + r.classRank + " 名）：先回归课本概念与例题，每天 10 分钟基础题训练，错题当天订正并标注失分原因。");
+  });
+  if(strongest && advices.length < 3) advices.push(strongest.subject + "（得分率 " + gtNum(strongest.rate) + "%）：保持限时手感，每周 2 次中档题 + 基础练，避免“会而不对”。");
+  if(gtIsSenior()) advices.push("总分 " + gtNum(total) + " 分，" + (lineGapBase >= 0 ? "已超" + totalLines.baseLabel + " " + gtNum(lineGapBase) + " 分" : "距" + totalLines.baseLabel + "还差 " + Math.abs(gtNum(lineGapBase)) + " 分") + "，" + (lineGapTop >= 0 ? "超" + totalLines.topLabel + " " + gtNum(lineGapTop) + " 分" : "距" + totalLines.topLabel + "还差 " + Math.abs(gtNum(lineGapTop)) + " 分") + "；每次考试后先对照" + totalLines.baseLabel + "与" + totalLines.topLabel + "定位目标。");
+  advices.push("考试时先易后难，留 10 分钟检查答题卡与审题关键词；考前一周按科目列出错题清单逐条过关。");
+  return {
+    exam: exam, student: student, N: N, total: total, fullTotal: fullTotal, totalRate: totalRate,
+    classRank: classRank, totalRank: totalRank, totalCh: totalCh, change: change, layer: layer, layerName: layerName, beatPct: beatPct,
+    rows: rows, strengths: strengths, weakRows: weakRows, weakest: weakest, weakestByRank: weakestByRank, strongest: strongest,
+    strongNames: strengthNames, biasIndex: biasIndex, rankGap: rankGap, bestRankRow: bestRankRow, worstRankRow: worstRankRow, biasText: biasText,
+    history: history, recentAll: recentAll, totalBasis: totalBasis, totalTrend: totalTrend, subjectTrends: subjectTrends,
+    totalLines: totalLines, lineGapBase: lineGapBase, lineGapTop: lineGapTop,
+    hasRealWeak: hasRealWeak, weakSub: weakSub, conclusion: conclusion,
+    weakTrendTxt: weakTrendTxt, strongTrendTxt: strongTrendTxt, recentTotalSeq: recentTotalSeq, recentBasis: recentBasis,
+    basisTxt: basisTxt, strongBasisTxt: strongBasisTxt, weakPlan: weakPlan, strongPlan: strongPlan, statusTxt: statusTxt, nextGoal: nextGoal,
+    compareTxt: compareTxt, above: above, below: below, advices: advices
+  };
+}
+function gtRankChangeShort(ch){
+  if(!ch || ch.now === null || ch.now === undefined) return "—";
+  if(ch.prior === null || ch.prior === undefined) return "第 " + ch.now + " 名";
+  return "第 " + ch.prior + " → " + ch.now + " 名 " + gtRankArrow(ch.delta);
+}
+function gtStudentReportSections(r, forPrint){
+  var exam = r.exam, student = r.student, lines = r.totalLines;
+  var changeLine = "";
+  if(r.totalCh && r.totalCh.delta !== null){
+    changeLine = "较上次考试" + (r.totalCh.delta > 0 ? "进步 " + r.totalCh.delta + " 名" : r.totalCh.delta < 0 ? "退步 " + Math.abs(r.totalCh.delta) + " 名" : "名次持平") + (r.change && r.change.totalDelta !== null && r.change.totalDelta !== undefined ? "（" + gtSigned(r.change.totalDelta) + " 分）" : "") + "（" + r.totalCh.label + "排名口径）。";
+  }else if(r.change && r.change.totalDelta !== null && r.change.totalDelta !== undefined){
+    changeLine = "较上次考试总分 " + gtSigned(r.change.totalDelta) + " 分（缺少上次排名，无法比较名次）。";
+  }else{
+    changeLine = "本次为首次参考或缺少上次成绩，暂不比较名次变化。";
+  }
+  var totalRankTxt = "班级第 " + (r.classRank == null ? "—" : r.classRank) + " 名（班内共 " + r.N + " 人）";
+  if(r.totalRank.basis === "grade" && r.totalRank.rank != null) totalRankTxt = "班级第 " + (r.classRank == null ? "—" : r.classRank) + " 名（年级第 " + r.totalRank.rank + " 名，班内共 " + r.N + " 人）";
+  var pos = "一、总体定位。" + r.exam.name + " 中，" + student.name + " 居" + totalRankTxt + "，总分 " + gtNum(r.total, 1) + " 分（得分率 " + gtNum(r.totalRate) + "%）" + (r.beatPct !== null && r.classRank > 1 ? "，超越班级 " + r.beatPct + "% 的同学" : "") + "，整体处于" + r.layerName + "。";
+  if(gtIsSenior()){
+    pos += "总分" + (r.lineGapBase >= 0 ? "超" + lines.baseLabel + " " + gtNum(r.lineGapBase) + " 分" : "距" + lines.baseLabel + " " + Math.abs(Number(gtNum(r.lineGapBase))) + " 分") + "，" + (r.lineGapTop >= 0 ? "超" + lines.topLabel + " " + gtNum(r.lineGapTop) + " 分" : "距" + lines.topLabel + " " + Math.abs(Number(gtNum(r.lineGapTop))) + " 分") + "。";
+  }
+  pos += changeLine;
+  var strengthLine = r.strengths.length
+    ? r.strongNames.join("、") + " 是相对优势科目，是总分的基本盘；保持限时手感，不追加大块时间。"
+    : "暂未发现明显优势科目，建议先稳住得分率最高的科目。";
+  var weakLine = r.weakRows.length
+    ? r.weakRows.slice(0, 4).map(function(x){ return x.subject + "（得分率 " + gtNum(x.rate) + "%，班内第 " + x.classRank + " 名）"; }).join("、") + " 是需要注意的薄弱学科，建议优先补齐基础。"
+    : "未发现明显短板，整体较均衡。";
+  var biasLine = "偏科指数 " + gtNum(r.biasIndex) + "%（各科班内名次相对位置的离散度，越小越均衡）；最强科 " + (r.bestRankRow ? r.bestRankRow.subject + " 第 " + r.bestRankRow.classRank + " 名" : "—") + "、最弱科 " + (r.worstRankRow ? r.worstRankRow.subject + " 第 " + r.worstRankRow.classRank + " 名" : "—") + (r.rankGap !== null ? "，相差 " + r.rankGap + " 名" : "") + "。" + r.biasText;
+  var trendBasisTxt = r.recentBasis;
+  var subjBasisForTxt = (r.weakSub && r.weakSub.rank) ? r.weakSub.rank.label : "班级";
+  var basisInSection = "总分名次近" + Math.min(3, r.history.length) + "次 " + (r.recentTotalSeq || "—") + "（" + trendBasisTxt + "排名口径，旧→新）" + (r.weakSub ? "；" + r.weakSub.subject + (r.basisTxt ? "（" + r.basisTxt + "）" : "") + (r.weakTrendTxt ? " 近3次" + subjBasisForTxt + "名次 " + r.weakTrendTxt : "") : "") + "。" + (r.strongest ? r.strongest.subject + "：" + r.strongBasisTxt : "");
+  var ableLine = "结论：" + r.conclusion + "\n依据：" + basisInSection + "\n怎么做：\n" + [r.weakPlan, r.strongPlan].filter(Boolean).join("\n");
+  var adviceBullets = r.advices.map(function(a){ return "· " + a; }).join("\n");
+  var tableHead = '<tr><th>科目</th><th>得分 / 满分</th><th>得分率</th><th>班内名次</th><th>' + (r.rows.some(function(x){ return x.rank.basis === "grade"; }) ? "年级名次" : "年级名次（未导入）") + '</th><th>名次变化</th><th>与班均差</th></tr>';
+  var tableRows = r.rows.map(function(x){
+    var weakTag = x.weak ? ' <span class="badge red" title="' + gtEsc(x.weakReasons.join("；")) + '">薄弱</span>' : "";
+    return '<tr' + (x.weak ? ' class="gt-row-weak"' : '') + '><td><b>' + gtEsc(x.subject) + '</b>' + weakTag + '</td><td>' + (x.value === null ? "—" : gtNum(x.value, 1) + ' <small style="color:var(--muted)">/ ' + gtNum(x.full, 0) + '</small>') + '</td><td>' + (x.rate === null ? "—" : gtNum(x.rate) + "%") + '</td><td>' + (x.classRank === null ? "—" : x.classRank) + '</td><td>' + (x.rank.rank === null ? "—" : x.rank.rank) + '</td><td>' + gtRankChangeShort(x.change) + (x.scoreDelta !== null ? ' <small style="color:' + (x.scoreDelta >= 0 ? "var(--pine)" : "var(--red)") + '">(' + gtSigned(x.scoreDelta) + ')</small>' : "") + '</td><td>' + (x.vsAvg === null ? "—" : gtSigned(x.vsAvg)) + '</td></tr>';
+  }).join("");
+  var charts = '<div class="gt-trend-grid"><div class="gt-trend-card gt-trend-total"><div class="gt-trend-head"><b>总分 · ' + (r.totalBasis === "grade" ? "年级名次" : "班级名次") + '</b><small>' + (r.recentBasis || "班级") + '排名口径（名次 1 在上，向上为进步）</small></div>' + gtLineChartSvg(r.totalTrend, { rank: true, title: "总分名次趋势", color: "#176b5b" }) + '</div>' +
+    r.rows.map(function(x){
+      var series = r.subjectTrends[x.subject] || [];
+      var basis = series.length && (function(){ try{ return r.recentAll.every(function(h){ return gradeRankNumber(gradeSubjectRankInExam(h.exam, student, x.subject)) !== null; }); }catch(e){ return false; } })() ? "年级名次" : "班级名次";
+      return '<div class="gt-trend-card"><div class="gt-trend-head"><b>' + gtEsc(x.subject) + ' · ' + basis + '</b><small>近 ' + series.length + ' 次考试</small></div>' + gtLineChartSvg(series, { rank: true, title: x.subject + "名次趋势", color: x.weak ? "#c94f4f" : "#176b5b" }) + '</div>';
+    }).join("") + '</div>';
+  var paras = [
+    ['一、总体定位', '<p>' + gtEsc(pos) + '</p>'],
+    ['二、学科优势', '<p>' + gtEsc(strengthLine) + '</p>'],
+    ['三、学科短板', '<p>' + gtEsc(weakLine) + '</p>'],
+    ['四、偏科结构', '<p>' + gtEsc(biasLine) + '</p>'],
+    ['五、补弱还是保强（基于历次考试）', '<p class="gt-rpt-strong">结论：' + gtEsc(r.conclusion) + '</p><p><b>依据：</b>' + gtEsc(basisInSection) + '</p><p><b>怎么做：</b></p><p>' + gtEsc(r.weakPlan) + '</p><p>' + gtEsc(r.strongPlan) + '</p><p><b>状态：</b>' + gtEsc(r.statusTxt) + '</p><p><b>下次目标：</b>' + gtEsc(r.nextGoal) + '</p>'],
+    ['六、与班级对比', '<p>' + gtEsc(r.compareTxt) + '</p>'],
+    ['七、提升建议', '<p>' + r.advices.map(function(a){ return "· " + gtEsc(a); }).join("<br>") + '</p>']
+  ];
+  var html = '<div class="gt-rpt-title">' + gtEsc(student.name) + ' · 个人成绩分析报告（自动生成）</div>' +
+    '<div class="gt-rpt-meta">' + gtEsc(gtExamLabel(exam)) + ' · ' + gtEsc(student.studentNo || "") + (forPrint ? '' : ' · 生成时间 ' + new Date().toLocaleString()) + '</div>' +
+    '<div class="table-wrap"><table class="table gt-rpt-table"><thead>' + tableHead + '</thead><tbody>' + tableRows + '</tbody></table></div>' +
+    paras.map(function(p){ return '<div class="gt-rpt-sec"><h4>' + p[0] + '</h4>' + p[1] + '</div>'; }).join("") +
+    '<div class="gt-rpt-sec"><h4>八、历次考试名次趋势</h4>' + charts + '<p class="gt-rpt-note">读图说明：排名为名次（1 在上，向上为进步）；名次优先使用年级排名，整条线统一口径（若某次考试无年级排名则该条线改用班级排名）。缺考/未录入记为「—」并断开连线。同分并列、后续跳号。</p></div>';
+  return html;
+}
+function gtStudentReportPrintHtml(exam, analysis, student){
+  var r = gtStudentReport(exam, analysis, student);
+  return '<div class="gt-print-doc">' + gtPrintHead(student.name + " 个人成绩分析报告", gtExamLabel(exam)) + gtStudentReportSections(r, true) + '</div>';
+}
+function gtOpenStudentReportPrint(studentId){
+  var exam = currentExam(), analysis = analyzeExam(exam);
+  var student = analysis && analysis.students.find(function(s){ return s.id === studentId; });
+  if(!exam || !analysis || !student) return toast("该学生没有本次成绩");
+  gtOpenPrint(student.name + " 个人成绩分析报告", gtStudentReportPrintHtml(exam, analysis, student));
+}
+function gtPersonalReportCard(exam, analysis, student){
+  var r = gtStudentReport(exam, analysis, student);
+  var inner = gtStudentReportSections(r, false);
+  return '<div class="card" style="margin-top:14px"><div class="card-title"><h3>学生个人成绩分析报告</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" onclick="gtOpenStudentReportPrint(\'' + student.id + '\')">打印 / 导出 PDF</button></div></div>' + inner + '</div>';
+}
+
+/* ---------- 两两 PK ---------- */
+function gtPkState(analysis){
+  var ranked = analysis.ranked;
+  if(!ranked.length) return null;
+  var ui = gtUi();
+  var a = ranked.some(function(s){ return s.id === ui.pkA; }) ? ui.pkA : ranked[0].id;
+  var b = ranked.some(function(s){ return s.id === ui.pkB; }) && ui.pkB !== a ? ui.pkB : (ranked[1] && ranked[1].id !== a ? ranked[1].id : ranked[0].id);
+  return { a: a, b: b };
+}
+function gtPkData(exam, analysis, aStudent, bStudent){
+  var prev = analysis.previous;
+  var rows = analysis.subjects.map(function(subject){
+    var full = Number(examSubjectFullMark(exam, subject)) || 100;
+    var av = examSubjectValue(exam, aStudent, subject), bv = examSubjectValue(exam, bStudent, subject);
+    var an = av !== null && av !== undefined && Number.isFinite(Number(av)) ? Number(av) : null;
+    var bn = bv !== null && bv !== undefined && Number.isFinite(Number(bv)) ? Number(bv) : null;
+    var stat = analysis.subjectStats.find(function(s){ return s.subject === subject; });
+    var ar = gtSubjectRank(exam, aStudent, subject), br = gtSubjectRank(exam, bStudent, subject);
+    var diff = (an !== null && bn !== null) ? Number((an - bn).toFixed(1)) : null;
+    var ach = gtSubjectChange(exam, prev, aStudent, subject), bch = gtSubjectChange(exam, prev, bStudent, subject);
+    return {
+      subject: subject, full: full, a: an, b: bn, ar: ar, br: br, diff: diff,
+      winner: diff === null ? "" : (diff > 0 ? "A" : diff < 0 ? "B" : "T"), avg: stat ? stat.avg : null,
+      aDelta: ach.delta, bDelta: bch.delta
+    };
+  });
+  var aTotal = studentExamTotal(exam, aStudent), bTotal = studentExamTotal(exam, bStudent);
+  var aRank = gtTotalRank(exam, aStudent), bRank = gtTotalRank(exam, bStudent);
+  var aClass = gtClassRank(exam, aStudent), bClass = gtClassRank(exam, bStudent);
+  var aWins = rows.filter(function(r){ return r.winner === "A"; }).length;
+  var bWins = rows.filter(function(r){ return r.winner === "B"; }).length;
+  var ties = rows.filter(function(r){ return r.winner === "T"; }).length;
+  var winner = "T";
+  if(aTotal > bTotal) winner = "A";
+  else if(bTotal > aTotal) winner = "B";
+  else if(aWins > bWins) winner = "A";
+  else if(bWins > aWins) winner = "B";
+  return { rows: rows, aTotal: aTotal, bTotal: bTotal, aRank: aRank, bRank: bRank, aClass: aClass, bClass: bClass, aWins: aWins, bWins: bWins, ties: ties, winner: winner, prev: prev };
+}
+function gtRadarSvg(labels, series, opts){
+  opts = opts || {};
+  var W = 330, H = 300, cx = 165, cy = 152, R = 96;
+  var n = Math.max(3, labels.length);
+  var ang = function(i){ return -Math.PI / 2 + i * 2 * Math.PI / n; };
+  var pt = function(i, r){ return [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r]; };
+  var html = '<svg class="gt-radar" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="能力雷达">';
+  for(var ring = 4; ring >= 1; ring--){
+    var rr = R * ring / 4;
+    var pts = [];
+    for(var i = 0; i < n; i++){ var p = pt(i, rr); pts.push(p[0].toFixed(1) + "," + p[1].toFixed(1)); }
+    html += '<polygon points="' + pts.join(" ") + '" fill="' + (ring === 4 ? "#faf8f2" : "none") + '" stroke="#dedad0" stroke-width="1"/>';
+  }
+  for(var a = 0; a < n; a++){
+    var e = pt(a, R);
+    html += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0].toFixed(1) + '" y2="' + e[1].toFixed(1) + '" stroke="#e6e2d8" stroke-width="1"/>';
+    var lp = pt(a, R + 16);
+    var cosv = Math.cos(ang(a));
+    var anchor = cosv > 0.35 ? "start" : (cosv < -0.35 ? "end" : "middle");
+    html += '<text x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 3).toFixed(1) + '" text-anchor="' + anchor + '" font-size="10" fill="#5d6b6d">' + gtEsc(labels[a]) + '</text>';
+  }
+  series.forEach(function(s){
+    var pts = [];
+    for(var i = 0; i < n; i++){
+      var v = Math.max(0, Math.min(1, Number(s.values[i]) || 0));
+      var p = pt(i, R * v);
+      pts.push(p[0].toFixed(1) + "," + p[1].toFixed(1));
+    }
+    html += '<polygon points="' + pts.join(" ") + '" fill="' + s.color + '" fill-opacity="0.14" stroke="' + s.color + '" stroke-width="2"/>';
+    for(var j = 0; j < n; j++){
+      var vv = Math.max(0, Math.min(1, Number(series[0] && s.values[j]) || 0));
+      var rj = R * vv, pj = pt(j, rj);
+      if(s.values[j] !== null && s.values[j] !== undefined && Number.isFinite(Number(s.values[j]))){
+        html += '<circle cx="' + pj[0].toFixed(1) + '" cy="' + pj[1].toFixed(1) + '" r="3" fill="' + s.color + '"/>';
+      }
+    }
+  });
+  html += '</svg>';
+  return html;
+}
+function gtPkTabHtml(exam, analysis){
+  var st = gtPkState(analysis);
+  if(!st) return '<div class="card empty">暂无学生成绩</div>';
+  var a = analysis.students.find(function(s){ return s.id === st.a; });
+  var b = analysis.students.find(function(s){ return s.id === st.b; });
+  var d = gtPkData(exam, analysis, a, b);
+  var legend = [{ name: a.name, color: "#176b5b" }, { name: b.name, color: "#c98a2e" }, { name: "班级均分", color: "#9aa7a6" }];
+  var radarSeries = [
+    { name: a.name, color: "#176b5b", values: d.rows.map(function(r){ return r.a === null ? 0 : r.a / r.full; }) },
+    { name: b.name, color: "#c98a2e", values: d.rows.map(function(r){ return r.b === null ? 0 : r.b / r.full; }) }
+  ];
+  var bars = gtGroupBarsHtml(analysis.subjects, [
+    { name: a.name, color: "#176b5b", values: d.rows.map(function(r){ return r.a; }) },
+    { name: b.name, color: "#c98a2e", values: d.rows.map(function(r){ return r.b; }) },
+    { name: "班级均分", color: "#9aa7a6", values: d.rows.map(function(r){ return r.avg; }) }
+  ], {});
+  var winnerTxt;
+  if(d.winner === "A") winnerTxt = "🏆 " + gtEsc(a.name) + " 获胜 · " + a.name + " " + d.aWins + " 胜 · 平 " + d.ties + " · " + b.name + " " + d.bWins + " 胜";
+  else if(d.winner === "B") winnerTxt = "🏆 " + gtEsc(b.name) + " 获胜 · " + b.name + " " + d.bWins + " 胜 · 平 " + d.ties + " · " + a.name + " " + d.aWins + " 胜";
+  else winnerTxt = "🤝 双方平局 · " + a.name + " " + d.aWins + " 胜 · 平 " + d.ties + " · " + b.name + " " + d.bWins + " 胜";
+  var rows = d.rows.map(function(r){
+    var resCls = r.winner === "A" ? "gt-pos" : r.winner === "B" ? "gt-neg" : "gt-flat";
+    var resTxt = r.winner === "A" ? "A 胜" : r.winner === "B" ? "B 胜" : "平";
+    var aCell = r.a === null ? "—" : gtNum(r.a, 1) + ' <small style="color:var(--muted)">(' + gtNum(r.a / r.full * 100) + '%)</small>';
+    var bCell = r.b === null ? "—" : gtNum(r.b, 1) + ' <small style="color:var(--muted)">(' + gtNum(r.b / r.full * 100) + '%)</small>';
+    return '<tr><td><b>' + gtEsc(r.subject) + '</b></td><td>' + gtNum(r.full, 0) + '</td><td class="' + (r.winner === "A" ? "gt-cell-win" : "") + '">' + aCell + '</td><td>' + (r.ar.rank == null ? "—" : r.ar.label + "第 " + r.ar.rank + " 名") + '</td><td class="' + (r.winner === "B" ? "gt-cell-win" : "") + '">' + bCell + '</td><td>' + (r.br.rank == null ? "—" : r.br.label + "第 " + r.br.rank + " 名") + '</td><td><b class="' + resCls + '">' + (r.diff === null ? "—" : gtSigned(r.diff)) + '</b></td><td class="' + resCls + '">' + resTxt + '</td><td>' + (r.avg === null ? "—" : gtNum(r.avg, 1)) + '</td></tr>';
+  }).join("");
+  var pickA = studentSearchBox("gtPkA", { selectedId: st.a, onPick: function(v){ gtUiSet("pkA", v, true); } });
+  var pickB = studentSearchBox("gtPkB", { selectedId: st.b, onPick: function(v){ gtUiSet("pkB", v, true); } });
+  return '<div class="card" style="margin-bottom:14px"><div class="filterbar"><span class="gt-pk-pick">' + pickA + '</span><span style="font-weight:700;color:var(--muted)">VS</span><span class="gt-pk-pick">' + pickB + '</span><button class="btn" onclick="gtPkSwap()">⇄ 交换</button><button class="btn" onclick="gtPkRandom()">🎲 随机对手</button><span style="flex:1"></span><button class="btn" onclick="gtOpenPkPrint()">打印 PK 结果</button></div>' +
+    '<div class="gt-pk-head"><div class="gt-pk-card ' + (d.winner === "A" ? "win" : "") + '"><b>' + gtEsc(a.name) + '</b><small>' + (d.aRank.rank == null ? "—" : d.aRank.label + "第 " + d.aRank.rank + " 名") + ' · 总分 ' + gtNum(d.aTotal, 1) + '（' + gtNum(d.aTotal / Math.max(1, gtFullTotal(exam)) * 100) + '%）</small><small>班排 ' + (d.aClass == null ? "—" : d.aClass) + ' · 科目胜 ' + d.aWins + ' 场</small></div><div class="gt-pk-vs">VS</div><div class="gt-pk-card ' + (d.winner === "B" ? "win" : "") + '"><b>' + gtEsc(b.name) + '</b><small>' + (d.bRank.rank == null ? "—" : d.bRank.label + "第 " + d.bRank.rank + " 名") + ' · 总分 ' + gtNum(d.bTotal, 1) + '（' + gtNum(d.bTotal / Math.max(1, gtFullTotal(exam)) * 100) + '%）</small><small>班排 ' + (d.bClass == null ? "—" : d.bClass) + ' · 科目胜 ' + d.bWins + ' 场</small></div></div>' +
+    '<div class="gt-pk-result">' + winnerTxt + '</div>' +
+    '<div class="gt-pk-charts"><div class="gt-pk-panel"><div class="section-label">能力雷达（各科得分率）</div>' + gtRadarSvg(analysis.subjects, radarSeries) + '<div class="gt-legend"><span><i style="background:#176b5b"></i>' + gtEsc(a.name) + '</span><span><i style="background:#c98a2e"></i>' + gtEsc(b.name) + '</span></div></div>' +
+    '<div class="gt-pk-panel"><div class="section-label">逐科得分对比</div>' + bars + '</div></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>科目</th><th>满分</th><th>' + gtEsc(a.name) + ' 分数（得分率）</th><th>' + gtEsc(a.name) + ' 排名</th><th>' + gtEsc(b.name) + ' 分数（得分率）</th><th>' + gtEsc(b.name) + ' 排名</th><th>差值(A−B)</th><th>本局结果(A视角)</th><th>班级均分</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p style="font-size:10px;color:var(--muted);line-height:1.8;margin:8px 0 0">胜负判定：先比较总分，总分相同比较单科胜场数；单科名次优先使用年级排名（无年级排名时回退班内排名）；表格「本局结果」按单科分数高低判定。</p></div>';
+}
+function gtPkSwap(){
+  var exam = currentExam(), analysis = analyzeExam(exam), st = gtPkState(analysis);
+  if(!st) return;
+  var ui = gtUi();
+  ui.pkA = st.b; ui.pkB = st.a;
+  try{ localStorage.setItem(GT_UI_KEY, JSON.stringify(ui)); }catch(e){}
+  renderPage();
+}
+function gtPkRandom(){
+  var exam = currentExam(), analysis = analyzeExam(exam), st = gtPkState(analysis);
+  var list = analysis.ranked.filter(function(s){ return s.id !== st.a; });
+  if(!list.length) return toast("没有其他学生可选");
+  var pick = list[Math.floor(Math.random() * list.length)];
+  gtUiSet("pkB", pick.id, true);
+}
+function gtPkPrintHtml(exam, analysis){
+  var st = gtPkState(analysis);
+  var a = analysis.students.find(function(s){ return s.id === st.a; });
+  var b = analysis.students.find(function(s){ return s.id === st.b; });
+  var d = gtPkData(exam, analysis, a, b);
+  var rows = d.rows.filter(function(r){ return r.subject; }).map(function(r){
+    return '<tr><td>' + gtEsc(r.subject) + '</td><td>' + gtNum(r.full, 0) + '</td><td>' + (r.a === null ? "—" : gtNum(r.a, 1) + "（" + gtNum(r.a / r.full * 100) + "%）") + '</td><td>' + (r.ar.rank == null ? "—" : r.ar.label + "第 " + r.ar.rank + " 名") + '</td><td>' + (r.b === null ? "—" : gtNum(r.b, 1) + "（" + gtNum(r.b / r.full * 100) + "%）") + '</td><td>' + (r.br.rank == null ? "—" : r.br.label + "第 " + r.br.rank + " 名") + '</td><td>' + (r.diff === null ? "—" : gtSigned(r.diff)) + '</td><td>' + (r.winner === "A" ? "A 胜" : r.winner === "B" ? "B 胜" : "平") + '</td></tr>';
+  });
+  var radar = gtRadarSvg(analysis.subjects, [
+    { name: a.name, color: "#176b5b", values: d.rows.map(function(r){ return r.a === null ? 0 : r.a / r.full; }) },
+    { name: b.name, color: "#c98a2e", values: d.rows.map(function(r){ return r.b === null ? 0 : r.b / r.full; }) }
+  ]);
+  var verdict = d.winner === "A" ? a.name + " 获胜" : d.winner === "B" ? b.name + " 获胜" : "双方平局";
+  return '<div class="gt-print-doc">' + gtPrintHead(a.name + " VS " + b.name + " · 成绩 PK", gtExamLabel(exam) + " · " + verdict + "（总分 " + gtNum(d.aTotal, 1) + " : " + gtNum(d.bTotal, 1) + "）") +
+    '<div class="gt-pd-grid2"><div>' + radar + '<div class="gt-pd-note" style="text-align:center">能力雷达（各科得分率）</div></div><div><div class="gt-pd-note">' + gtEsc(a.name) + '：' + (d.aRank.rank == null ? "—" : d.aRank.label + "第 " + d.aRank.rank + " 名") + '，班排 ' + (d.aClass == null ? "—" : d.aClass) + '；科目胜 ' + d.aWins + ' 场</div><div class="gt-pd-note">' + gtEsc(b.name) + '：' + (d.bRank.rank == null ? "—" : d.bRank.label + "第 " + d.bRank.rank + " 名") + '，班排 ' + (d.bClass == null ? "—" : d.bClass) + '；科目胜 ' + d.bWins + ' 场；平 ' + d.ties + ' 场</div></div></div>' +
+    gtPrintTable(["科目", "满分", a.name + " 分数", a.name + " 排名", b.name + " 分数", b.name + " 排名", "差值(A−B)", "结果"], rows) + '</div>';
+}
+function gtOpenPkPrint(){
+  var exam = currentExam(), analysis = analyzeExam(exam);
+  if(!analysis || !analysis.students.length) return toast("当前考试还没有可对比的成绩");
+  gtOpenPrint("两两 PK 结果", gtPkPrintHtml(exam, analysis));
+}
+
+/* ---------- 成绩条（成绩单小纸条） ---------- */
+function gtSlipWithTrend(){ return gtUi().slipTrend === true; }
+function gtSetSlipTrend(on){ gtUiSet("slipTrend", !!on, true); }
+function gtSlipState(analysis, preferredId){
+  var ui = gtUi();
+  var id = preferredId || ui.slipStudent;
+  var student = analysis.students.find(function(s){ return s.id === id; }) || analysis.ranked[0];
+  return student;
+}
+function gtSlipData(exam, analysis, student){
+  var prev = analysis.previous;
+  var N = analysis.students.length;
+  var total = studentExamTotal(exam, student);
+  var fullTotal = gtFullTotal(exam);
+  var totalRank = gtTotalRank(exam, student);
+  var totalCh = gtTotalChange(exam, prev, student);
+  var classRank = gtClassRank(exam, student);
+  var totalDelta = null;
+  if(prev){
+    try{ var pt = studentExamTotal(prev, student); if(pt !== null && pt !== undefined) totalDelta = Number((total - pt).toFixed(1)); }catch(e){}
+  }
+  var rows = analysis.subjects.map(function(subject){
+    var raw = examSubjectValue(exam, student, subject);
+    var val = raw !== null && raw !== undefined && Number.isFinite(Number(raw)) ? Number(raw) : null;
+    var full = Number(examSubjectFullMark(exam, subject)) || 100;
+    var ch = gtSubjectChange(exam, prev, student, subject);
+    var weak = val !== null ? gtWeakMark(exam, student, subject, totalRank.rank, totalRank.basis) : { weak: false, reasons: [] };
+    return { subject: subject, value: val, full: full, rate: val === null ? null : Number((val / full * 100).toFixed(1)), change: ch, weak: !!weak.weak, rank: gtSubjectRank(exam, student, subject), classRank: gtSubjectClassRank(exam, student, subject) };
+  });
+  var remarkParts = [];
+  remarkParts.push("总分 " + gtNum(total, 1) + " 分，" + (classRank ? "班级第 " + classRank + " 名" : "班级排名—") + (totalRank.basis === "grade" && totalRank.rank != null ? "（年级第 " + totalRank.rank + " 名）" : "") + "。");
+  if(totalCh && totalCh.prior !== null && totalCh.prior !== undefined){
+    remarkParts.push("较上次「" + prev.name + "」" + (totalCh.delta > 0 ? "进步 " + totalCh.delta + " 名" : totalCh.delta < 0 ? "退步 " + Math.abs(totalCh.delta) + " 名" : "名次持平") + "（" + totalCh.label + "排名口径" + (totalDelta !== null ? "，总分 " + gtSigned(totalDelta) + " 分" : "") + "）。");
+  }
+  var weakList = rows.filter(function(r){ return r.weak; });
+  if(weakList.length){
+    remarkParts.push("需重点提醒的薄弱科：" + weakList.slice(0, 4).map(function(r){
+      return r.subject + " " + gtNum(r.value, 1) + "/" + gtNum(r.full, 0) + "（" + (r.rank.rank == null ? "—" : r.rank.label + "第 " + r.rank.rank + " 名") + "）";
+    }).join("、") + "。");
+  }else{
+    remarkParts.push("未发现明显薄弱科，整体较均衡。");
+  }
+  var withDelta = rows.filter(function(r){ return r.change && r.change.delta !== null && r.change.delta !== undefined; });
+  if(withDelta.length){
+    var best = withDelta.slice().sort(function(a, b){ return b.change.delta - a.change.delta; })[0];
+    var worst = withDelta.slice().sort(function(a, b){ return a.change.delta - b.change.delta; })[0];
+    if(best && best.change.delta > 0) remarkParts.push(best.subject + " 由第 " + best.change.prior + " 名" + (best.change.now != null ? "升至第 " + best.change.now + " 名" : "") + "（+" + best.change.delta + "），是本次进步最明显的科目。");
+    if(worst && worst.change.delta < 0) remarkParts.push(worst.subject + " 由第 " + worst.change.prior + " 名" + (worst.change.now != null ? "降至第 " + worst.change.now + " 名" : "") + "（" + worst.change.delta + "），需优先复盘。");
+  }
+  var history = gtStudentHistory(exam, student);
+  var recent = history.slice(-6);
+  var totalBasis = recent.length && recent.every(function(h){ return h.gradeRank !== null; }) ? "grade" : "class";
+  var totalTrend = recent.map(function(h){ return { label: h.exam.name, value: totalBasis === "grade" ? h.gradeRank : h.classRank }; });
+  return { student: student, exam: exam, prev: prev, total: total, fullTotal: fullTotal, totalRank: totalRank, totalCh: totalCh, classRank: classRank, rows: rows, remark: remarkParts.join(" "), totalTrend: totalTrend, totalBasis: totalBasis, N: N };
+}
+function gtSlipHtml(exam, analysis, student, opts){
+  opts = opts || {};
+  var d = gtSlipData(exam, analysis, student);
+  var dateTxt = exam.date || "";
+  var headCells = analysis.subjects.map(function(sub){ return '<th>' + gtEsc(sub) + '</th>'; }).join("") + '<th>总分</th>';
+  var scoreCells = d.rows.map(function(r){
+    return '<td' + (r.weak ? ' class="gt-slip-weak"' : "") + '>' + (r.value === null ? "—" : gtNum(r.value, 1) + '<small>/' + gtNum(r.full, 0) + '</small>') + (r.weak ? '<span class="gt-slip-flag">薄弱</span>' : "") + '</td>';
+  }).join("") + '<td><b>' + gtNum(d.total, 1) + '</b></td>';
+  var rankCells = d.rows.map(function(r){
+    var ch = r.change; var now = ch && ch.now != null ? ch.now : (r.rank.rank != null ? r.rank.rank : "—");
+    var arrow = ch && ch.delta !== null && ch.delta !== undefined ? gtRankArrow(ch.delta) : "";
+    return '<td>' + now + (arrow ? ' <span style="font-size:10px">' + arrow + '</span>' : "") + '</td>';
+  }).join("") + '<td>' + (d.totalRank.rank == null ? "—" : d.totalRank.rank) + (d.totalCh && d.totalCh.delta !== null ? ' <span style="font-size:10px">' + gtRankArrow(d.totalCh.delta) + '</span>' : "") + '</td>';
+  var priorCells = d.rows.map(function(r){
+    var ch = r.change; return '<td>' + (ch && ch.prior != null ? ch.prior : "—") + '</td>';
+  }).join("") + '<td>' + (d.totalCh && d.totalCh.prior != null ? d.totalCh.prior : "—") + '</td>';
+  var trendHtml = "";
+  if(opts.trend){
+    trendHtml = '<div class="gt-slip-trends"><div class="gt-trend-grid">' + d.rows.map(function(r){
+      var hist = gtStudentHistory(exam, student).slice(-6);
+      var subjSeries = hist.map(function(h){
+        var sc = examSubjectValue(h.exam, student, r.subject);
+        if(sc === null || sc === undefined || !Number.isFinite(Number(sc))) return { label: h.exam.name, value: null };
+        var basis = hist.length && hist.every(function(x){ try{ return gradeRankNumber(gradeSubjectRankInExam(x.exam, student, r.subject)) !== null; }catch(e){ return false; } }) ? "grade" : "class";
+        return { label: h.exam.name, value: gtTrendValueFor(h.exam, student, r.subject, basis) };
+      });
+      return '<div class="gt-trend-card"><div class="gt-trend-head"><b>' + gtEsc(r.subject) + '</b><small>' + (r.weak ? "薄弱" : "") + '</small></div>' + gtLineChartSvg(subjSeries, { rank: true, title: r.subject + "趋势", color: r.weak ? "#c94f4f" : "#176b5b" }) + '</div>';
+    }).join("") + '</div></div>';
+  }
+  var weakHint = d.totalRank.basis === "grade" ? "级排" : "班排";
+  return '<div class="gt-slip">' +
+    '<div class="gt-slip-title">' + gtEsc(exam.name) + ' 成绩条</div>' +
+    '<div class="gt-slip-meta"><span><b>姓名：</b>' + gtEsc(student.name) + '</span><span><b>学号：</b>' + gtEsc(student.studentNo || "—") + '</span><span><b>班级：</b>' + gtEsc(gtSchoolLabel()) + '</span><span><b>考试：</b>' + gtEsc(exam.name) + (dateTxt ? ' · ' + gtEsc(dateTxt) : '') + '</span><span><b>' + weakHint + '：</b>第 ' + (d.totalRank.rank == null ? "—" : d.totalRank.rank) + ' 名' + (d.classRank ? '（班排第 ' + d.classRank + ' 名）' : '') + '</span><span><b>总分：</b>' + gtNum(d.total, 1) + '</span><span><b>对比：</b>' + (d.prev ? gtEsc(d.prev.name) : '首次考试') + '</span></div>' +
+    '<div class="gt-slip-scroll"><table class="gt-slip-table"><thead><tr><th>项目 / 科目</th>' + headCells + '</tr></thead><tbody>' +
+    '<tr><th>得分 / 满分</th>' + scoreCells + '</tr>' +
+    '<tr><th>本次名次</th>' + rankCells + '</tr>' +
+    '<tr><th>上次名次</th>' + priorCells + '</tr>' +
+    '</tbody></table></div>' +
+    '<div class="gt-slip-remark"><b>本次小结：</b>' + gtEsc(d.remark) + '</div>' + trendHtml +
+    '<div class="gt-slip-foot"><span>名次口径：' + (d.totalRank.basis === "grade" ? "年级排名（优先）" : "班级排名（未导入年级排名时回退）") + '；↑ 为名次进步，↓ 为退步；红框为薄弱学科</span><span>家长签字：____________</span></div></div>';
+}
+function gtSlipsTabHtml(exam, analysis){
+  var withTrend = gtSlipWithTrend();
+  var student = gtSlipState(analysis);
+  var pick = studentSearchBox("gtSlipStudent", { selectedId: student.id, onPick: function(v){ gtUiSet("slipStudent", v, true); } });
+  return '<div class="card" style="margin-bottom:14px"><div class="filterbar"><label style="font-size:11px;color:var(--muted)">选择学生：</label>' + pick + '<label style="display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer"><input type="checkbox" ' + (withTrend ? "checked" : "") + ' onchange="gtSetSlipTrend(this.checked)"> 附带历次名次趋势图（打印较耗纸）</label><span style="flex:1"></span><button class="btn primary" onclick="gtOpenSlipPrint(\'' + student.id + '\', false)">打印本生成绩条</button><button class="btn" onclick="gtOpenSlipPrint(\'' + student.id + '\', true)">打印全班成绩条</button></div>' +
+    '<p style="font-size:10px;color:var(--muted);line-height:1.8;margin:0">成绩条含本次与上次成绩、各科名次及变化、薄弱学科标注与自动小结，可打印发给学生或家长；勾选趋势图后 A4 每页约 2—4 人。</p></div>' +
+    '<div class="gt-slip-preview">' + gtSlipHtml(exam, analysis, student, { trend: withTrend }) + '</div>';
+}
+function gtOpenSlipPrint(studentId, all){
+  var exam = currentExam(), analysis = analyzeExam(exam);
+  if(!analysis || !analysis.students.length) return toast("当前考试还没有可打印的成绩");
+  var withTrend = gtSlipWithTrend();
+  var html;
+  if(all){
+    var list = analysis.ranked;
+    html = '<div class="gt-print-doc">' + list.map(function(student, i){
+      return '<div class="gt-slip-page' + (i < list.length - 1 ? " gt-page-break" : "") + '">' + gtSlipHtml(exam, analysis, student, { trend: withTrend }) + '</div>';
+    }).join("") + '</div>';
+    gtOpenPrint("全班成绩条（" + list.length + " 人）", html);
+  }else{
+    var student = analysis.students.find(function(s){ return s.id === studentId; }) || analysis.ranked[0];
+    html = '<div class="gt-print-doc">' + gtSlipHtml(exam, analysis, student, { trend: withTrend }) + '</div>';
+    gtOpenPrint(student.name + " 成绩条", html);
+  }
+}
+
+/* ---------- 科任教师报告 ---------- */
+function gtTeacherSubject(analysis){
+  var sel = gtUi().teacherSubject;
+  if(!sel || analysis.subjects.indexOf(sel) < 0) sel = analysis.subjects[0] || "";
+  return sel;
+}
+function gtTeacherData(exam, analysis, subject){
+  var stat = analysis.subjectStats.find(function(s){ return s.subject === subject; });
+  if(!stat) return null;
+  var prev = analysis.previous;
+  var full = Number(examSubjectFullMark(exam, subject)) || 100;
+  var lines = gtLines(exam, subject);
+  var rows = [];
+  var xs = [], ys = [];
+  analysis.students.forEach(function(student){
+    var raw = examSubjectValue(exam, student, subject);
+    if(raw === null || raw === undefined || !Number.isFinite(Number(raw))) return;
+    var value = Number(raw);
+    var tot = studentExamTotal(exam, student);
+    xs.push(value); ys.push(tot);
+    var rb = gtSubjectRank(exam, student, subject);
+    var tb = gtTotalRank(exam, student);
+    var ch = gtSubjectChange(exam, prev, student, subject);
+    var clsRank = gtSubjectClassRank(exam, student, subject);
+    rows.push({
+      student: student, value: value, rate: Number((value / full * 100).toFixed(1)),
+      rank: rb, classRank: clsRank, total: tot, totalRank: tb, change: ch,
+      belowBase: value < lines.base, atTop: value >= lines.top, atBase: value >= lines.base
+    });
+  });
+  rows.sort(function(a, b){ return b.value - a.value || (a.classRank || 999) - (b.classRank || 999); });
+  var values = rows.map(function(r){ return r.value; });
+  var avg = stat.avg;
+  var avgRate = gtRate(avg, full);
+  var topCount = rows.filter(function(r){ return r.atTop; }).length;
+  var baseCount = rows.filter(function(r){ return r.atBase; }).length;
+  var belowCount = rows.length - baseCount;
+  var topRate = gtRate(topCount, rows.length);
+  var baseRate = gtRate(baseCount, rows.length);
+  var corr = gtPearson(xs, ys);
+  var dist = gtDistBins(exam, analysis, subject);
+  /* 临界生：距线 5% 满分以内（线下） */
+  var band = full * 0.05;
+  var nearTop = rows.filter(function(r){ return r.value < lines.top && r.value >= lines.top - band; }).sort(function(a, b){ return (lines.top - a.value) - (lines.top - b.value); });
+  var nearBase = rows.filter(function(r){ return r.value < lines.base && r.value >= lines.base - band; }).sort(function(a, b){ return (lines.base - a.value) - (lines.base - b.value); });
+  var withDelta = rows.filter(function(r){ return r.change && r.change.delta !== null && r.change.delta !== undefined; });
+  var up = withDelta.filter(function(r){ return r.change.delta > 0; }).sort(function(a, b){ return b.change.delta - a.change.delta; });
+  var down = withDelta.filter(function(r){ return r.change.delta < 0; }).sort(function(a, b){ return a.change.delta - b.change.delta; });
+  var gradeWord = avgRate >= 85 ? "优秀" : avgRate >= 70 ? "良好" : avgRate >= 60 ? "及格" : "待提升";
+  var diag = "本次" + subject + "班级得分率为 " + gtNum(avgRate) + "%，整体表现" + gradeWord + "。";
+  if(baseRate >= 90) diag += "建议继续维持教学节奏，关注尖子拔高与稳定发挥。";
+  else diag += (lines.baseLabel + "达线率 " + gtNum(baseRate) + "%，建议梳理基础知识清单，针对未达线学生安排补偿练习并在下次考试复测。");
+  diag += "重点关注：" + lines.topLabel + "临界 " + nearTop.length + " 人、" + lines.baseLabel + "临界 " + nearBase.length + " 人。";
+  return { subject: subject, stat: stat, full: full, lines: lines, rows: rows, avg: avg, avgRate: avgRate, median: stat.median, max: stat.max, min: stat.min, range: Number((stat.max - stat.min).toFixed(1)), std: stat.std, topCount: topCount, topRate: topRate, baseCount: baseCount, baseRate: baseRate, belowCount: belowCount, corr: corr, dist: dist, nearTop: nearTop, nearBase: nearBase, up: up, down: down, diag: diag, prev: prev, band: band };
+}
+function gtTeacherChips(list, lineValue, full, cls, label){
+  if(!list.length) return '<span style="font-size:11px;color:var(--muted)">无</span>';
+  return list.map(function(r){
+    var gap = Number((lineValue - r.value).toFixed(1));
+    return '<span class="gt-chip ' + (cls || "") + '">' + gtEsc(r.student.name) + ' ' + gtNum(r.value, 1) + '/' + gtNum(full, 0) + '（' + gtNum(r.rate) + '%）· 差 ' + gtNum(gap) + ' 分</span>';
+  }).join("");
+}
+function gtTeacherMoveChips(list, cls){
+  if(!list.length) return '<span style="font-size:11px;color:var(--muted)">无</span>';
+  return list.map(function(r){
+    var ch = r.change;
+    return '<span class="gt-chip ' + cls + '">' + gtEsc(r.student.name) + ' 第' + ch.prior + '→第' + ch.now + '名（' + (ch.delta > 0 ? "↑" + ch.delta : "↓" + Math.abs(ch.delta)) + '）</span>';
+  }).join("");
+}
+function gtTeacherReportHtml(exam, analysis, subject, forPrint){
+  var d = gtTeacherData(exam, analysis, subject);
+  if(!d) return '<div class="card empty">该学科暂无成绩数据</div>';
+  var stat = d.stat;
+  var metrics = [
+    ["平均分", gtNum(d.avg) + " / " + gtNum(d.full, 0), ""],
+    ["得分率", gtNum(d.avgRate) + "%", "avg"],
+    ["中位数", gtNum(d.median) + " / " + gtNum(d.full, 0), ""],
+    ["最高分", gtNum(d.max) + " / " + gtNum(d.full, 0), ""],
+    ["最低分", gtNum(d.min) + " / " + gtNum(d.full, 0), ""],
+    ["极差", gtNum(d.range) + " / " + gtNum(d.full, 0), ""],
+    ["标准差", gtNum(d.std, 1), ""],
+    [(gtIsSenior() ? "特控率" : "优秀率") + "（≥" + (gtIsSenior() ? "特控线 " + gtNum(d.lines.top, 1) : "优秀线 " + gtNum(d.lines.top, 1)) + "）", gtNum(d.topRate) + "%", "good"],
+    [(gtIsSenior() ? "本科率" : "及格率") + "（≥" + (gtIsSenior() ? "本科线 " + gtNum(d.lines.base, 1) : "及格线 " + gtNum(d.lines.base, 1)) + "）", gtNum(d.baseRate) + "%", "good"],
+    ["与总分相关性", d.corr === null ? "—" : gtNum(d.corr, 2), ""],
+    [gtIsSenior() ? "本科线下人数" : "不及格人数", d.belowCount + " 人", d.belowCount ? "warn" : "good"],
+    [gtIsSenior() ? "特控上线人数" : "优秀人数", d.topCount + " 人", ""]
+  ];
+  var metricHtml = '<div class="gt-metric-grid">' + metrics.map(function(m){
+    return '<div class="gt-metric-box ' + (m[2] === "good" ? "good" : m[2] === "warn" ? "warn" : "") + '"><small>' + m[0] + '</small><b>' + m[1] + '</b></div>';
+  }).join("") + '</div>';
+  var distRows = d.dist.bins.map(function(b){
+    var pct = d.rows.length ? (b.count / d.rows.length * 100) : 0;
+    return '<tr><td>' + gtEsc(b.lo + " - " + b.hi) + '</td><td>' + b.count + '</td><td>' + gtNum(pct) + '%</td></tr>';
+  }).join("");
+  var distBlock = '<div class="gt-teacher-dist"><div class="table-wrap"><table class="table"><thead><tr><th>分数段</th><th>人数</th><th>占比</th></tr></thead><tbody>' + distRows + '</tbody></table></div><div>' + gtDistChartHtml(d.dist.bins, d.dist.max) + '</div></div>';
+  var criticalBlock = '<div class="gt-critical"><div class="gt-critical-col"><b>' + d.lines.topLabel + '临界（性价比最高）· 共 ' + d.nearTop.length + ' 人</b><div class="gt-chips">' + gtTeacherChips(d.nearTop, d.lines.top, d.full, "amber") + '</div><p>' + (d.nearTop.length ? '这批学生距上' + d.lines.topLabel + '一步之遥，提分边际效益最高。可按「差距分值」由小到大排序，优先安排面批或专项过关，在课堂上点名提问。' : '暂无' + d.lines.topLabel + '临界学生。') + '</p></div>' +
+    '<div class="gt-critical-col"><b>' + d.lines.baseLabel + '临界 · 共 ' + d.nearBase.length + ' 人</b><div class="gt-chips">' + gtTeacherChips(d.nearBase, d.lines.base, d.full, "red") + '</div><p>' + (d.nearBase.length ? '优先守住基础题，针对' + d.lines.baseLabel + '涉及的知识点安排 1—2 周专项补偿练习，并在一周内复测。' : '暂无' + d.lines.baseLabel + '临界学生。') + '</p></div></div>';
+  var upBlock = '<div class="gt-move-row"><div class="gt-move-label">进步<br><small>名次上升</small></div><div class="gt-chips">' + gtTeacherMoveChips(d.up, "green") + '</div></div><div class="gt-move-row"><div class="gt-move-label">退步<br><small>名次下降</small></div><div class="gt-chips">' + gtTeacherMoveChips(d.down, "red") + '</div></div>';
+  var rankRows = d.rows.map(function(r, i){
+    var badge = r.rank.rank != null && gtIsSenior() && r.classRank && (r.classRank <= 3) ? "gt-pos" : "";
+    return '<tr><td>' + (i + 1) + '</td><td>' + gtEsc(r.student.name) + '</td><td><b>' + gtNum(r.value, 1) + '</b></td><td>' + gtNum(r.rate) + '%</td><td>' + (r.classRank == null ? "—" : r.classRank) + '</td><td>' + (r.rank.rank == null ? "—" : r.rank.label + "第 " + r.rank.rank + " 名") + '</td><td>' + gtNum(r.total, 1) + '</td><td>' + (r.totalRank.rank == null ? "—" : r.totalRank.label + "第 " + r.totalRank.rank + " 名") + '</td><td>' + gtRankChangeShort(r.change) + '</td></tr>';
+  }).join("");
+  var rankTable = '<div class="table-wrap"><table class="table"><thead><tr><th>单科序号</th><th>姓名</th><th>分数</th><th>得分率</th><th>班内名次</th><th>' + (d.rows.some(function(r){ return r.rank.basis === "grade"; }) ? "年级单科名次" : "年级单科名次（未导入）") + '</th><th>总分</th><th>总分排名</th><th>较上次名次变化</th></tr></thead><tbody>' + rankRows + '</tbody></table></div>';
+  var head = '<div class="gt-teacher-head"><div class="gt-teacher-title">' + gtEsc(gtSchoolLabel()) + ' · ' + gtEsc(exam.name) + ' · ' + gtEsc(subject) + '学科分析报告</div><div class="gt-teacher-sub">满分 ' + gtNum(d.full, 0) + ' 分 ｜ 参考 ' + d.rows.length + ' 人 ｜ ' + gtEsc(exam.date || "") + ' ｜ 报告对象：' + gtEsc(subject) + '任课教师 ｜ 排名口径：' + (d.rows.some(function(r){ return r.rank.basis === "grade"; }) ? "年级排名优先" : "班内排名（未导入年级）") + (d.prev ? ' ｜ 对比 ' + gtEsc(d.prev.name) : '') + '</div></div>';
+  var body = (forPrint ? "" : head) +
+    '<div class="gt-teacher-sec"><h4>一、本科核心指标</h4>' + metricHtml + '<div class="gt-diag-box">学科诊断速览：' + gtEsc(d.diag) + '</div></div>' +
+    '<div class="gt-teacher-sec"><h4>二、本科分数分布</h4>' + distBlock + '</div>' +
+    '<div class="gt-teacher-sec"><h4>三、学科临界生（性价比最高）</h4>' + criticalBlock + '</div>' +
+    '<div class="gt-teacher-sec"><h4>四、本科进步 / 退步学生名单（与上次单科排名对比）</h4>' + (d.prev ? '<div class="gt-pd-note">名次口径：优先年级单科排名，无年级排名时回退班内单科排名。</div>' + upBlock : '<div class="gt-pd-empty">需存在上一次考试才可对比进退</div>') + '</div>' +
+    '<div class="gt-teacher-sec"><h4>五、单科成绩排序表（单科成绩单）</h4>' + rankTable + '</div>';
+  return forPrint ? ('<div class="gt-print-doc">' + gtPrintHead(gtSchoolLabel() + " · " + exam.name + " · " + subject + "学科分析报告", "满分 " + gtNum(d.full, 0) + " 分 · 参考 " + d.rows.length + " 人 · " + (exam.date || "未设置日期") + " · 排名口径：" + (d.rows.some(function(r){ return r.rank.basis === "grade"; }) ? "年级排名优先" : "班内排名（未导入年级排名）")) + body + '</div>') : ('<div class="card gt-teacher-report">' + body + '</div>');
+}
+function gtTeacherTabHtml(exam, analysis){
+  var subject = gtTeacherSubject(analysis);
+  if(!subject) return '<div class="card empty">本次考试没有可分析的学科</div>';
+  var d = gtTeacherData(exam, analysis, subject);
+  var pills = analysis.subjects.map(function(sub){
+    return '<button class="btn sm ' + (sub === subject ? "primary" : "") + '" onclick="gtSetTeacherSubject(\'' + encodeURIComponent(sub) + '\')">' + gtEsc(sub) + ' · ' + gtNum(examSubjectFullMark(exam, sub), 0) + '分</button>';
+  }).join("");
+  return '<div class="card" style="margin-bottom:14px"><div class="filterbar" style="margin-bottom:8px"><span style="font-size:11px;color:var(--muted)">选择学科：</span>' + pills + '<span style="flex:1"></span><button class="btn primary" onclick="gtOpenTeacherPrint()">打印本学科报告</button><button class="btn" onclick="gtExportTeacherSubject()">导出学科 Excel</button></div><p style="font-size:10px;color:var(--muted);line-height:1.8;margin:0">核心指标与临界生按本工作台口径：高中使用<b>特控线 / 本科线</b>（' + gtEsc(d.lines.topLabel) + ' ' + gtNum(d.lines.top, 1) + '、' + gtEsc(d.lines.baseLabel) + ' ' + gtNum(d.lines.base, 1) + '），其他学段使用<b>优秀线 / 及格线</b>；名次优先采用<b>年级排名</b>，未导入年级排名时回退班内排名。分数分布与临界区间（线下 5% 满分）仅作教学参考，「与总分相关性」为皮尔逊相关系数。</p></div>' +
+    '<div id="gtTeacherReport">' + gtTeacherReportHtml(exam, analysis, subject, false) + '</div>';
+}
+function gtSetTeacherSubject(subject){ gtUiSet("teacherSubject", decodeURIComponent(subject), true); }
+function gtExportTeacherSubject(){
+  var exam = currentExam(), analysis = analyzeExam(exam), subject = gtTeacherSubject(analysis);
+  if(!analysis || !analysis.students.length || !subject) return toast("当前考试还没有可导出的学科成绩");
+  if(typeof exportSubjectWorkbook === "function") exportSubjectWorkbook(subject);
+}
+function gtOpenTeacherPrint(){
+  var exam = currentExam(), analysis = analyzeExam(exam), subject = gtTeacherSubject(analysis);
+  if(!analysis || !analysis.students.length || !subject) return toast("当前考试还没有可打印的学科报告");
+  gtOpenPrint(subject + "学科分析报告", gtTeacherReportHtml(exam, analysis, subject, true));
+}
+/* ---------- 进退步名单（年级排名优先，回退班级排名；可打印） ---------- */
+function gtProgressRows(exam, analysis, dir){
+  var rows = [];
+  (analysis.changes || []).forEach(function(c){
+    var isRank = c.progressBasis === "rank";
+    var prior = isRank ? c.gradePriorRank : c.priorRank;
+    var now = isRank ? c.gradeRank : c.rank;
+    var delta = isRank ? c.gradeDelta : c.rankDelta;
+    if(delta === null || delta === undefined || !Number.isFinite(Number(delta))) return;
+    delta = Number(delta);
+    if(dir === "up" && !(delta > 0)) return;
+    if(dir === "down" && !(delta < 0)) return;
+    rows.push({
+      student: c.student, basisLabel: isRank ? "年级" : "班级", prior: prior, now: now,
+      delta: delta, priorTotal: c.priorTotal, nowTotal: c.currentTotal, totalDelta: c.totalDelta
+    });
+  });
+  rows.sort(function(a, b){
+    return dir === "up" ? (b.delta - a.delta) || ((b.totalDelta ?? 0) - (a.totalDelta ?? 0)) : (a.delta - b.delta) || ((a.totalDelta ?? 0) - (b.totalDelta ?? 0));
+  });
+  return rows;
+}
+function gtProgressListTable(exam, analysis, dir, limit){
+  var rows = gtProgressRows(exam, analysis, dir);
+  var shown = limit ? rows.slice(0, limit) : rows;
+  var body = shown.map(function(r){
+    return '<tr><td><div class="gt-name-cell">' + studentAvatarHtml(r.student, { cls: "mini-avatar" + (r.student.gender === "女" ? " girl" : "") }) + '<b>' + gtEsc(r.student.name) + '</b></div></td><td>' + (r.prior == null ? "—" : r.prior) + ' → <b>' + (r.now == null ? "—" : r.now) + '</b> <small style="color:var(--muted)">' + r.basisLabel + '</small></td><td>' + gtRankArrow(r.delta) + '</td><td>' + (r.priorTotal == null ? "—" : gtNum(r.priorTotal, 1)) + ' → ' + (r.nowTotal == null ? "—" : gtNum(r.nowTotal, 1)) + '</td><td>' + gtSigned(r.totalDelta) + '</td></tr>';
+  }).join("");
+  return '<div class="table-wrap"><table class="table"><thead><tr><th>姓名</th><th>上次→本次名次</th><th>名次变化</th><th>上次→本次总分</th><th>Δ总分</th></tr></thead><tbody>' + (body || '<tr><td colspan="5" class="gt-empty-cell">' + (dir === "up" ? "本次暂无进步学生" : "本次暂无退步学生") + '</td></tr>') + '</tbody></table></div>' + (limit && rows.length > limit ? '<p style="font-size:10px;color:var(--muted);margin:6px 0 0">共 ' + rows.length + ' 人，此处显示前 ' + limit + ' 人，点击打印查看完整名单。</p>' : "");
+}
+function gtProgressListsHtml(exam, analysis){
+  var prev = analysis.previous;
+  if(!prev) return '<div class="card" style="margin-top:14px"><div class="card-title"><h3>进步 / 退步学生名单</h3><small>需存在上一次考试</small></div><div class="empty" style="padding:16px">当前为首次考试或未找到上一次考试，暂无法比较进退步。</div></div>';
+  var upAll = gtProgressRows(exam, analysis, "up"), downAll = gtProgressRows(exam, analysis, "down");
+  return '<div class="card" style="margin-top:14px"><div class="card-title"><h3>进步 / 退步学生名单</h3><small>对比「' + gtEsc(prev.name) + '」· 名次口径：年级排名优先，无年级排名时回退班级排名</small></div>' +
+    '<div class="grid two"><div><div class="filterbar" style="margin-bottom:6px"><span class="section-label" style="margin:0">📈 进步学生名单（' + upAll.length + ' 人）</span><span style="flex:1"></span><button class="btn sm" onclick="gtOpenProgressPrint(\'up\')">打印进步情况</button></div>' + gtProgressListTable(exam, analysis, "up", 10) + '</div>' +
+    '<div><div class="filterbar" style="margin-bottom:6px"><span class="section-label" style="margin:0">📉 退步学生名单（' + downAll.length + ' 人）</span><span style="flex:1"></span><button class="btn sm" onclick="gtOpenProgressPrint(\'down\')">打印退步情况</button></div>' + gtProgressListTable(exam, analysis, "down", 10) + '</div></div></div>';
+}
+function gtProgressPrintHtml(exam, analysis, dir){
+  var rows = gtProgressRows(exam, analysis, dir);
+  var basis = rows.length ? rows[0].basisLabel : (gtRankBasisText(exam, analysis.students).indexOf("年级") >= 0 ? "年级" : "班级");
+  var title = dir === "up" ? "进步学生名单" : "退步学生名单";
+  var body = rows.map(function(r, i){
+    return '<tr><td>' + (i + 1) + '</td><td>' + gtEsc(r.student.name) + '</td><td>' + (r.prior == null ? "—" : r.prior) + '</td><td>' + (r.now == null ? "—" : r.now) + '</td><td>' + (r.delta > 0 ? "↑" + r.delta : "↓" + Math.abs(r.delta)) + '</td><td>' + (r.priorTotal == null ? "—" : gtNum(r.priorTotal, 1)) + '</td><td>' + (r.nowTotal == null ? "—" : gtNum(r.nowTotal, 1)) + '</td><td>' + gtSigned(r.totalDelta) + '</td></tr>';
+  });
+  return '<div class="gt-print-doc">' + gtPrintHead(title, gtExamLabel(exam) + " · 共 " + rows.length + " 人 · 对比「" + (analysis.previous ? analysis.previous.name : "无") + "」· 名次口径：" + basis + "排名") +
+    '<div class="gt-pd-note">名次进退以年级排名为核心口径，无年级排名时按班级排名；总分变化仅作参考。同分并列按规则跳号。</div>' +
+    (rows.length ? gtPrintTable(["序号", "姓名", "上次名次", "本次名次", "名次变化", "上次总分", "本次总分", "Δ总分"], body) : '<div class="gt-pd-empty">暂无符合条件的学生</div>') + '</div>';
+}
+function gtOpenProgressPrint(dir){
+  var exam = currentExam(), analysis = analyzeExam(exam);
+  if(!analysis || !analysis.students.length || !analysis.previous) return toast("需存在上一次考试才可打印进退步名单");
+  gtOpenPrint(dir === "up" ? "进步学生名单" : "退步学生名单", gtProgressPrintHtml(exam, analysis, dir));
+}
+
+/* ---------- 班级历次趋势（历次对比页增强） ---------- */
+function gtClassTrendHtml(analyses){
+  var list = (analyses || []).filter(Boolean);
+  if(list.length < 2) return "";
+  var points = list.map(function(a){
+    var ex = a.exam;
+    var full = gtFullTotal(ex);
+    var rate = full ? Number((a.avgTotal / full * 100).toFixed(1)) : 0;
+    var tl = gtTotalLines(ex);
+    var passCount = a.students.filter(function(s){ return studentExamTotal(ex, s) >= tl.base; }).length;
+    return { label: ex.name, rate: rate, pass: passCount, passLabel: tl.baseLabel };
+  });
+  var last = points[points.length - 1];
+  return '<div class="card" style="margin-bottom:14px"><div class="card-title"><h3>班级历次趋势</h3><small>' + list.length + ' 次考试 · 旧→新 · 平均得分率按各次满分折算；达线人数按现行口径（' + escapeHtml(last.passLabel) + '）</small></div><div class="gt-trend-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"><div class="gt-trend-card"><div class="gt-trend-head"><b>班级平均得分率</b><small>%</small></div>' + gtLineChartSvg(points.map(function(p){ return { label: p.label, value: p.rate }; }), { title: "班级平均得分率趋势", color: "#176b5b" }) + '</div><div class="gt-trend-card"><div class="gt-trend-head"><b>班级达线人数</b><small>' + escapeHtml(last.passLabel) + '</small></div>' + gtLineChartSvg(points.map(function(p){ return { label: p.label, value: p.pass }; }), { title: "班级达线人数趋势", color: "#c98a2e" }) + '</div></div></div>';
+}
 
     init();
   </script>
